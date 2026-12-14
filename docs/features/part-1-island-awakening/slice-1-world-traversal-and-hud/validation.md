@@ -1,41 +1,95 @@
-# Kiểm chứng & Ca Kiểm Thử (Validation) — Lát 1: `slice-1-world-traversal-and-hud`
+# Kiểm chứng & Báo Cáo QC Độc Lập (Validation) — Lát 1: `slice-1-world-traversal-and-hud`
 
-- **Spec đối chiếu:** [spec.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/features/part-1-island-awakening/slice-1-world-traversal-and-hud/spec.md)
+- **Spec đối chiếu:** [spec.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/features/part-1-island-awakening/slice-1-world-traversal-and-hud/spec.md) · [Spec mẹ](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/features/part-1-island-awakening/spec.md)
 - **Tasks đối chiếu:** [tasks.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/features/part-1-island-awakening/slice-1-world-traversal-and-hud/tasks.md)
-- **Framework kiểm thử (theo [AGENTS.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/AGENTS.md)):** `Vitest` (unit / integration) + `Playwright` (E2E Desktop & Mobile Touch).
+- **Framework kiểm thử (theo [AGENTS.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/AGENTS.md)):** `Vitest` (unit / integration) + `Playwright` (E2E Chromium Desktop & Mobile Touch).
+- **Ngày chạy `/validate` độc lập:** `2026-12-14` (bởi 2 subagent độc lập không kế thừa hội thoại: `spdd-reviewer` chỉ đọc & `spdd-qa` chỉ kiểm/bổ sung `tests/**`).
 
 ---
 
-## 1. Bảng Ca Kiểm Thử & Kết Quả Tự Kiểm (`/implement` — 2026-12-14)
+## 1. Tổng hợp Kết quả Theo Phương thức Kiểm chứng
 
-| Mã ca | AC | Loại | File Test | Input / Điều kiện | Kết quả mong đợi | Tự kiểm (`/implement`) |
-|---|---|---|---|---|---|---|
-| `TC-S1-01` | `AC-01`, `AC-06` | `unit` | `tests/unit/data-i18n.spec.ts` | Nạp `starter_village.map.json`, `map-items.config.json`, `items.config.json` và đối chiếu toàn bộ khóa dịch giữa `vi.json` & `en.json`. | Dữ liệu hợp lệ 100%; kích thước các layer khớp `width * height`; mọi khóa dịch đối xứng ở cả `vi` và `en`. | **đạt** |
-| `TC-S1-02` | `AC-01` | `unit` *(ca sai)* | `tests/unit/data-i18n.spec.ts` | Truyền dữ liệu bản đồ bị thiếu layer `collision` hoặc trỏ tới `itemId` không tồn tại vào `validateGameDataBundle()`. | Hàm kiểm tra trả về `valid: false` kèm thông báo rõ trường bị lỗi. | **đạt** |
-| `TC-S1-03` | `AC-01` | `unit` *(ca biên)* | `tests/unit/camera-transition.spec.ts` | Đặt nhân vật tại góc biên `(0, 0)` và góc biên tối đa `(640, 448)` rồi tính tọa độ Camera `480×270` + kiểm tra chữ ký file PNG sprites. | Camera kẹp chặt trong `[0 .. mapPx - viewport]`, tọa độ luôn nguyên (`Number.isInteger`); 4 PNG & `atlas.json` hợp lệ. | **đạt** |
-| `TC-S1-04` | `AC-01` | `unit` *(ca biên)* | `tests/unit/camera-transition.spec.ts` | Mô phỏng `FixedTimestepAccumulator` khi tab treo `500ms` và chạy `TransitionController` qua `800ms`. | `dt` bị trần ở `100ms` (`≤ 6` bước); chuyển cảnh Iris hoàn tất trong `≤ 800ms`. | **đạt** |
-| `TC-S1-05` | `AC-02` | `unit` | `tests/unit/overworld-physics.spec.ts` | Đi thẳng 1s, đi chéo `(1, 1)` và đi giữ `Dash`. | Đi chéo chuẩn hóa bằng tốc độ đi thẳng; giữ `Dash` đạt `1.55x` và sinh hạt bụi chân. | **đạt** |
-| `TC-S1-06` | `AC-02` | `unit` *(ca biên & ca sai)* | `tests/unit/overworld-physics.spec.ts` | Đâm thẳng vào tường so với đi sượt mép góc tường lệch `≤ 4px`. | Đâm thẳng bị chặn đứng; đi lệch mép `≤ 4px` tự trượt qua góc tường mượt mà. | **đạt** |
-| `TC-S1-07` | `AC-03` | `unit` | `tests/unit/overworld-physics.spec.ts` | Tiến vào `LEDGE_SOUTH` và `STREAM_GAP` 1 ô khi `z === 0` so với khi Nhảy (`z > 0`). | Khi `z === 0` bị chặn; khi Nhảy bay qua thành công và bóng đổ thu nhỏ theo `z`. | **đạt** |
-| `TC-S1-08` | `AC-03` | `unit` *(ca sai & ca biên)* | `tests/unit/overworld-physics.spec.ts` | Bấm Nhảy lần 2 khi `z > 0`; và hết đà rơi giữa ô `STREAM_GAP`. | Khóa nhảy kép khi lơ lửng; khi chạm đất trúng ô `gap` tự đẩy an toàn về bờ đất gần nhất. | **đạt** |
-| `TC-S1-09` | `AC-04` | `unit` *(ca đúng & ca sai)* | `tests/unit/interaction-qblock.spec.ts` | Nhảy chạm `mystery_block` lần 1, sau đó chạm lại đúng khối đó lần 2. | Lần 1 mở khối, cộng đúng `+3 aether_orb` & `+50 xu`; lần 2 không cộng trùng thưởng. | **đạt** |
-| `TC-S1-10` | `AC-05` | `unit` *(ca đúng & ca sai)* | `tests/unit/interaction-qblock.spec.ts` | Mở thoại Giáo sư Linh rồi thử di chuyển; đóng thoại và bước vào cổng Đông chưa có `flag_chosen_starter`. | Khi thoại mở nhân vật đứng yên; chạm cổng Đông hiện lời nhắc và lùi lại trong làng an toàn. | **đạt** |
-| `TC-S1-11` | `AC-06` | `integration` | `tests/unit/session-integration.spec.ts` | Mở 1 Khối `?`, đứng tại `(18, 14)`, mở Cài đặt đổi `vi` → `en` → `vi`. | Toàn bộ nhãn đổi ngôn ngữ tức thì; tọa độ `(18, 14)`, xu, túi đồ và trạng thái Khối `?` giữ nguyên 100%. | **đạt** |
-| `TC-S1-12` | `AC-06` | `unit` *(ca biên & ca sai)* | `tests/unit/input-audio.spec.ts` | Khởi tạo `AudioEngine` trước tương tác và chỉnh âm lượng `-0.5`, `0`, `1`, `1.5` khi không có `AudioContext`. | Âm lượng kẹp về `[0, 1]`; không tự phát trước `unlock()`; không crash khi thiếu phần cứng âm thanh. | **đạt** |
-| `TC-S1-13` | `AC-07` | `unit` | `tests/unit/input-audio.spec.ts` | Chạm đa điểm đồng thời: `pointerId=1` kéo D-Pad, `pointerId=2` giữ `Dash`, `pointerId=3` chạm `Jump`. | Xuất đồng thời `moveX > 0`, `dash = true`, `jumpPressed = true`; nhả riêng từng ngón không ảnh hưởng ngón còn giữ. | **đạt** |
-| `TC-S1-14` | `AC-01`..`AC-04` | `integration` *(Playwright Desktop)* | `tests/e2e/slice1-overworld.spec.ts` | Mở Chromium `1280×720`, bấm *Bắt Đầu Hành Trình*, kiểm tra `imageSmoothingEnabled === false`, nhảy húc Khối `?` và nhảy vượt bậc đá phía Nam. | 0 lỗi console; chuyển cảnh Iris ≤ 800ms; mở Khối `?` lên `50 Xu` & `1/3`, nhảy qua bậc đá thành công (`y > 320`). | **đạt** |
-| `TC-S1-15` | `AC-05`, `AC-06` | `integration` *(Playwright Desktop)* | `tests/e2e/slice1-overworld.spec.ts` | Mở thoại Giáo sư Linh (VI), thử đi bộ khi thoại mở, đổi sang `English` trong Cài đặt, nói chuyện lại và đi thử ra cổng Đông. | Thoại khóa di chuyển; HUD đổi sang `Origin Village`, NPC đổi sang `Professor Linh` tức thì; cổng Đông chặn an toàn. | **đạt** |
-| `TC-S1-16` | `AC-07` | `integration` *(Playwright Mobile)* | `tests/e2e/slice1-overworld.spec.ts` | Mở viewport cảm ứng `390×844` (dọc) & `844×390` (ngang), kiểm tra nút `≥ 48×48px`, `touch-action: none`, kéo D-Pad và bấm Nhảy húc Khối `?`. | Cụm nút cảm ứng hiển thị chuẩn (`60×60px`), không đè nhân vật, điều khiển cảm ứng di chuyển & mở Khối `?` mượt mà. | **đạt** |
-| `TC-S1-17` | `AC-01`, `AC-06`, `AC-07` | `kiểm tay` | — *(Thiết bị thật)* | Mở địa chỉ LAN của `npm run dev` trên điện thoại thật (Safari iOS / Chrome Android), chạm bắt đầu, nghe BGM/SFX và thử 2 ngón D-Pad + Nhảy. | Pixel sắc nét trên màn Retina; nhạc mở êm ngay cú chạm đầu; điều khiển 2 ngón không trễ. | **chưa chạy** *(chờ kiểm tay)* |
+| Phần / Nhóm Ca | Cách kiểm & Lệnh thực thi | Kết quả |
+|---|---|---|
+| **Typecheck & Build tĩnh** | `npm run typecheck` (`tsc --noEmit`) & `npm run build` | **Đạt** (`0` lỗi, `0` cảnh báo) |
+| **Unit / Integration (Node/Vitest — Dev)** | `npm test` (`tests/unit/{data-i18n,camera-transition,overworld-physics,interaction-qblock,input-audio,session-integration}.spec.ts`) | **16/16 đạt** |
+| **Unit Biên & Ca Sai Bổ Sung (Node/Vitest — QA độc lập)** | `npm test` (`tests/unit/qa-edge-cases.spec.ts` — `TC-QA-S1-01`..`07`) | **7/7 đạt** *(Tổng Vitest: **23/23 đạt** trong `625ms`)* |
+| **E2E Trình duyệt Thật (Playwright Chromium)** | `npm run test:e2e` (`tests/e2e/slice1-overworld.spec.ts` trên Desktop `1280×720` & Mobile Touch `390×844` / `844×390`) | **3/3 đạt** (`9.5s`, `0` lỗi console/pageerror) |
+| **Kiểm tay trên Thiết bị Thật (`TC-S1-17`)** | Mở dev server qua LAN trên điện thoại thật (Safari iOS / Chrome Android) | **Chưa chạy** *(chờ Owner kiểm tay — không tự đánh dấu đạt)* |
 
 ---
 
-## 2. Nhật ký Chạy Lệnh & Đối chiếu Nền (`/implement` — 2026-12-14)
-- **Nền ban đầu (Baseline trước khi code):** Dự án khởi tạo mới (0 test, 0 lỗi sẵn có).
-- **Lệnh kiểm chứng đã chạy (sau khi hoàn tất `T-01` → `T-06`):**
-  1. `npm run sprites` → Sinh 4 file PNG (`tileset_overworld.png`, `objects_interactive.png`, `characters_sheet.png`, `vfx_and_ui_icons.png`) + `atlas.json` thành công.
-  2. `npm run typecheck` (`tsc --noEmit`) → **0 lỗi, 0 cảnh báo**.
-  3. `npm test` (`vitest run`) → **6/6 test files passed, 16/16 tests passed** (`656ms`).
-  4. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `17.78 kB` gzip, CSS `2.44 kB` gzip).
-  5. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`9.0s`, 0 console errors).
-- **So sánh với nền:** Lỗi cũ: `0` · Lỗi mới: `0`.
+## 2. Đánh giá Đạt / Không Đạt Từng Tiêu chí Chấp nhận (`AC-01` → `AC-07`)
+
+| AC | Kết luận | Đối chiếu của `reviewer` (`file:dòng`) & `qa` |
+|---|---|---|
+| **AC-01** *(Khởi động, Iris ≤ 800ms, HD-Pixel `480×270`)* | **ĐẠT** | `titleScreen.ts:14-68`, `gameSession.ts:110-120` (Iris `620ms`), `renderer.ts:82,97` (`imageSmoothingEnabled = false`), `camera.ts:42-63` (`Math.round` + kẹp biên). Phủ bởi `TC-S1-01..04`, `TC-S1-14`, `TC-QA-S1-01`. |
+| **AC-02** *(Đi bộ chuẩn hóa, Dash `×1.55`, trượt góc `4px`)* | **ĐẠT** | `overworldSim.ts:30,166-204`, `collision.ts:5,84-123`, `particles.ts:63-74`. Phủ bởi `TC-S1-05`, `TC-S1-06`, `TC-S1-14`, `TC-QA-S1-02`. |
+| **AC-03** *(Nhảy trục Z, bóng co giãn, vượt bậc đá & khe suối)* | **ĐẠT** *(kèm khuyến nghị `HIGH-01`)* | `collision.ts:12-16,129-171`, `overworldSim.ts:89-91,136-162`, `renderer.ts:288-295`. Phủ bởi `TC-S1-07`, `TC-S1-08`, `TC-S1-14`, `TC-QA-S1-03`. *(Xem `HIGH-01` về khóa chiều nhảy ngược của gờ đá một chiều).* |
+| **AC-04** *(Húc Khối Bí Ẩn `?` nhận thưởng 1 lần)* | **ĐẠT** | `overworldSim.ts:216-248`, `gameSession.ts:159-170`, `renderer.ts:144-168`. Phủ bởi `TC-S1-09`, `TC-S1-14`, `TC-S1-16`, `TC-QA-S1-04`. |
+| **AC-05** *(Hộp thoại NPC khóa di chuyển & Chặn cổng Đông)* | **ĐẠT** *(lệch nhẹ chi tiết `FR-05` ở `MEDIUM-01`)* | `overworldSim.ts:114-133,290-321`, `dialogueBox.ts:24-62`. Phủ bởi `TC-S1-10`, `TC-S1-15`, `TC-QA-S1-05`. |
+| **AC-06** *(Đổi Song ngữ VI ↔ EN tức thì & WebAudio an toàn)* | **ĐẠT** | `i18n.ts:23-66`, `gameSession.ts:65-79`, `audio.ts:45-120`, `settingsModal.ts:21-125`. Phủ bởi `TC-S1-01`, `TC-S1-11`, `TC-S1-12`, `TC-S1-15`, `TC-QA-S1-06`. |
+| **AC-07** *(Virtual D-Pad & Nút cảm ứng Mobile `≥ 48px`)* | **ĐẠT** | `virtualPad.ts:16-169`, `input.ts:78-112`, `main.css:445-527` (`60×60px`, `touch-action: none`). Phủ bởi `TC-S1-13`, `TC-S1-16`, `TC-QA-S1-07`. |
+
+---
+
+## 3. Bảng Chi tiết Toàn Bộ 24 Ca Kiểm Thử (17 Ca Gốc + 7 Ca QA Độc Lập)
+
+| Mã ca | AC | Loại | File Test | Nội dung kiểm chứng | Kết quả `/validate` |
+|---|---|---|---|---|---|
+| `TC-S1-01` | `AC-01`, `AC-06` | `unit` | `tests/unit/data-i18n.spec.ts` | Nạp dữ liệu bản đồ/vật phẩm & đối xứng 100% khóa dịch `vi`/`en`. | **đạt** |
+| `TC-S1-02` | `AC-01` | `unit` *(ca sai)* | `tests/unit/data-i18n.spec.ts` | Bắt lỗi layer `collision` sai độ dài & `itemId` không tồn tại. | **đạt** |
+| `TC-S1-03` | `AC-01` | `unit` *(ca biên)* | `tests/unit/camera-transition.spec.ts` | Kẹp biên Camera `480×270`, pixel nguyên & chữ ký PNG 4 sprite sheets. | **đạt** |
+| `TC-S1-04` | `AC-01` | `unit` *(ca biên)* | `tests/unit/camera-transition.spec.ts` | Trần `dt <= 100ms` khi treo tab & Iris hoàn tất `<= 800ms`. | **đạt** |
+| `TC-S1-05` | `AC-02` | `unit` | `tests/unit/overworld-physics.spec.ts` | Chuẩn hóa đi chéo & Dash `1.55x` kèm `dash_dust`. | **đạt** |
+| `TC-S1-06` | `AC-02` | `unit` *(ca biên/sai)* | `tests/unit/overworld-physics.spec.ts` | Chặn đâm thẳng tường & trượt góc tường `<= 4px`. | **đạt** |
+| `TC-S1-07` | `AC-03` | `unit` | `tests/unit/overworld-physics.spec.ts` | Chặn gờ đá/khe suối ở `z = 0`, nhảy `z > 0` vượt qua & co bóng đổ. | **đạt** |
+| `TC-S1-08` | `AC-03` | `unit` *(ca biên/sai)* | `tests/unit/overworld-physics.spec.ts` | Khóa nhảy kép trên không & đẩy về bờ khi hụt đà giữa `STREAM_GAP`. | **đạt** |
+| `TC-S1-09` | `AC-04` | `unit` *(đúng/sai)* | `tests/unit/interaction-qblock.spec.ts` | Húc Khối `?` nhận thưởng đúng 1 lần, lần 2 không cộng trùng. | **đạt** |
+| `TC-S1-10` | `AC-05` | `unit` *(đúng/sai)* | `tests/unit/interaction-qblock.spec.ts` | Thoại NPC khóa di chuyển & cổng Đông thiếu cờ đẩy lùi an toàn. | **đạt** |
+| `TC-S1-11` | `AC-06` | `integration` | `tests/unit/session-integration.spec.ts` | Đổi `vi -> en -> vi` tức thì, bảo toàn `(x, y)`, xu, túi đồ & Khối `?`. | **đạt** |
+| `TC-S1-12` | `AC-06` | `unit` *(ca biên/sai)* | `tests/unit/input-audio.spec.ts` | Kẹp âm lượng `[0..1]`, chặn autoplay trước `unlock()`, chịu lỗi thiếu `AudioContext`. | **đạt** |
+| `TC-S1-13` | `AC-07` | `unit` | `tests/unit/input-audio.spec.ts` | Chạm đa điểm 3 ngón độc lập (D-Pad + Dash + Jump) & phím Desktop. | **đạt** |
+| `TC-S1-14` | `AC-01`..`04` | `E2E Desktop` | `tests/e2e/slice1-overworld.spec.ts` | Chromium `1280×720`: Iris ≤ 800ms, pixel-perfect, húc Khối `?` & nhảy gờ đá. | **đạt** |
+| `TC-S1-15` | `AC-05`, `AC-06` | `E2E Desktop` | `tests/e2e/slice1-overworld.spec.ts` | Thoại Giáo sư Linh, đổi `VI -> EN` trực tiếp trên HUD/NPC, chặn cổng Đông. | **đạt** |
+| `TC-S1-16` | `AC-07` | `E2E Mobile` | `tests/e2e/slice1-overworld.spec.ts` | Mobile Touch `390×844` & `844×390`: nút `>= 48px`, kéo D-Pad & chạm Nhảy mở Khối `?`. | **đạt** |
+| `TC-QA-S1-01` | `AC-01` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Chặn vượt rìa bản đồ khi nhảy cao `z = 14`; kẹp Camera map nhỏ; bắt trùng `uid` & lệch key dịch. | **đạt** |
+| `TC-QA-S1-02` | `AC-02` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Chồng lấp tường `> 4px` không trượt góc; giữ Dash cọ tường không sinh bụi giả. | **đạt** |
+| `TC-QA-S1-03` | `AC-03` | `unit` *(QA biên)* | `tests/unit/qa-edge-cases.spec.ts` | Kiểm tra ngưỡng biên `z` của `ledge`/`gap`; rơi giữa hồ `9×9` fallback về `spawn`. | **đạt** |
+| `TC-QA-S1-04` | `AC-04` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Đi bộ `z = 0` dưới Khối `?` không mở khối; nhảy giữa 2 Khối `?` sát nhau chỉ mở 1 khối. | **đạt** |
+| `TC-QA-S1-05` | `AC-05` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Bỏ qua mảng thoại rỗng; đứng xa không mở nhầm thoại; `Space` khi thoại mở không gây nhảy. | **đạt** |
+| `TC-QA-S1-06` | `AC-06` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Chặn locale lạ (`'fr'`, `''`); kẹp `NaN`/`±Infinity` âm lượng; đổi ngôn ngữ giữa câu thoại giữ đúng dòng. | **đạt** |
+| `TC-QA-S1-07` | `AC-07` | `unit` *(QA biên/sai)* | `tests/unit/qa-edge-cases.spec.ts` | Nhấn 2 phím ngược hướng triệt tiêu về `0`; chống OS key-repeat `Space`; deadzone D-Pad; `resetAll()`. | **đạt** |
+| `TC-S1-17` | `AC-01`, `06`, `07` | `kiểm tay` | — *(Thiết bị thật)* | Kiểm trên Safari iOS / Chrome Android qua mạng LAN Wi-Fi. | **chưa chạy** *(chờ kiểm tay)* |
+
+---
+
+## 4. Phát hiện của `reviewer` & Điểm Còn Mở / Lệch Nhẹ So Với `FR`
+
+- **`BLOCKER` (`0`):** Không có.
+- **`HIGH` (`1`):**
+  - **`[HIGH-01]` Gờ đá một chiều (`src/domain/collision.ts:12-15`, `starter_village.map.json`):** `isCellPassable` hiện cho phép nhảy qua `LEDGE_SOUTH` / `LEDGE_EAST` theo cả hai chiều khi `z > 0.5` thay vì chỉ thuận chiều (`dy > 0` với `LEDGE_SOUTH`, `dx > 0` với `LEDGE_EAST`). Lưu ý: nếu khóa chiều nhảy ngược trên `LEDGE_EAST` `(27, 20..22)` thì cần đồng thời mở lối đi bộ thoát ở `(27..28, 23)` trên bản đồ `starter_village` để người chơi từ đảo suối `(32, 21)` quay về không bị kẹt.
+- **`MEDIUM` (`4`):**
+  - **`[MEDIUM-01]` (`src/ui/dialogueBox.ts:57-58` vs `FR-05`):** Hộp thoại hiện hiển thị tức thì trọn câu (bấm 1 lần qua câu tiếp) thay vì hiệu ứng chạy chữ typewriter 2 nhịp bấm.
+  - **`[MEDIUM-02]` (`src/domain/overworldSim.ts:124-140`, `gameSession.ts:131` vs `FR-07`):** Phím `Space` khi chưa mở thoại đang ưu tiên Nhảy thay vì mở thoại khi đứng sát đối diện NPC/biển báo; phím `Esc` chưa đóng bảng Cài đặt khi đang ở Màn hình Tiêu đề.
+  - **`[MEDIUM-03]` (`src/domain/gameSession.ts:1-5`):** `gameSession.ts` đặt trong `src/domain/` nhưng điều phối các module `src/engine/*` — nên chuyển sang `src/app/` để giữ `src/domain/` tinh khiết tuyệt đối.
+  - **`[MEDIUM-04]` (`src/engine/renderer.ts:139-223,304-326`, `src/main.ts:74`):** `renderer.render()` truyền cứng `dt = 1/60` theo nhịp `requestAnimationFrame` (trên màn 120Hz hoạt ảnh nước/hoa chạy nhanh gấp đôi) và còn tạo closure trong `drawList` / `RadialGradient` mỗi frame.
+- **`LOW` (`5`):**
+  - `[LOW-01]` Thẻ tên khu vực trên HUD giữ cố định thay vì trượt ẩn sau vài giây (`hud.ts:23-29`).
+  - `[LOW-02]` Trượt góc tường `corner-sliding` mới kích hoạt khi trục vuông góc `=== 0` (`collision.ts:84,107`) và đồng bộ `this.settings.locale = this.i18n.getLocale()` (`gameSession.ts:66`).
+  - `[LOW-03]` Tầm tương tác `≤ 19px` mở được thoại kể cả khi quay lưng & `checkPortals` chưa có nhánh đẩy lùi trục Y cho cổng Bắc/Nam ở các lát sau (`overworldSim.ts:263,308`).
+  - `[LOW-04]` `WorldRenderer` dùng hằng số frame thay vì đọc động `atlas.json` & `.hud-settings-btn` cao `38px` (`renderer.ts:54`, `main.css:272`).
+  - `[LOW-05]` Đồng bộ `scenarioTriggerId` cho NPC khi triển khai Scenario Engine ở Lát 4 & giới hạn `__AETHERLINGS_DEBUG__` khi cần (`types.ts:104`, `main.ts:85`).
+
+---
+
+## 5. Kịch bản Bàn giao QC Kiểm Tay (`TC-S1-17`)
+
+- **Điều kiện tiên quyết:** Máy tính và điện thoại thật (iPhone Safari hoặc Android Chrome) kết nối cùng mạng Wi-Fi nội bộ.
+- **Bước thao tác:**
+  1. Trên máy tính, mở Terminal chạy: `npm --prefix /Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings run dev` và lấy địa chỉ `Network: http://<IP-LAN>:5173/`.
+  2. Mở địa chỉ trên bằng trình duyệt điện thoại ở cả tư thế **Dọc** và **Ngang**.
+  3. Chạm **Bắt Đầu Hành Trình** → kiểm tra chuyển cảnh vòng tròn Iris mượt vào *Làng Khởi Nguyên* và tiếng nhạc nền ấm áp phát ra ngay sau cú chạm.
+  4. Dùng ngón cái trái xoay Virtual D-Pad di chuyển quanh làng, đồng thời ngón cái phải giữ nút **LƯỚT** (màu lam) và bấm **NHẢY** (màu vàng) vượt qua gờ đá ở Sân Tập góc Đông Nam, nhảy qua khe suối 1 ô sang đảo nhỏ và nhảy húc 3 Khối `[?]`.
+  5. Đứng cạnh Giáo sư Linh bấm **NÓI** (màu lục), sau đó mở **⚙ Cài đặt** chuyển sang **English** và kéo thử thanh âm lượng.
+- **Kết quả mong đợi:** Hình ảnh pixel sắc nét không nhòe; trang web không bị cuộn hay zoom khi vuốt nhanh 2 ngón; âm thanh mở mượt không lỗi; đổi VI ↔ EN áp dụng tức thì.
