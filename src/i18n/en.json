@@ -1,0 +1,70 @@
+{
+  "app.title": "AETHERLINGS",
+  "app.subtitle": "Part 1: Island Awakening",
+  "title.badge": "HD-PIXEL EXPLORATION & CREATURE RPG",
+  "title.start_btn": "Start Journey",
+  "title.settings_btn": "Settings",
+  "title.controls_hint": "WASD/Arrows: Move • Shift: Dash • Space: Jump/Hit ? Block • E/Enter: Interact",
+  "title.mobile_hint": "Full multi-touch Virtual D-Pad & Action Buttons supported on mobile",
+
+  "hud.coins_label": "Coins",
+  "hud.bag_summary": "Loot",
+  "hud.settings_btn": "Settings",
+  "hud.objective_slice1": "Explore Origin Village, practice Ledge Jumps & Hit ? Blocks",
+  "hud.haven_tag": "Safe Rest Haven",
+  "hud.qblock_toast": "Mystery Block! Got +{qty} {item} and +{coins} Coins!",
+  "hud.qblock_empty": "This ancient block has already given all its rewards.",
+  "hud.bench_rest_toast": "You rest by the cool stream. The gentle breeze refreshes your spirit!",
+
+  "settings.title": "System Settings",
+  "settings.language": "Display Language",
+  "settings.lang_vi": "Tiếng Việt",
+  "settings.lang_en": "English",
+  "settings.bgm_volume": "Music Volume",
+  "settings.sfx_volume": "SFX Volume",
+  "settings.timing_mode": "Battle Action Command",
+  "settings.timing_standard": "Standard (Mario RPG Reflex)",
+  "settings.timing_relaxed": "Relaxed (Wider window & Guard assist)",
+  "settings.close_btn": "Close & Resume",
+
+  "dialogue.next_hint": "Press [E / Space] or tap to continue ▸",
+  "dialogue.close_hint": "Press [E / Space] or tap to close ✕",
+
+  "touch.jump": "JUMP",
+  "touch.dash": "DASH",
+  "touch.interact": "TALK",
+
+  "map.starter_village.name": "Origin Village",
+  "map.starter_village.subtitle": "Spring Breeze Valley • Peaceful Haven",
+
+  "item.aether_orb.name": "Aether Orb",
+  "item.aether_orb.desc": "A resonant crystal sphere used to bond with and capture wild Aetherlings.",
+  "item.dew_potion.name": "Morning Dew Potion",
+  "item.dew_potion.desc": "Pure dew essence that restores 35 HP to an Aetherling.",
+  "item.honey_berry.name": "Sun Honey Berry",
+  "item.honey_berry.desc": "A sweet island fruit that lightly restores vitality and boosts closeness.",
+  "item.charcoal_charm.name": "Ember Charm",
+  "item.charcoal_charm.desc": "A held charm that boosts Fire-element move power by 15%.",
+
+  "npc.prof_linh.name": "Professor Linh",
+  "npc.prof_linh.line1": "Welcome to the Aetherling Research Institute here in Origin Village!",
+  "npc.prof_linh.line2": "Before choosing your starter partner for Emerald Meadow, visit the southeast Training Park to try holding [Shift/Dash], pressing [Space/Jump] over the stream, and hitting the [?] Mystery Blocks!",
+
+  "npc.trainer_minh.name": "Rookie Minh",
+  "npc.trainer_minh.line1": "Here is the secret to exploring Aetheria Island: hold Dash and press Jump right before a rock ledge or narrow stream!",
+  "npc.trainer_minh.line2": "See those sparkling [?] Blocks? Stand right next to or underneath them and jump to pop out hidden items!",
+
+  "npc.architect_an.name": "Architect An",
+  "npc.architect_an.line1": "This fenced pasture is being prepared as the Aetherling Sanctuary Ranch for a future island expansion.",
+  "npc.architect_an.line2": "Once you befriend lots of Aetherlings, they will have their own peaceful meadow to roam in the next update!",
+
+  "npc.elder_mai.name": "Elder Mai",
+  "npc.elder_mai.line1": "Whenever your legs grow tired from adventuring, come back to the village or sit on this riverside bench to breathe.",
+  "npc.elder_mai.line2": "A grand journey never needs to rush every moment — quiet pauses beside the stream make the adventure memorable.",
+
+  "sign.village_welcome.1": "【Origin Village】 — Where every Aetheria Island Trainer begins their story.",
+  "sign.training_park.1": "【Terrain Training Park】 — Press Jump [Space / JUMP] to hop ledges, leap 1-tile stream gaps, and strike [?] Mystery Blocks.",
+  "sign.east_road.1": "Eastward ➔ Emerald Meadow & Traveler's Campfire.",
+
+  "portal.east_gate.locked_slice1": "The road to Emerald Meadow awaits Professor Linh's starter ceremony. Explore the Training Park and [?] Blocks in the village first!"
+}

@@ -1,0 +1,87 @@
+import type { GameSessionController } from '../domain/gameSession';
+
+export class HudView {
+  readonly root: HTMLElement;
+  private readonly areaNameEl: HTMLElement;
+  private readonly havenBadgeEl: HTMLElement;
+  private readonly objectiveEl: HTMLElement;
+  private readonly coinsEl: HTMLElement;
+  private readonly lootEl: HTMLElement;
+  private readonly settingsBtn: HTMLButtonElement;
+  private readonly toastEl: HTMLElement;
+  private readonly session: GameSessionController;
+  private toastTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(container: HTMLElement, session: GameSessionController) {
+    this.session = session;
+    this.root = document.createElement('header');
+    this.root.className = 'hud-overlay is-hidden';
+    this.root.dataset.testid = 'hud-overlay';
+
+    this.root.innerHTML = `
+      <div class="hud-top-bar">
+        <div class="hud-location-pill">
+          <div class="hud-location-row">
+            <span class="hud-area-name" data-testid="hud-area-name"></span>
+            <span class="hud-haven-tag" data-role="haven-tag"></span>
+          </div>
+          <div class="hud-objective" data-role="objective"></div>
+        </div>
+        <div class="hud-stats-cluster">
+          <div class="hud-stat-chip" data-testid="hud-coins"></div>
+          <div class="hud-stat-chip" data-testid="hud-loot"></div>
+          <button type="button" class="hud-settings-btn" data-testid="btn-hud-settings"></button>
+        </div>
+      </div>
+      <div class="hud-toast is-hidden" data-testid="hud-toast"></div>
+    `;
+
+    this.areaNameEl = this.root.querySelector('[data-testid="hud-area-name"]')!;
+    this.havenBadgeEl = this.root.querySelector('[data-role="haven-tag"]')!;
+    this.objectiveEl = this.root.querySelector('[data-role="objective"]')!;
+    this.coinsEl = this.root.querySelector('[data-testid="hud-coins"]')!;
+    this.lootEl = this.root.querySelector('[data-testid="hud-loot"]')!;
+    this.settingsBtn = this.root.querySelector('[data-testid="btn-hud-settings"]')!;
+    this.toastEl = this.root.querySelector('[data-testid="hud-toast"]')!;
+
+    this.settingsBtn.addEventListener('click', () => {
+      this.session.audio.unlock();
+      this.session.setSettingsOpen(true);
+    });
+
+    container.appendChild(this.root);
+
+    this.session.onToast((msg) => this.showToast(msg));
+    this.session.onStateChange(() => this.render());
+    this.render();
+  }
+
+  render(): void {
+    const visible = this.session.getScreen() === 'overworld';
+    this.root.classList.toggle('is-hidden', !visible);
+
+    const t = this.session.i18n.t.bind(this.session.i18n);
+    this.areaNameEl.textContent = this.session.getAreaTitle();
+    this.havenBadgeEl.textContent = t('hud.haven_tag');
+    this.objectiveEl.textContent = t('hud.objective_slice1');
+
+    this.coinsEl.textContent = `🪙 ${this.session.sim.coins} ${t('hud.coins_label')}`;
+
+    const totalItems = Object.values(this.session.sim.inventory).reduce((a, b) => a + b, 0);
+    const totalBlocks = this.session.sim.objects.filter((o) => o.config.type === 'mystery_block').length;
+    const openedBlocks = this.session.getOpenedBlockUids().length;
+    this.lootEl.textContent = `🎁 ${t('hud.bag_summary')}: ${totalItems} ([?] ${openedBlocks}/${totalBlocks})`;
+    this.settingsBtn.textContent = `⚙ ${t('hud.settings_btn')}`;
+  }
+
+  private showToast(msg: string): void {
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.remove('is-hidden');
+    if (this.toastTimeout !== null) {
+      clearTimeout(this.toastTimeout);
+    }
+    this.toastTimeout = setTimeout(() => {
+      this.toastEl.classList.add('is-hidden');
+    }, 3200);
+  }
+}

@@ -1,4 +1,4 @@
-> Status: Approved (2026-12-14)
+> Status: Implemented
 
 # Kế hoạch Triển khai (Tasks) — Lát 1: `slice-1-world-traversal-and-hud`
 
@@ -24,7 +24,7 @@ flowchart LR
 
 ## Danh sách Công việc (6 Tasks — Chuẩn Atomic & Testable)
 
-- [ ] **T-01: Khởi tạo khung dự án Vite + TypeScript + Vitest + Playwright, Dữ liệu JSON Làng Khởi Nguyên & Từ điển Song ngữ VI/EN**
+- [x] **T-01: Khởi tạo khung dự án Vite + TypeScript + Vitest + Playwright, Dữ liệu JSON Làng Khởi Nguyên & Từ điển Song ngữ VI/EN**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** Không *(Cài đặt devDependencies đã được Owner chốt ở bước Discovery: `typescript`, `vite`, `vitest`, `@playwright/test`)*.
   - **AC phủ:** `AC-01` (nền dữ liệu bản đồ), `AC-06` (từ điển song ngữ `vi`/`en`).
@@ -37,7 +37,7 @@ flowchart LR
     - `tests/unit/data-i18n.spec.ts`
   - **Done khi:** `npm run typecheck` và `npx vitest run tests/unit/data-i18n.spec.ts` xanh 100%; bộ kiểm tra xác nhận mọi khóa dịch của Làng Khởi Nguyên, NPC, Khối `?` và UI Cài đặt khớp đối xứng 100% giữa `vi.json` và `en.json`, đồng thời từ chối rõ ràng khi nạp JSON sai schema.
 
-- [ ] **T-02 `[parallel]`: Pipeline sinh Sprite Sheets HD-Pixel 32 màu & Bộ Dựng Hình Canvas2D `480×270` + Chuyển cảnh 60fps**
+- [x] **T-02 `[parallel]`: Pipeline sinh Sprite Sheets HD-Pixel 32 màu & Bộ Dựng Hình Canvas2D `480×270` + Chuyển cảnh 60fps**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** `Phụ thuộc T-01` *(chạy song song độc lập file với `T-03`, `T-04`)*.
   - **AC phủ:** `AC-01`.
@@ -49,7 +49,7 @@ flowchart LR
     - `tests/unit/camera-transition.spec.ts`
   - **Done khi:** Chạy script sinh đầy đủ 4 file PNG sắc nét theo bảng màu 32 màu cùng `atlas.json`; unit test camera clamping (không tràn rìa bản đồ ở `(0,0)` và góc tối đa), làm tròn pixel nguyên, fixed-timestep cap `100ms` và tiến trình chuyển cảnh Iris/Fade (`0 → 1`) xanh 100%.
 
-- [ ] **T-03 `[parallel]`: Vật lý Overworld 2.5D — Đi bộ, Dash, Trượt góc tường, Nhảy trục Z, Húc Khối `?` & Tương tác NPC/Cổng**
+- [x] **T-03 `[parallel]`: Vật lý Overworld 2.5D — Đi bộ, Dash, Trượt góc tường, Nhảy trục Z, Húc Khối `?` & Tương tác NPC/Cổng**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** `Phụ thuộc T-01` *(chạy song song độc lập file với `T-02`, `T-04`)*.
   - **AC phủ:** `AC-02`, `AC-03`, `AC-04`, `AC-05`.
@@ -59,7 +59,7 @@ flowchart LR
     - `tests/unit/overworld-physics.spec.ts`, `tests/unit/interaction-qblock.spec.ts`
   - **Done khi:** Toàn bộ unit test vật lý & tương tác xanh: chuẩn hóa đi chéo, Dash `×1.55`, trượt góc tường `≤ 4px`, khóa nhảy kép, nhảy vượt gờ đá/khe suối 1 ô (và đẩy an toàn về bờ nếu hụt đà), húc Khối `?` nhận thưởng đúng 1 lần, mở/đóng thoại khóa di chuyển, và chặn cổng Đông an toàn khi thiếu cờ `flag_chosen_starter`.
 
-- [ ] **T-04 `[parallel]`: Bộ Điều Khiển Đa Thiết Bị (Keyboard + Mobile Virtual D-Pad) & WebAudio Procedural Synth**
+- [x] **T-04 `[parallel]`: Bộ Điều Khiển Đa Thiết Bị (Keyboard + Mobile Virtual D-Pad) & WebAudio Procedural Synth**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** `Phụ thuộc T-01` *(chạy song song độc lập file với `T-02`, `T-03`)*.
   - **AC phủ:** `AC-06` (âm thanh), `AC-07` (điều khiển Desktop & Mobile cảm ứng đa điểm).
@@ -69,7 +69,7 @@ flowchart LR
     - `tests/unit/input-audio.spec.ts`
   - **Done khi:** Unit test ánh xạ phím + vector cảm ứng D-Pad đa điểm (vừa giữ hướng + Dash vừa nhấn Nhảy) xanh; `AudioEngine` kẹp an toàn âm lượng `[0..1]`, không tự kích hoạt trước tương tác người dùng và không văng lỗi trong môi trường thiếu `AudioContext`.
 
-- [ ] **T-05: Lắp ghép Màn hình Tiêu đề, Crisp HD HUD, Hộp thoại NPC & Bảng Cài đặt Song ngữ**
+- [x] **T-05: Lắp ghép Màn hình Tiêu đề, Crisp HD HUD, Hộp thoại NPC & Bảng Cài đặt Song ngữ**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** `Phụ thuộc T-02, T-03, T-04`.
   - **AC phủ:** `AC-01`, `AC-05`, `AC-06`, `AC-07`.
@@ -80,7 +80,7 @@ flowchart LR
     - `src/main.ts`
   - **Done khi:** Build production (`npm run build`) và `npm run typecheck` thành công không cảnh báo; mở game chạy mượt từ Màn hình Tiêu đề → chuyển cảnh Iris vào `starter_village`, đầy đủ HUD sắc nét, thông báo nhận quà Khối `?`, hộp thoại NPC và bảng Cài đặt đổi VI ↔ EN tức thì.
 
-- [ ] **T-06: Kiểm thử E2E Playwright Đa Thiết Bị (Desktop & Mobile Viewport) cho toàn bộ AC Lát 1**
+- [x] **T-06: Kiểm thử E2E Playwright Đa Thiết Bị (Desktop & Mobile Viewport) cho toàn bộ AC Lát 1**
   - **Repo sở hữu:** `Aetherlings`
   - **Phụ thuộc:** `Phụ thuộc T-05`.
   - **AC phủ:** `AC-01`, `AC-02`, `AC-03`, `AC-04`, `AC-05`, `AC-06`, `AC-07`.

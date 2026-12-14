@@ -1,4 +1,4 @@
-> Status: Approved (2026-12-14)
+> Status: Implemented
 
 # Spec Lát 1 — Khởi động, Di chuyển Overworld 2.5D & Giao diện Đa thiết bị (`slice-1-world-traversal-and-hud`)
 

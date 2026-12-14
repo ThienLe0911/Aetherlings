@@ -1,0 +1,23 @@
+{
+  "name": "aetherlings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aetherlings — Modern Crisp 2D Pixel Exploration & Creature Training RPG",
+  "scripts": {
+    "sprites": "node scripts/generate-sprites.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
+  }
+}

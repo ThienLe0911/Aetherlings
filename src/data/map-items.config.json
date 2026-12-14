@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "mapObjects": [
+    {
+      "uid": "village_qblock_courtyard",
+      "mapId": "starter_village",
+      "type": "mystery_block",
+      "x": 20,
+      "y": 17,
+      "elevationZ": 10,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "aether_orb",
+        "quantity": 3,
+        "coins": 50
+      }
+    },
+    {
+      "uid": "village_qblock_ledge",
+      "mapId": "starter_village",
+      "type": "mystery_block",
+      "x": 24,
+      "y": 21,
+      "elevationZ": 10,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "dew_potion",
+        "quantity": 2,
+        "coins": 40
+      }
+    },
+    {
+      "uid": "village_qblock_stream_island",
+      "mapId": "starter_village",
+      "type": "mystery_block",
+      "x": 32,
+      "y": 21,
+      "elevationZ": 10,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "charcoal_charm",
+        "quantity": 1,
+        "coins": 100
+      }
+    },
+    {
+      "uid": "sign_village_center",
+      "mapId": "starter_village",
+      "type": "signpost",
+      "x": 15,
+      "y": 13,
+      "persistent": false,
+      "dialogueKeys": ["sign.village_welcome.1"]
+    },
+    {
+      "uid": "sign_training_park",
+      "mapId": "starter_village",
+      "type": "signpost",
+      "x": 18,
+      "y": 17,
+      "persistent": false,
+      "dialogueKeys": ["sign.training_park.1"]
+    },
+    {
+      "uid": "sign_east_gate",
+      "mapId": "starter_village",
+      "type": "signpost",
+      "x": 36,
+      "y": 12,
+      "persistent": false,
+      "dialogueKeys": ["sign.east_road.1"]
+    },
+    {
+      "uid": "bench_riverside_haven",
+      "mapId": "starter_village",
+      "type": "rest_bench",
+      "x": 26,
+      "y": 11,
+      "persistent": false,
+      "dialogueKeys": ["hud.bench_rest_toast"]
+    }
+  ]
+}

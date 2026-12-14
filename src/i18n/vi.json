@@ -1,0 +1,70 @@
+{
+  "app.title": "AETHERLINGS",
+  "app.subtitle": "Phần 1: Phong Ấn Đảo Tinh Linh",
+  "title.badge": "HD-PIXEL EXPLORATION & CREATURE RPG",
+  "title.start_btn": "Bắt Đầu Hành Trình",
+  "title.settings_btn": "Cài Đặt",
+  "title.controls_hint": "Phím WASD/Mũi tên: Đi • Shift: Lướt • Space: Nhảy/Húc Khối ? • E/Enter: Tương tác",
+  "title.mobile_hint": "Hỗ trợ đầy đủ phím cảm ứng D-Pad & Nút đa điểm trên điện thoại",
+
+  "hud.coins_label": "Xu",
+  "hud.bag_summary": "Túi quà",
+  "hud.settings_btn": "Cài đặt",
+  "hud.objective_slice1": "Khám phá Làng Khởi Nguyên, tập Nhảy gờ đá & Húc Khối ?",
+  "hud.haven_tag": "Khu Nghỉ Ngơi An Toàn",
+  "hud.qblock_toast": "Khối Bí Ẩn! Nhận +{qty} {item} và +{coins} Xu!",
+  "hud.qblock_empty": "Khối cổ đại này đã trao hết phần thưởng rồi.",
+  "hud.bench_rest_toast": "Bạn ngồi nghỉ bên suối mát. Làn gió làm tâm trí thư thái!",
+
+  "settings.title": "Cài Đặt Hệ Thống",
+  "settings.language": "Ngôn ngữ hiển thị",
+  "settings.lang_vi": "Tiếng Việt",
+  "settings.lang_en": "English",
+  "settings.bgm_volume": "Âm lượng Nhạc nền",
+  "settings.sfx_volume": "Âm lượng Hiệu ứng",
+  "settings.timing_mode": "Nhịp chiến đấu (Action Command)",
+  "settings.timing_standard": "Chuẩn (Phản xạ Mario RPG)",
+  "settings.timing_relaxed": "Thư giãn (Cửa sổ rộng & trợ đỡ)",
+  "settings.close_btn": "Đóng & Tiếp tục",
+
+  "dialogue.next_hint": "Nhấn [E / Space] hoặc chạm để tiếp tục ▸",
+  "dialogue.close_hint": "Nhấn [E / Space] hoặc chạm để đóng ✕",
+
+  "touch.jump": "NHẢY",
+  "touch.dash": "LƯỚT",
+  "touch.interact": "NÓI",
+
+  "map.starter_village.name": "Làng Khởi Nguyên",
+  "map.starter_village.subtitle": "Thung lũng gió xuân • Vùng bình yên",
+
+  "item.aether_orb.name": "Ngọc Aether",
+  "item.aether_orb.desc": "Viên ngọc pha lê dùng để kết nối và thu phục Tinh Linh hoang dã.",
+  "item.dew_potion.name": "Thuốc Sương Sớm",
+  "item.dew_potion.desc": "Tinh chất lá sương giúp hồi phục 35 HP cho một Tinh Linh.",
+  "item.honey_berry.name": "Quả Mật Nắng",
+  "item.honey_berry.desc": "Trái cây thơm ngọt trên đảo giúp hồi sức nhẹ và tăng độ thân thiết.",
+  "item.charcoal_charm.name": "Bùa Than Hồng",
+  "item.charcoal_charm.desc": "Vật phẩm gắn giúp tăng 15% uy lực các chiêu hệ Hỏa.",
+
+  "npc.prof_linh.name": "Giáo sư Linh",
+  "npc.prof_linh.line1": "Chào mừng cháu đến Viện Nghiên Cứu Tinh Linh tại Làng Khởi Nguyên!",
+  "npc.prof_linh.line2": "Trước khi chọn Tinh Linh đồng hành ra Đồng Cỏ Gió Xanh, cháu hãy ghé Sân Tập góc Đông Nam thử giữ [Shift/Lướt], bấm [Space/Nhảy] qua khe suối và húc các Khối Bí Ẩn [?] nhé!",
+
+  "npc.trainer_minh.name": "Tân binh Minh",
+  "npc.trainer_minh.line1": "Bí quyết vượt địa hình trên đảo Aetheria đấy: giữ nút Lướt (Dash) rồi bấm Nhảy ngay trước gờ đá hoặc khe suối hẹp!",
+  "npc.trainer_minh.line2": "Nhìn thấy mấy Khối [?] lấp lánh không? Đứng sát hoặc ngay dưới rồi bật nhảy húc vào là quà văng ra liền!",
+
+  "npc.architect_an.name": "Kiến trúc sư An",
+  "npc.architect_an.line1": "Khu đất rào gỗ bên này đang được quy hoạch làm Nông Trại Bảo Tồn Tinh Linh cho đợt mở rộng sắp tới của đảo.",
+  "npc.architect_an.line2": "Sau này khi cháu thu phục nhiều Tinh Linh, chúng sẽ có cả một khu vườn riêng để dạo chơi ở bản cập nhật kế tiếp!",
+
+  "npc.elder_mai.name": "Bà Mai",
+  "npc.elder_mai.line1": "Đi xa mỏi chân thì cứ ghé về làng hoặc ngồi bên chiếc ghế gỗ cạnh suối này hít thở nhé cháu.",
+  "npc.elder_mai.line2": "Hành trình dài không cần lúc nào cũng vội vã — những khoảng lặng bên tiếng suối mới làm chuyến đi đáng nhớ.",
+
+  "sign.village_welcome.1": "【Làng Khởi Nguyên】 — Nơi bắt đầu của mọi Huấn Luyện Gia Đảo Aetheria.",
+  "sign.training_park.1": "【Sân Tập Địa Hình】 — Bấm Nhảy [Space / Nút NHẢY] để vượt gờ đá, bay qua khe suối 1 ô và húc Khối Bí Ẩn [?].",
+  "sign.east_road.1": "Hướng Đông ➔ Đồng Cỏ Gió Xanh & Trạm Lửa Trại Lữ Khách.",
+
+  "portal.east_gate.locked_slice1": "Lối ra Đồng Cỏ Gió Xanh đang chờ nghi thức chọn Tinh Linh khởi đầu của Giáo sư Linh. Hãy khám phá Sân Tập và các Khối [?] trong làng trước nhé!"
+}

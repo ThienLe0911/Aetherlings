@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "aether_orb",
+      "category": "capture",
+      "nameKey": "item.aether_orb.name",
+      "descKey": "item.aether_orb.desc",
+      "iconFrame": "orb_basic",
+      "buyPrice": 150,
+      "sellPrice": 75,
+      "usableInBattle": true,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "capture",
+        "catchMultiplier": 1.0
+      }
+    },
+    {
+      "id": "dew_potion",
+      "category": "medicine",
+      "nameKey": "item.dew_potion.name",
+      "descKey": "item.dew_potion.desc",
+      "iconFrame": "potion_dew",
+      "buyPrice": 120,
+      "sellPrice": 60,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": {
+        "type": "heal_hp",
+        "amount": 35
+      }
+    },
+    {
+      "id": "honey_berry",
+      "category": "medicine",
+      "nameKey": "item.honey_berry.name",
+      "descKey": "item.honey_berry.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 60,
+      "sellPrice": 30,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": {
+        "type": "heal_hp",
+        "amount": 20
+      }
+    },
+    {
+      "id": "charcoal_charm",
+      "category": "held",
+      "nameKey": "item.charcoal_charm.name",
+      "descKey": "item.charcoal_charm.desc",
+      "iconFrame": "charm_fire",
+      "buyPrice": 600,
+      "sellPrice": 300,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "element_boost",
+        "element": "fire",
+        "multiplier": 1.15
+      }
+    }
+  ]
+}

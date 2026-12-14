@@ -1,0 +1,174 @@
+export type Locale = 'vi' | 'en';
+
+export type TimingMode = 'standard' | 'relaxed';
+
+export type Direction = 'up' | 'down' | 'left' | 'right';
+
+export const CollisionType = {
+  WALKABLE: 0,
+  SOLID: 1,
+  WATER: 2,
+  LEDGE_SOUTH: 3,
+  LEDGE_EAST: 4,
+  STREAM_GAP: 5,
+  TALL_GRASS: 6
+} as const;
+
+export type CollisionCode = (typeof CollisionType)[keyof typeof CollisionType];
+
+export const TileId = {
+  GRASS_PLAIN: 0,
+  GRASS_TUFT: 1,
+  STONE_PATH: 2,
+  WOOD_BRIDGE: 3,
+  WATER_STREAM: 4,
+  LEDGE_SOUTH: 5,
+  LEDGE_EAST: 6,
+  STREAM_GAP: 7,
+  PLAZA_TILE: 8,
+  GARDEN_SOIL: 9,
+  NONE: 0,
+  FLOWER_SWAY: 10,
+  TREE_BASE: 11,
+  WOOD_FENCE: 12,
+  HOUSE_WALL: 13,
+  HOUSE_DOOR: 14,
+  LAB_WALL: 15,
+  LAB_DOOR: 16,
+  BOULDER: 17,
+  LANTERN_POST: 18,
+  WOOD_BENCH: 19,
+  TREE_CANOPY: 20,
+  HOUSE_ROOF: 21,
+  LAB_ROOF: 22,
+  ARCH_TOP: 23
+} as const;
+
+export interface GameSettings {
+  locale: Locale;
+  bgmVolume: number;
+  sfxVolume: number;
+  timingMode: TimingMode;
+}
+
+export interface ItemEffect {
+  type:
+    | 'capture'
+    | 'heal_hp'
+    | 'heal_hp_percent'
+    | 'revive'
+    | 'restore_stamina'
+    | 'cure_status'
+    | 'element_boost'
+    | 'exp_boost'
+    | 'quest_key';
+  amount?: number;
+  catchMultiplier?: number;
+  element?: string;
+  multiplier?: number;
+}
+
+export interface ItemConfig {
+  id: string;
+  category: 'capture' | 'medicine' | 'held' | 'key_item';
+  nameKey: string;
+  descKey: string;
+  iconFrame: string;
+  buyPrice: number;
+  sellPrice: number;
+  usableInBattle: boolean;
+  usableInOverworld: boolean;
+  effect: ItemEffect;
+}
+
+export interface ItemsConfigFile {
+  version: number;
+  items: ItemConfig[];
+}
+
+export interface MapPortal {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  targetMapId: string;
+  targetX: number;
+  targetY: number;
+  targetFacing: Direction;
+  transition: 'iris' | 'slide_fade';
+  requiredFlag?: string;
+  blockedDialogueKey?: string;
+}
+
+export interface MapNpcConfig {
+  id: string;
+  nameKey: string;
+  spriteId: string;
+  x: number;
+  y: number;
+  facing: Direction;
+  dialogueKeys: string[];
+}
+
+export interface MapConfig {
+  id: string;
+  nameKey: string;
+  subtitleKey: string;
+  biome: 'village' | 'meadow' | 'forest' | 'harbor' | 'cavern' | 'summit';
+  isSafeHaven: boolean;
+  bgmId: string;
+  ambientLighting: 'warm_daylight' | 'golden_dusk' | 'bioluminescent' | 'crystal_glow';
+  weatherParticle: 'drifting_petals' | 'fireflies' | 'sea_breeze' | 'none';
+  width: number;
+  height: number;
+  tileSize: number;
+  spawn: {
+    x: number;
+    y: number;
+    facing: Direction;
+  };
+  layers: {
+    ground: number[];
+    decor: number[];
+    collision: number[];
+    overhead: number[];
+  };
+  portals: MapPortal[];
+  npcs: MapNpcConfig[];
+}
+
+export interface MapObjectReward {
+  itemId: string;
+  quantity: number;
+  coins: number;
+}
+
+export interface MapInteractiveObject {
+  uid: string;
+  mapId: string;
+  type: 'mystery_block' | 'signpost' | 'rest_bench';
+  x: number;
+  y: number;
+  elevationZ?: number;
+  requireJumpHit?: boolean;
+  persistent: boolean;
+  dialogueKeys?: string[];
+  reward?: MapObjectReward;
+}
+
+export interface MapItemsConfigFile {
+  version: number;
+  mapObjects: MapInteractiveObject[];
+}
+
+export interface GameDataBundle {
+  items: ItemsConfigFile;
+  map: MapConfig;
+  mapItems: MapItemsConfigFile;
+}
+
+export interface DataValidationReport {
+  valid: boolean;
+  errors: string[];
+}

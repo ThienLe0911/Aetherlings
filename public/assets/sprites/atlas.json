@@ -1,0 +1,73 @@
+{
+  "paletteName": "Aether Modern Pixel 32",
+  "generatedAt": "2026-12-14",
+  "sheets": {
+    "tileset_overworld": {
+      "file": "tileset_overworld.png",
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "columns": 16,
+      "animatedTiles": {
+        "4": [
+          4,
+          24,
+          25,
+          26
+        ],
+        "10": [
+          10,
+          27,
+          28
+        ]
+      }
+    },
+    "objects_interactive": {
+      "file": "objects_interactive.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": {
+        "mystery_block_active": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "mystery_block_empty": [
+          4
+        ],
+        "signpost": [
+          5
+        ]
+      }
+    },
+    "characters_sheet": {
+      "file": "characters_sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "playerRows": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "npcRows": {
+        "npc_professor": 4,
+        "npc_scout": 5,
+        "npc_architect": 6,
+        "npc_elder": 7
+      }
+    },
+    "vfx_and_ui_icons": {
+      "file": "vfx_and_ui_icons.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": {
+        "orb_basic": 0,
+        "potion_dew": 1,
+        "berry_honey": 2,
+        "charm_fire": 3,
+        "coin": 4
+      }
+    }
+  }
+}
