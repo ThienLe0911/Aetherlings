@@ -183,6 +183,34 @@
       "effect": {
         "type": "quest_key"
       }
+    },
+    {
+      "id": "dew_tea_leaf",
+      "category": "key_item",
+      "nameKey": "item.dew_tea_leaf.name",
+      "descKey": "item.dew_tea_leaf.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "quest_key"
+      }
+    },
+    {
+      "id": "tidal_seal",
+      "category": "key_item",
+      "nameKey": "item.tidal_seal.name",
+      "descKey": "item.tidal_seal.desc",
+      "iconFrame": "coin",
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "quest_key"
+      }
     }
   ]
 }

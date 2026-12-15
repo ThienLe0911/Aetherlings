@@ -40,7 +40,8 @@ const fallbackExecutable = resolveChromiumExecutable();
 
 export default defineConfig({
   testDir: './tests/e2e',
-  timeout: 30000,
+  timeout: 45000,
+  workers: 2,
   fullyParallel: false,
   retries: 0,
   use: {

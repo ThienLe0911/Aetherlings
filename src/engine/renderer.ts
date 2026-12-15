@@ -355,19 +355,26 @@ export class WorldRenderer {
       return map.layers.ground[ty * map.width + tx] === TileId.PLAZA_TILE;
     };
 
-    // 1. Seamless pixel grass base (olive moss or deep bioluminescent forest palette)
-    g.fillStyle = map.biome === 'forest' ? '#4a6b44' : '#6c8c50';
+    // 1. Seamless pixel grass / cavern / harbor base palette
+    g.fillStyle =
+      map.biome === 'cavern'
+        ? '#425668'
+        : map.biome === 'forest'
+          ? '#4a6b44'
+          : map.biome === 'harbor'
+            ? '#749052'
+            : '#6c8c50';
     g.fillRect(0, 0, worldW, worldH);
 
-    // Subtle quantized organic moss patches (2x2 crisp pixel grain, zero grid lines)
+    // Subtle quantized organic moss/mineral patches (2x2 crisp pixel grain, zero grid lines)
     for (let py = 0; py < worldH; py += 2) {
       for (let px = 0; px < worldW; px += 2) {
         const n = hash2d(Math.floor(px / 8), Math.floor(py / 8)) * 0.65 + hash2d(px, py) * 0.35;
         if (n < 0.25) {
-          g.fillStyle = '#5a7744';
+          g.fillStyle = map.biome === 'cavern' ? '#364858' : '#5a7744';
           g.fillRect(px, py, 2, 2);
         } else if (n > 0.78) {
-          g.fillStyle = '#7c9d5c';
+          g.fillStyle = map.biome === 'cavern' ? '#536b7f' : '#7c9d5c';
           g.fillRect(px, py, 2, 2);
         }
       }
@@ -378,7 +385,11 @@ export class WorldRenderer {
       const fx = Math.floor(hash2d(i, 19) * (worldW - 4)) + 2;
       const fy = Math.floor(hash2d(i, 73) * (worldH - 4)) + 2;
       const col = hash2d(i, 111);
-      g.fillStyle = col > 0.72 ? '#f2ebd2' : col > 0.48 ? '#98b66f' : '#4f7242';
+      if (map.biome === 'cavern') {
+        g.fillStyle = col > 0.76 ? '#8ce8f6' : col > 0.48 ? '#657e91' : '#314252';
+      } else {
+        g.fillStyle = col > 0.72 ? '#f2ebd2' : col > 0.48 ? '#98b66f' : '#4f7242';
+      }
       g.fillRect(fx, fy, 1, 1);
     }
 
@@ -778,6 +789,9 @@ export class WorldRenderer {
       const d = this.decorTiles[i];
       const wx = (d.tx + 0.5) * ts;
       const wy = (d.ty + 0.85) * ts;
+      if (wx < camX - 28 || wy < camY - 36 || wx > camX + WORLD_VIEW_W + 28 || wy > camY + WORLD_VIEW_H + 36) {
+        continue;
+      }
       if (d.tileId === TileId.WOOD_FENCE) {
         activeCount = this.pushEntity(activeCount, 'fence', wy, wx, wy, 0, 0, false, 'down', 0, false, false, '');
       } else if (d.tileId === TileId.BOULDER) {
@@ -808,7 +822,11 @@ export class WorldRenderer {
 
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
-      if (obj.config.type === 'rest_bench' || obj.config.type === 'rest_campfire') {
+      if (
+        obj.config.type === 'rest_bench' ||
+        obj.config.type === 'rest_campfire' ||
+        obj.config.type === 'puzzle_gate'
+      ) {
         continue;
       }
       const wx = (obj.config.x + 0.5) * ts;
@@ -892,6 +910,18 @@ export class WorldRenderer {
 
     // 2b. Pre-baked subtle edge vignette (Zero-GC)
     ctx.drawImage(this.vignetteSprite, 0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+
+    // 2b+. Map ambient atmosphere glaze (golden_dusk / crystal_glow / bioluminescent)
+    if (map.ambientLighting === 'golden_dusk') {
+      ctx.fillStyle = 'rgba(246, 152, 74, 0.11)';
+      ctx.fillRect(0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+    } else if (map.ambientLighting === 'crystal_glow') {
+      ctx.fillStyle = 'rgba(42, 118, 178, 0.14)';
+      ctx.fillRect(0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+    } else if (map.ambientLighting === 'bioluminescent') {
+      ctx.fillStyle = 'rgba(24, 54, 72, 0.13)';
+      ctx.fillRect(0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+    }
 
     // 2c. HD Dynamic Warm Lighting Overlay (imageSmoothingEnabled = true)
     ctx.imageSmoothingEnabled = RENDER_PIPELINE_SPEC.lightingPassSmoothing;

@@ -101,6 +101,21 @@ export interface MapPortal {
   blockedDialogueKey?: string;
 }
 
+export interface NpcSideQuestConfig {
+  questId: string;
+  setsFlag: string;
+  silentToast?: boolean;
+  requiresFlag?: string;
+  requiresItemId?: string;
+  consumeItem?: boolean;
+  requiresDexCount?: number;
+  rewardsItemId?: string;
+  rewardQty?: number;
+  rewardCoins?: number;
+  notReadyDialogueKeys: string[];
+  completedDialogueKeys: string[];
+}
+
 export interface MapNpcConfig {
   id: string;
   nameKey: string;
@@ -116,6 +131,7 @@ export interface MapNpcConfig {
   rewardCoins?: number;
   setsFlagOnWin?: string;
   givesItemIdOnWin?: string;
+  sideQuestConfig?: NpcSideQuestConfig;
 }
 
 export type DecorPropKind = 'campfire' | 'brazier' | 'barrel' | 'crate' | 'stump' | 'boulder';
@@ -201,6 +217,7 @@ export interface MapInteractiveObject {
     | 'rest_bench'
     | 'rest_campfire'
     | 'floor_switch'
+    | 'puzzle_gate'
     | 'starter_altar';
   x: number;
   y: number;
@@ -210,6 +227,7 @@ export interface MapInteractiveObject {
   dialogueKeys?: string[];
   reward?: MapObjectReward;
   setsWorldFlag?: string;
+  unlockWhenAllFlags?: string[];
   unlockTiles?: MapUnlockTile[];
 }
 

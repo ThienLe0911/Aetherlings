@@ -33,7 +33,17 @@ export type SimEvent =
   | { type: 'starter_ceremony_requested' }
   | { type: 'wild_encounter'; speciesId: string; level: number }
   | { type: 'haven_rested'; uid: string; mapId: string; x: number; y: number }
-  | { type: 'shop_opened'; npcId: string; shopId: string };
+  | { type: 'shop_opened'; npcId: string; shopId: string }
+  | {
+      type: 'side_quest_completed';
+      questId: string;
+      npcId: string;
+      setsFlag: string;
+      silentToast?: boolean;
+      rewardsItemId?: string;
+      rewardQty?: number;
+      rewardCoins?: number;
+    };
 
 export interface InteractiveObjectRuntime {
   config: MapInteractiveObject;
@@ -74,6 +84,11 @@ export class OverworldSimulation {
   private encounterCooldown = 0;
   private pendingStarterOnDialogueClose = false;
   private starterOfferedOnce = false;
+  private dexCount = 1;
+
+  setDexCount(count: number): void {
+    this.dexCount = Math.max(0, Math.floor(count));
+  }
 
   constructor(map: MapConfig, mapObjects: MapInteractiveObject[]) {
     this.map = map;
@@ -120,9 +135,16 @@ export class OverworldSimulation {
     this.objects = allMapObjects
       .filter((o) => o.mapId === map.id)
       .map((o) => {
+        const allReq = o.unlockWhenAllFlags
+          ? o.unlockWhenAllFlags.every((f) => this.worldFlags.has(f))
+          : false;
         const isOpened =
           this.globalOpenedObjects.has(o.uid) ||
-          (o.setsWorldFlag ? this.worldFlags.has(o.setsWorldFlag) : false);
+          allReq ||
+          (o.setsWorldFlag && !o.unlockWhenAllFlags ? this.worldFlags.has(o.setsWorldFlag) : false);
+        if (isOpened && o.setsWorldFlag) {
+          this.worldFlags.add(o.setsWorldFlag);
+        }
         return {
           config: o,
           opened: isOpened,
@@ -132,7 +154,11 @@ export class OverworldSimulation {
       });
 
     for (const obj of this.objects) {
-      if (obj.config.type === 'floor_switch' && obj.opened && obj.config.unlockTiles) {
+      if (
+        (obj.config.type === 'floor_switch' || obj.config.type === 'puzzle_gate') &&
+        obj.opened &&
+        obj.config.unlockTiles
+      ) {
         this.applyUnlockTiles(obj.config.unlockTiles);
       }
     }
@@ -216,6 +242,35 @@ export class OverworldSimulation {
         }
         if (target.starterCeremony) {
           this.pendingStarterOnDialogueClose = true;
+        }
+        if (target.sideQuestNpc?.sideQuestConfig) {
+          const sq = target.sideQuestNpc.sideQuestConfig;
+          if (sq.consumeItem && sq.requiresItemId) {
+            const left = (this.inventory[sq.requiresItemId] ?? 0) - 1;
+            if (left <= 0) {
+              delete this.inventory[sq.requiresItemId];
+            } else {
+              this.inventory[sq.requiresItemId] = left;
+            }
+          }
+          if (sq.rewardsItemId) {
+            const qty = sq.rewardQty ?? 1;
+            this.inventory[sq.rewardsItemId] = (this.inventory[sq.rewardsItemId] ?? 0) + qty;
+          }
+          if (sq.rewardCoins && sq.rewardCoins > 0) {
+            this.coins += sq.rewardCoins;
+          }
+          this.worldFlags.add(sq.setsFlag);
+          events.push({
+            type: 'side_quest_completed',
+            questId: sq.questId,
+            npcId: target.sideQuestNpc.id,
+            setsFlag: sq.setsFlag,
+            silentToast: sq.silentToast,
+            rewardsItemId: sq.rewardsItemId,
+            rewardQty: sq.rewardQty,
+            rewardCoins: sq.rewardCoins
+          });
         }
         this.dialogue.open(target.speakerKey, target.dialogueKeys);
         events.push({ type: 'dialogue_opened', speakerKey: target.speakerKey });
@@ -343,7 +398,35 @@ export class OverworldSimulation {
           flag: obj.config.setsWorldFlag,
           unlockTiles: tiles
         });
+        this.evaluatePuzzleGates(events);
       }
+    }
+  }
+
+  private evaluatePuzzleGates(events: SimEvent[]): void {
+    for (const gate of this.objects) {
+      if (gate.config.type !== 'puzzle_gate' || gate.opened) continue;
+      const reqs = gate.config.unlockWhenAllFlags ?? [];
+      if (reqs.length === 0 || !reqs.every((f) => this.worldFlags.has(f))) continue;
+
+      gate.opened = true;
+      this.globalOpenedObjects.add(gate.config.uid);
+      if (gate.config.setsWorldFlag) {
+        this.worldFlags.add(gate.config.setsWorldFlag);
+      }
+      const tiles = gate.config.unlockTiles ?? [];
+      if (tiles.length > 0) {
+        this.applyUnlockTiles(tiles);
+      }
+      if (gate.config.dialogueKeys && gate.config.dialogueKeys.length > 0) {
+        this.dialogue.open(null, gate.config.dialogueKeys);
+      }
+      events.push({
+        type: 'floor_switch_activated',
+        uid: gate.config.uid,
+        flag: gate.config.setsWorldFlag,
+        unlockTiles: tiles
+      });
     }
   }
 
@@ -403,6 +486,9 @@ export class OverworldSimulation {
         if (!obj.opened) {
           obj.opened = true;
           this.globalOpenedObjects.add(obj.config.uid);
+          if (obj.config.setsWorldFlag) {
+            this.worldFlags.add(obj.config.setsWorldFlag);
+          }
           const reward = obj.config.reward ?? { itemId: 'aether_orb', quantity: 1, coins: 10 };
           this.coins += reward.coins;
           this.inventory[reward.itemId] = (this.inventory[reward.itemId] ?? 0) + reward.quantity;
@@ -433,6 +519,7 @@ export class OverworldSimulation {
     shopId?: string;
     npcId?: string;
     trainerNpc?: MapNpcConfig;
+    sideQuestNpc?: MapNpcConfig;
     starterCeremony?: boolean;
   } | null {
     const ts = this.map.tileSize;
@@ -455,6 +542,32 @@ export class OverworldSimulation {
             speakerKey: npc.nameKey,
             dialogueKeys: npc.dialogueKeys,
             trainerNpc: npc
+          };
+        }
+        if (npc.sideQuestConfig) {
+          const sq = npc.sideQuestConfig;
+          if (this.worldFlags.has(sq.setsFlag)) {
+            return {
+              speakerKey: npc.nameKey,
+              dialogueKeys: sq.completedDialogueKeys,
+              npcId: npc.id
+            };
+          }
+          const hasFlag = !sq.requiresFlag || this.worldFlags.has(sq.requiresFlag);
+          const hasItem = !sq.requiresItemId || (this.inventory[sq.requiresItemId] ?? 0) >= 1;
+          const hasDex = sq.requiresDexCount === undefined || this.dexCount >= sq.requiresDexCount;
+          if (hasFlag && hasItem && hasDex) {
+            return {
+              speakerKey: npc.nameKey,
+              dialogueKeys: npc.dialogueKeys,
+              npcId: npc.id,
+              sideQuestNpc: npc
+            };
+          }
+          return {
+            speakerKey: npc.nameKey,
+            dialogueKeys: sq.notReadyDialogueKeys,
+            npcId: npc.id
           };
         }
         return {

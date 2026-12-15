@@ -36,6 +36,66 @@
           "doneWhenFlag": "flag_badge_forest"
         }
       ]
+    },
+    {
+      "id": "mq_04_tidal_bridge",
+      "type": "main",
+      "titleKey": "quest.mq_04.title",
+      "steps": [
+        {
+          "id": "unlock_tidal_bridge",
+          "objectiveKey": "quest.mq_04.step1",
+          "doneWhenFlag": "flag_tidal_bridge_open"
+        }
+      ]
+    },
+    {
+      "id": "mq_05_tidal_shrine",
+      "type": "main",
+      "titleKey": "quest.mq_05.title",
+      "steps": [
+        {
+          "id": "defeat_marina",
+          "objectiveKey": "quest.mq_05.step1",
+          "doneWhenFlag": "flag_badge_tidal"
+        }
+      ]
+    },
+    {
+      "id": "sq_01_harbor_tea",
+      "type": "side",
+      "titleKey": "quest.sq_01.title",
+      "steps": [
+        {
+          "id": "brew_harbor_tea",
+          "objectiveKey": "quest.sq_01.step1",
+          "doneWhenFlag": "flag_sq_harbor_tea_done"
+        }
+      ]
+    },
+    {
+      "id": "sq_02_relic_collector",
+      "type": "side",
+      "titleKey": "quest.sq_02.title",
+      "steps": [
+        {
+          "id": "return_coast_relic",
+          "objectiveKey": "quest.sq_02.step1",
+          "doneWhenFlag": "flag_sq_relic_collector_done"
+        }
+      ]
+    },
+    {
+      "id": "sq_03_dex_10",
+      "type": "side",
+      "titleKey": "quest.sq_03.title",
+      "steps": [
+        {
+          "id": "reach_10_dex",
+          "objectiveKey": "quest.sq_03.step1",
+          "doneWhenFlag": "flag_sq_dex_10_done"
+        }
+      ]
     }
   ]
 }

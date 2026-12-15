@@ -99,7 +99,10 @@ export class ShopModalView {
 
     this.backdrop.classList.remove('is-hidden');
     const i18n = this.session.i18n;
-    this.titleEl.textContent = i18n.t('shop.title');
+    this.titleEl.textContent =
+      this.session.sim.map.id === 'harbor_town'
+        ? i18n.t('shop.title_harbor')
+        : i18n.t('shop.title');
     this.balanceEl.textContent = i18n.t('shop.coins_balance', { coins: this.session.sim.coins });
     this.tabBuyBtn.textContent = i18n.t('shop.tab_buy');
     this.tabSellBtn.textContent = i18n.t('shop.tab_sell');

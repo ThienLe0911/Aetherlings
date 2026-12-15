@@ -6,7 +6,11 @@ import {
   loadStarterVillageBundle,
   type CreatureDataBundle
 } from '../domain/dataLoader';
-import { getMapConfig, loadAct1WorldBundle, type WorldMapsBundle } from '../domain/mapRegistry';
+import {
+  getMapConfig,
+  loadPart1WorldBundle,
+  type WorldMapsBundle
+} from '../domain/mapRegistry';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
 import { QuestTracker } from '../domain/questEngine';
 import {
@@ -81,7 +85,7 @@ export class GameSessionController {
 
   constructor(initialLocale: Locale = 'vi', storageAdapter?: SaveStorageAdapter) {
     this.bundle = loadStarterVillageBundle();
-    this.worldBundle = loadAct1WorldBundle();
+    this.worldBundle = loadPart1WorldBundle();
     this.creatureBundle = loadCreatureDataBundle();
     this.i18n = createI18n(initialLocale);
     this.storage = new SaveStorageService(storageAdapter);
@@ -440,6 +444,9 @@ export class GameSessionController {
     if (active) {
       return this.i18n.t(active.step.objectiveKey);
     }
+    if (this.sim.worldFlags.has('flag_badge_tidal')) {
+      return this.i18n.t('quest.act2_complete');
+    }
     return this.i18n.t('quest.act1_complete');
   }
 
@@ -701,6 +708,8 @@ export class GameSessionController {
       data.dex.seenIds,
       data.dex.caughtIds
     );
+    this.sim.setDexCount(this.roster.getDexCounts().seen);
+    this.syncQuestsFromFlags();
 
     this.battle = null;
     this.activeTrainerNpc = null;
@@ -714,7 +723,7 @@ export class GameSessionController {
     if (this.screen === 'title') {
       this.audio.unlock();
       this.screen = 'overworld';
-      this.audio.startBgm('bgm_village_breeze');
+      this.audio.startBgm((this.sim.map.bgmId as BgmTrackId) || 'bgm_village_breeze');
     }
     this.camera.snapTo(this.sim.player.x, this.sim.player.y);
     this.emitStateChange();
@@ -857,6 +866,7 @@ export class GameSessionController {
     const prevLine = this.sim.dialogue.getCurrentLineKey();
     const wasRevealing = this.sim.dialogue.isRevealing();
 
+    this.sim.setDexCount(this.roster.getDexCounts().seen);
     const events = this.sim.step(dtSeconds, activeInput);
     this.camera.follow(this.sim.player.x, this.sim.player.y, dtSeconds);
 
@@ -920,6 +930,19 @@ export class GameSessionController {
         this.activeTrainerNpc = ev.npc;
         this.startTrainerBattle(ev.npc.nameKey, ev.npc.trainerTeam ?? []);
         return events;
+      } else if (ev.type === 'side_quest_completed') {
+        this.audio.playSfx(ev.silentToast ? 'sfx_qblock_ding' : 'sfx_capture_success');
+        this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+        this.syncQuestsFromFlags();
+        this.saveToSlot('auto');
+        if (ev.silentToast && ev.rewardsItemId) {
+          const itemCfg = this.bundle.items.items.find((i) => i.id === ev.rewardsItemId);
+          const itemName = itemCfg ? this.i18n.t(itemCfg.nameKey) : ev.rewardsItemId;
+          this.pushToast(this.i18n.t('quest.got_item_toast', { item: itemName }));
+        } else {
+          this.pushToast(this.i18n.t('quest.side_completed_toast'));
+        }
+        this.emitStateChange();
       }
     }
 

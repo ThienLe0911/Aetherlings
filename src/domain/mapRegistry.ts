@@ -1,9 +1,13 @@
+import charactersData from '../data/characters.config.json';
 import creaturesData from '../data/creatures.config.json';
 import itemsData from '../data/items.config.json';
+import cliffsideCoastData from '../data/maps/cliffside_coast.map.json';
 import emeraldMeadowData from '../data/maps/emerald_meadow.map.json';
 import glowshroomWoodsData from '../data/maps/glowshroom_woods.map.json';
+import harborTownData from '../data/maps/harbor_town.map.json';
 import starterVillageData from '../data/maps/starter_village.map.json';
 import sylvanShrineData from '../data/maps/sylvan_shrine.map.json';
+import tidalGrottoShrineData from '../data/maps/tidal_grotto_shrine.map.json';
 import travelerCampfireData from '../data/maps/traveler_campfire.map.json';
 import mapItemsData from '../data/map-items.config.json';
 import {
@@ -27,8 +31,10 @@ export function loadAct1WorldBundle(): WorldMapsBundle {
     structuredClone(sylvanShrineData) as MapConfig
   ];
 
+  const act1Ids = new Set(list.map((m) => m.id));
   const maps: Record<string, MapConfig> = {};
   for (const m of list) {
+    m.portals = m.portals.filter((p) => act1Ids.has(p.targetMapId));
     maps[m.id] = m;
   }
 
@@ -36,6 +42,22 @@ export function loadAct1WorldBundle(): WorldMapsBundle {
     maps,
     mapItems: structuredClone(mapItemsData) as MapItemsConfigFile
   };
+}
+
+export function loadPart1WorldBundle(): WorldMapsBundle {
+  const act1 = loadAct1WorldBundle();
+  act1.maps['sylvan_shrine'] = structuredClone(sylvanShrineData) as MapConfig;
+  const extra = [
+    structuredClone(harborTownData) as MapConfig,
+    structuredClone(cliffsideCoastData) as MapConfig,
+    structuredClone(tidalGrottoShrineData) as MapConfig
+  ];
+
+  for (const m of extra) {
+    act1.maps[m.id] = m;
+  }
+
+  return act1;
 }
 
 export function getMapConfig(bundle: WorldMapsBundle, mapId: string): MapConfig {
@@ -53,6 +75,7 @@ export function validateWorldMapsBundle(
 ): DataValidationReport {
   const errors: string[] = [];
   const itemIds = new Set(itemsData.items.map((i) => i.id));
+  const validSprites = new Set(Object.keys(charactersData.characters));
   const checkKey = (k: string, ctx: string) => {
     if (!viDict[k] || !enDict[k]) {
       errors.push(`Missing VI/EN translation '${k}' (${ctx}).`);
@@ -103,6 +126,9 @@ export function validateWorldMapsBundle(
 
     for (const npc of map.npcs) {
       checkKey(npc.nameKey, `npc:${npc.id}.name`);
+      if (!validSprites.has(npc.spriteId)) {
+        errors.push(`NPC '${npc.id}' references unknown spriteId '${npc.spriteId}'.`);
+      }
       for (const dk of npc.dialogueKeys) {
         checkKey(dk, `npc:${npc.id}.dialogue`);
       }
@@ -119,6 +145,21 @@ export function validateWorldMapsBundle(
           if (!creaturesData.creatures.some((c) => c.id === t.speciesId)) {
             errors.push(`NPC '${npc.id}' trainerTeam references unknown species '${t.speciesId}'.`);
           }
+        }
+      }
+      if (npc.sideQuestConfig) {
+        const sq = npc.sideQuestConfig;
+        if (sq.requiresItemId && !itemIds.has(sq.requiresItemId)) {
+          errors.push(`NPC '${npc.id}' sideQuestConfig references unknown requiresItemId '${sq.requiresItemId}'.`);
+        }
+        if (sq.rewardsItemId && !itemIds.has(sq.rewardsItemId)) {
+          errors.push(`NPC '${npc.id}' sideQuestConfig references unknown rewardsItemId '${sq.rewardsItemId}'.`);
+        }
+        for (const dk of sq.notReadyDialogueKeys) {
+          checkKey(dk, `npc:${npc.id}.sideQuest.notReady`);
+        }
+        for (const dk of sq.completedDialogueKeys) {
+          checkKey(dk, `npc:${npc.id}.sideQuest.completed`);
         }
       }
     }

@@ -183,6 +183,165 @@
         "quantity": 2,
         "coins": 120
       }
+    },
+    {
+      "uid": "harbor_rest_bench",
+      "mapId": "harbor_town",
+      "type": "rest_bench",
+      "x": 12,
+      "y": 8,
+      "persistent": true,
+      "dialogueKeys": [
+        "haven.rested_toast"
+      ]
+    },
+    {
+      "uid": "harbor_sign_welcome",
+      "mapId": "harbor_town",
+      "type": "signpost",
+      "x": 4,
+      "y": 9,
+      "persistent": true,
+      "dialogueKeys": [
+        "obj.harbor_sign.line1"
+      ]
+    },
+    {
+      "uid": "coast_relic_chest",
+      "mapId": "cliffside_coast",
+      "type": "mystery_block",
+      "x": 15,
+      "y": 4,
+      "elevationZ": 16,
+      "requireJumpHit": true,
+      "persistent": true,
+      "setsWorldFlag": "flag_coast_relic_found",
+      "reward": {
+        "itemId": "honey_berry",
+        "quantity": 2,
+        "coins": 120
+      }
+    },
+    {
+      "uid": "coast_supply_orb",
+      "mapId": "cliffside_coast",
+      "type": "mystery_block",
+      "x": 24,
+      "y": 16,
+      "elevationZ": 16,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "super_aether_orb",
+        "quantity": 2,
+        "coins": 90
+      }
+    },
+    {
+      "uid": "tidal_pillar_west",
+      "mapId": "tidal_grotto_shrine",
+      "type": "floor_switch",
+      "x": 6,
+      "y": 6,
+      "persistent": true,
+      "setsWorldFlag": "flag_tidal_p1",
+      "dialogueKeys": [
+        "obj.tidal_pillar.line1"
+      ]
+    },
+    {
+      "uid": "tidal_pillar_south",
+      "mapId": "tidal_grotto_shrine",
+      "type": "floor_switch",
+      "x": 6,
+      "y": 18,
+      "persistent": true,
+      "setsWorldFlag": "flag_tidal_p2",
+      "dialogueKeys": [
+        "obj.tidal_pillar.line1"
+      ]
+    },
+    {
+      "uid": "tidal_pillar_north",
+      "mapId": "tidal_grotto_shrine",
+      "type": "floor_switch",
+      "x": 10,
+      "y": 5,
+      "persistent": true,
+      "setsWorldFlag": "flag_tidal_p3",
+      "dialogueKeys": [
+        "obj.tidal_pillar.line1"
+      ]
+    },
+    {
+      "uid": "tidal_bridge_gate",
+      "mapId": "tidal_grotto_shrine",
+      "type": "puzzle_gate",
+      "x": 13,
+      "y": 11,
+      "persistent": true,
+      "unlockWhenAllFlags": [
+        "flag_tidal_p1",
+        "flag_tidal_p2",
+        "flag_tidal_p3"
+      ],
+      "setsWorldFlag": "flag_tidal_bridge_open",
+      "dialogueKeys": [
+        "obj.tidal_bridge_unlocked.line1"
+      ],
+      "unlockTiles": [
+        {
+          "x": 13,
+          "y": 11,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 15,
+          "y": 11,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 14,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 15,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "tidal_shrine_elixir",
+      "mapId": "tidal_grotto_shrine",
+      "type": "mystery_block",
+      "x": 18,
+      "y": 8,
+      "elevationZ": 16,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "revive_leaf",
+        "quantity": 2,
+        "coins": 150
+      }
     }
   ]
 }

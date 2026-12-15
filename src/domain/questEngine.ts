@@ -19,6 +19,7 @@ export class QuestTracker {
 
   getActiveObjective(flags: ReadonlySet<string>): ActiveQuestSnapshot | null {
     for (const quest of this.catalog.quests) {
+      if (quest.type !== 'main') continue;
       for (const step of quest.steps) {
         if (!flags.has(step.doneWhenFlag)) {
           return { quest, step };

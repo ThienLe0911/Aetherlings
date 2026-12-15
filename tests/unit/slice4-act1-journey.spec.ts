@@ -105,8 +105,10 @@ describe('Slice 4: Act 1 Multi-Map Journey, Starter Ceremony, Floor Switch, Trai
     expect(tracker.getActiveObjective(flags)?.quest.id).toBe('mq_03_sylvan_shrine');
 
     flags.add('flag_badge_forest');
-    expect(tracker.getActiveObjective(flags)).toBeNull();
-    expect(tracker.getActiveAndCompletedIds(flags).completedQuestIds).toHaveLength(3);
+    expect(tracker.getActiveObjective(flags)?.quest.id).toBe('mq_04_tidal_bridge');
+    expect(tracker.getActiveAndCompletedIds(flags).completedQuestIds).toEqual(
+      expect.arrayContaining(['mq_01_first_partner', 'mq_02_meadow_and_woods', 'mq_03_sylvan_shrine'])
+    );
   });
 
   it('TC-S4-06, TC-S4-07 & TC-S4-08: defeats Sylva boss for Sylvan Seal, preserves mapId/bridge/flags in SaveDataV1 & keeps domain pure', async () => {

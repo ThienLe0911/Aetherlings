@@ -184,6 +184,22 @@ export class ParticlePool {
           Math.random() > 0.35 ? '#a9f77e' : '#7ef4e6'
         );
       }
+    } else if (mode === 'sea_breeze') {
+      this.petalTimer += dtSeconds;
+      if (this.petalTimer >= 0.24) {
+        this.petalTimer = 0;
+        const isSpray = Math.random() > 0.4;
+        this.spawn(
+          isSpray ? 'pollen' : 'petal',
+          camX + 490,
+          camY + Math.random() * 260,
+          -22 - Math.abs(windGust) * 14 - Math.random() * 12,
+          (Math.random() - 0.5) * 6,
+          3.8,
+          isSpray ? 1.8 : 2.1,
+          isSpray ? '#d8f4ff' : '#ffe8a8'
+        );
+      }
     }
 
     for (let i = 0; i < this.slots.length; i++) {
