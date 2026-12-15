@@ -394,5 +394,76 @@
   "npc.leader_marina.name": "Tide Leader Marina",
   "npc.leader_marina.challenge1": "So you awakened all three ancient Tidal Pillars... impressive poise.",
   "npc.leader_marina.challenge2": "Now face the crashing crest of Tidal Grotto Shrine and my Sanctum Aetherlings!",
-  "npc.leader_marina.defeated1": "Even the raging tide bows to your bond. The Tidal Seal is rightfully yours!"
+  "npc.leader_marina.defeated1": "Even the raging tide bows to your bond. The Tidal Seal is rightfully yours!",
+
+  "item.storm_seal.name": "Storm Seal",
+  "item.storm_seal.desc": "Sacred Shrine emblem earned from Storm Leader Volt atop Storm Summit in Act 3.",
+  "item.aether_charm.name": "Aether Charm",
+  "item.aether_charm.desc": "Ancient talisman boosting Aether-type move power by +15%.",
+
+  "shop.title_hotspring": "Sky Hot Spring Outfitter",
+
+  "map.sky_hotspring_haven.name": "Sky Hot Spring Haven",
+  "map.sky_hotspring_haven.subtitle": "Steaming alpine sanctuary hosting the ancient Crystal Altar",
+  "map.storm_summit_sanctum.name": "Storm Summit Sanctum",
+  "map.storm_summit_sanctum.subtitle": "High sanctum of Storm Leader Volt and Warden Aetherion",
+  "map.northern_astral_gate.name": "Northern Astral Gate",
+  "map.northern_astral_gate.subtitle": "Ancient Part 2 gateway where wild #024 Aetherion roam free",
+
+  "portal.tidal_to_hotspring_locked": "The ascent to Sky Hot Spring opens only to bearers of Marina's Tidal Seal!",
+  "portal.storm_to_astral_locked": "The Northern Astral Gate remains sealed until Warden Aetherion is defeated!",
+
+  "quest.mq_06.title": "Storm Summit & Leader Volt",
+  "quest.mq_06.step1": "Rest at Hot Spring, unlock the Storm Bridge & defeat Volt for the Storm Seal",
+  "quest.mq_07.title": "Part 1 Summit Finale",
+  "quest.mq_07.step1": "Defeat Void Warden Aetherion at the crown of Storm Summit Sanctum",
+  "quest.mq_08.title": "Northern Astral Prologue",
+  "quest.mq_08.step1": "Step through Northern Astral Gate & inspect the Ancient Astral Monument",
+  "quest.sq_04.title": "AetherDex 18-Species Milestone",
+  "quest.sq_04.step1": "Record 18 species in AetherDex and visit Sage Lan at Sky Hot Spring",
+  "quest.sq_05.title": "Crystal Mystery (#023 Crystag)",
+  "quest.sq_05.step1": "Awaken the Crystal Altar southeast of the hot spring & talk to Hermit Minh",
+  "quest.part1_master_complete": "Part 1 Mastered & Northern Astral Gate charted — Save JSON ready for Part 2!",
+
+  "obj.crystal_altar.line1": "The Crystal Altar resonates — #023 Crystag awakens!",
+  "obj.storm_switch.line1": "Lightning surges skyward from the summit switch!",
+  "obj.storm_bridge_unlocked.line1": "Both Storm Switches resonate! The Summit Sanctum bridge is forged!",
+  "obj.astral_monument.line1": "The Northern Astral Monument shines! Astral Relic Shard recorded into your Save!",
+  "obj.astral_monument.line2": "Beyond this gate awaits the Astral Continent in Part 2...",
+
+  "astral.monument_toast": "Northern Astral Gate recorded & Astral Relic Shard claimed!",
+
+  "npc.merchant_son.name": "Summit Merchant Son",
+  "npc.merchant_son.line1": "Finest summit gear including Aether Charms! Prepare thoroughly for the Finale!",
+  "npc.dex_sage_lan.name": "Sage Lan",
+  "npc.dex_sage_lan.not_ready": "Chart 18 AetherDex species and return for an Aether Charm & 450 Coins!",
+  "npc.dex_sage_lan.reward1": "18 species charted! Take this rare Aether Charm and 450 Coins!",
+  "npc.dex_sage_lan.done": "You are close to completing the entire island AetherDex!",
+  "npc.crystal_hermit_minh.name": "Crystal Hermit Minh",
+  "npc.crystal_hermit_minh.not_ready": "Inspect the glowing Crystal Altar southeast of the spring to awaken #023 Crystag!",
+  "npc.crystal_hermit_minh.reward1": "You faced Crystag! Take 4 Super Aether Orbs and 400 Coins for the summit ahead!",
+  "npc.crystal_hermit_minh.done": "Crystal strength shines brightest against Void forces!",
+
+  "npc.monk_duc.name": "Summit Monk Duc",
+  "npc.monk_duc.challenge1": "Only steady hearts cross Storm Summit! Show me your partner's grit!",
+  "npc.monk_duc.defeated1": "Steadfast! Trigger both northern and southern Storm Switches to form the bridge!",
+  "npc.leader_volt.name": "Storm Leader Volt",
+  "npc.leader_volt.challenge1": "Summit lightning spares no hesitant traveler!",
+  "npc.leader_volt.challenge2": "Prove you deserve the Storm Seal before challenging Warden Aetherion!",
+  "npc.leader_volt.defeated1": "Faster than thunder itself! Claim the Storm Seal — Warden Aetherion awaits!",
+
+  "npc.boss_aetherion.name": "Void Warden Aetherion",
+  "npc.boss_aetherion.locked": "You must earn all 3 Elemental Seals (defeat Storm Leader Volt first) before challenging me!",
+  "npc.boss_aetherion.challenge1": "Bearer of all three Shrine Seals... I am the Warden of Island Awakening!",
+  "npc.boss_aetherion.challenge2": "Unleash your full bond in this Part 1 Finale!",
+  "npc.boss_aetherion.defeated1": "Harmony restored! The Northern Astral Gate now opens for your legend!",
+
+  "npc.astral_watcher.name": "Astral Gatekeeper",
+  "npc.astral_watcher.line1": "Hail, Part 1 Champion! Wild #024 Aetherion now roams these astral grass fields for capture!",
+  "npc.astral_watcher.line2": "Inspect the Astral Monument nearby to stamp your Save JSON for Part 2!",
+
+  "victory.title": "🏆 Hall of Fame — Part 1 Complete! 🏆",
+  "victory.subtitle": "You united all 3 Shrine Seals and conquered Void Warden Aetherion!",
+  "victory.postgame_hint": "Post-Game unlocked: Enter Northern Astral Gate to catch #024 Aetherion & stamp your Part 2 Save!",
+  "victory.continue_btn": "Continue Post-Game"
 }

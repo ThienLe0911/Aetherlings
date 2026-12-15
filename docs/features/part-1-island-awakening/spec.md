@@ -1,4 +1,4 @@
-> Status: Approved (2026-12-15)
+> Status: Validated (2026-12-15)
 
 *(Cập nhật 2026-12-15: đồng bộ kiến trúc Dual-Layer Crisp Pixel `480×270` + HD Warm Lighting `1280×720 × DPR` theo `ADR-004 Accepted`).*
 

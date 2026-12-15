@@ -75,6 +75,7 @@ export class GameSessionController {
   private saveModalOpen = false;
   private shopOpen = false;
   private starterModalOpen = false;
+  private victoryModalOpen = false;
   private companionTab: CompanionTab | null = null;
   private activeTrainerNpc: MapNpcConfig | null = null;
   private smokeTimer = 0;
@@ -419,6 +420,10 @@ export class GameSessionController {
           this.shrineSeals.add(npc.givesItemIdOnWin);
         }
       }
+      if (npc.triggersPart1Finale) {
+        this.expansionHooks.part1Cleared = true;
+        this.victoryModalOpen = true;
+      }
       this.syncQuestsFromFlags();
       this.pushToast(
         this.i18n.t('battle.trainer_victory_toast', {
@@ -443,6 +448,9 @@ export class GameSessionController {
     const active = this.questTracker.getActiveObjective(this.sim.worldFlags);
     if (active) {
       return this.i18n.t(active.step.objectiveKey);
+    }
+    if (this.sim.worldFlags.has('flag_part1_cleared') || this.expansionHooks.part1Cleared) {
+      return this.i18n.t('quest.part1_master_complete');
     }
     if (this.sim.worldFlags.has('flag_badge_tidal')) {
       return this.i18n.t('quest.act2_complete');
@@ -515,6 +523,23 @@ export class GameSessionController {
 
   isStarterModalOpen(): boolean {
     return this.starterModalOpen;
+  }
+
+  isVictoryModalOpen(): boolean {
+    return this.victoryModalOpen;
+  }
+
+  setVictoryModalOpen(open: boolean): void {
+    if (this.victoryModalOpen === open) return;
+    this.victoryModalOpen = open;
+    if (open) {
+      this.companionTab = null;
+      this.saveModalOpen = false;
+      this.shopOpen = false;
+      this.starterModalOpen = false;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
   }
 
   setStarterModalOpen(open: boolean): void {
@@ -716,6 +741,7 @@ export class GameSessionController {
     this.saveModalOpen = false;
     this.shopOpen = false;
     this.starterModalOpen = false;
+    this.victoryModalOpen = false;
     this.companionTab = null;
     this.settingsOpen = false;
     this.sim.dialogue.close();
@@ -812,7 +838,9 @@ export class GameSessionController {
     );
 
     if (input?.settingsPressed && !this.transition.isActive()) {
-      if (this.starterModalOpen) {
+      if (this.victoryModalOpen) {
+        this.setVictoryModalOpen(false);
+      } else if (this.starterModalOpen) {
         this.setStarterModalOpen(false);
       } else if (this.saveModalOpen) {
         this.setSaveModalOpen(false);
@@ -847,6 +875,7 @@ export class GameSessionController {
       this.saveModalOpen ||
       this.shopOpen ||
       this.starterModalOpen ||
+      this.victoryModalOpen ||
       this.companionTab !== null ||
       this.transition.isActive()
     ) {
@@ -930,6 +959,22 @@ export class GameSessionController {
         this.activeTrainerNpc = ev.npc;
         this.startTrainerBattle(ev.npc.nameKey, ev.npc.trainerTeam ?? []);
         return events;
+      } else if (ev.type === 'astral_monument_inspected') {
+        if (!ev.setsExpansionHook || ev.setsExpansionHook === 'northernAstralGateInspected') {
+          this.expansionHooks.northernAstralGateInspected = true;
+        }
+        if (
+          ev.shardId &&
+          !this.expansionHooks.astralRelicShards.includes(ev.shardId)
+        ) {
+          this.expansionHooks.astralRelicShards.push(ev.shardId);
+        }
+        this.audio.playSfx('sfx_capture_success');
+        this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+        this.syncQuestsFromFlags();
+        this.saveToSlot('auto');
+        this.pushToast(this.i18n.t('astral.monument_toast'));
+        this.emitStateChange();
       } else if (ev.type === 'side_quest_completed') {
         this.audio.playSfx(ev.silentToast ? 'sfx_qblock_ding' : 'sfx_capture_success');
         this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);

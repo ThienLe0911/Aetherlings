@@ -43,6 +43,13 @@ export type SimEvent =
       rewardsItemId?: string;
       rewardQty?: number;
       rewardCoins?: number;
+    }
+  | {
+      type: 'astral_monument_inspected';
+      uid: string;
+      shardId?: string;
+      setsFlag?: string;
+      setsExpansionHook?: 'northernAstralGateInspected';
     };
 
 export interface InteractiveObjectRuntime {
@@ -235,6 +242,29 @@ export class OverworldSimulation {
         if (target.trainerNpc) {
           events.push({ type: 'trainer_battle_requested', npc: target.trainerNpc });
           return events;
+        }
+        if (target.summonWild) {
+          if (target.summonWild.setsFlag) {
+            this.worldFlags.add(target.summonWild.setsFlag);
+          }
+          events.push({
+            type: 'wild_encounter',
+            speciesId: target.summonWild.speciesId,
+            level: target.summonWild.level
+          });
+          return events;
+        }
+        if (target.astralMonument) {
+          if (target.astralMonument.setsFlag) {
+            this.worldFlags.add(target.astralMonument.setsFlag);
+          }
+          events.push({
+            type: 'astral_monument_inspected',
+            uid: target.astralMonument.uid,
+            shardId: target.astralMonument.shardId,
+            setsFlag: target.astralMonument.setsFlag,
+            setsExpansionHook: target.astralMonument.setsExpansionHook
+          });
         }
         if (target.starterCeremony && target.dialogueKeys.length === 0) {
           events.push({ type: 'starter_ceremony_requested' });
@@ -520,6 +550,13 @@ export class OverworldSimulation {
     npcId?: string;
     trainerNpc?: MapNpcConfig;
     sideQuestNpc?: MapNpcConfig;
+    summonWild?: { speciesId: string; level: number; setsFlag?: string };
+    astralMonument?: {
+      uid: string;
+      shardId?: string;
+      setsFlag?: string;
+      setsExpansionHook?: 'northernAstralGateInspected';
+    };
     starterCeremony?: boolean;
   } | null {
     const ts = this.map.tileSize;
@@ -538,6 +575,13 @@ export class OverworldSimulation {
       const nearby = !strictFacing && Math.hypot(this.player.x - nx, this.player.y - ny) <= 19;
       if (inFront || nearby) {
         if (npc.trainerTeam && npc.trainerTeam.length > 0 && !this.defeatedTrainers.has(npc.id)) {
+          if (npc.requiresFlagOnChallenge && !this.worldFlags.has(npc.requiresFlagOnChallenge)) {
+            return {
+              speakerKey: npc.nameKey,
+              dialogueKeys: npc.blockedChallengeDialogueKeys ?? npc.dialogueKeys,
+              npcId: npc.id
+            };
+          }
           return {
             speakerKey: npc.nameKey,
             dialogueKeys: npc.dialogueKeys,
@@ -591,6 +635,8 @@ export class OverworldSimulation {
         obj.config.type === 'signpost' ||
         obj.config.type === 'rest_bench' ||
         obj.config.type === 'rest_campfire' ||
+        obj.config.type === 'crystal_altar' ||
+        obj.config.type === 'astral_monument' ||
         obj.config.type === 'starter_altar'
       ) {
         const ox = obj.config.x * ts + ts * 0.5;
@@ -604,6 +650,25 @@ export class OverworldSimulation {
               speakerKey: null,
               dialogueKeys: lines,
               starterCeremony: true
+            };
+          }
+          if (obj.config.type === 'crystal_altar' && obj.config.summonWild) {
+            return {
+              speakerKey: null,
+              dialogueKeys: lines,
+              summonWild: obj.config.summonWild
+            };
+          }
+          if (obj.config.type === 'astral_monument') {
+            return {
+              speakerKey: null,
+              dialogueKeys: lines,
+              astralMonument: {
+                uid: obj.config.uid,
+                shardId: obj.config.addsRelicShard,
+                setsFlag: obj.config.setsWorldFlag,
+                setsExpansionHook: obj.config.setsExpansionHook
+              }
             };
           }
           return {

@@ -14,6 +14,11 @@ export const STARTER_VILLAGE_SHOP_ITEM_IDS = [
   'exp_share_ring'
 ] as const;
 
+export const SKY_HOTSPRING_SHOP_ITEM_IDS = [
+  ...STARTER_VILLAGE_SHOP_ITEM_IDS,
+  'aether_charm'
+] as const;
+
 export interface ShopTransactionResult {
   ok: boolean;
   coins: number;

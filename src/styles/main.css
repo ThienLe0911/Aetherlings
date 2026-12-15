@@ -1129,3 +1129,61 @@ body,
   flex-direction: column;
   align-items: stretch;
 }
+
+.victory-modal {
+  width: min(680px, 95vw);
+  max-height: min(86vh, 660px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.victory-title {
+  margin: 0;
+  font-size: 20px;
+  color: #3f2217;
+  text-align: center;
+}
+
+.victory-subtitle,
+.victory-hint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5b3725;
+  text-align: center;
+}
+
+.victory-seals,
+.victory-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.victory-party {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.victory-member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 246, 224, 0.85);
+  border: 2px solid var(--wood-trim);
+  font-size: 12.5px;
+}
+
+.victory-continue-btn {
+  align-self: center;
+  min-width: 180px;
+  min-height: 48px;
+}

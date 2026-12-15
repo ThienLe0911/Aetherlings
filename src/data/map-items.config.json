@@ -342,6 +342,141 @@
         "quantity": 2,
         "coins": 150
       }
+    },
+    {
+      "uid": "hotspring_rest_bench",
+      "mapId": "sky_hotspring_haven",
+      "type": "rest_bench",
+      "x": 11,
+      "y": 8,
+      "persistent": true,
+      "dialogueKeys": [
+        "haven.rested_toast"
+      ]
+    },
+    {
+      "uid": "hotspring_crystal_altar",
+      "mapId": "sky_hotspring_haven",
+      "type": "crystal_altar",
+      "x": 22,
+      "y": 15,
+      "persistent": true,
+      "dialogueKeys": [
+        "obj.crystal_altar.line1"
+      ],
+      "summonWild": {
+        "speciesId": "crystag",
+        "level": 21,
+        "setsFlag": "flag_crystag_awakened"
+      }
+    },
+    {
+      "uid": "storm_switch_west",
+      "mapId": "storm_summit_sanctum",
+      "type": "floor_switch",
+      "x": 8,
+      "y": 7,
+      "persistent": true,
+      "setsWorldFlag": "flag_storm_p1",
+      "dialogueKeys": [
+        "obj.storm_switch.line1"
+      ]
+    },
+    {
+      "uid": "storm_switch_east",
+      "mapId": "storm_summit_sanctum",
+      "type": "floor_switch",
+      "x": 8,
+      "y": 18,
+      "persistent": true,
+      "setsWorldFlag": "flag_storm_p2",
+      "dialogueKeys": [
+        "obj.storm_switch.line1"
+      ]
+    },
+    {
+      "uid": "storm_gate_bridge",
+      "mapId": "storm_summit_sanctum",
+      "type": "puzzle_gate",
+      "x": 13,
+      "y": 12,
+      "persistent": true,
+      "unlockWhenAllFlags": [
+        "flag_storm_p1",
+        "flag_storm_p2"
+      ],
+      "setsWorldFlag": "flag_storm_bridge_open",
+      "dialogueKeys": [
+        "obj.storm_bridge_unlocked.line1"
+      ],
+      "unlockTiles": [
+        {
+          "x": 13,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 14,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 15,
+          "y": 12,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 13,
+          "y": 13,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 14,
+          "y": 13,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 15,
+          "y": 13,
+          "newGroundTile": 3,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "storm_summit_supply",
+      "mapId": "storm_summit_sanctum",
+      "type": "mystery_block",
+      "x": 21,
+      "y": 9,
+      "elevationZ": 16,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "revive_leaf",
+        "quantity": 3,
+        "coins": 250
+      }
+    },
+    {
+      "uid": "northern_astral_monument",
+      "mapId": "northern_astral_gate",
+      "type": "astral_monument",
+      "x": 12,
+      "y": 6,
+      "persistent": true,
+      "setsWorldFlag": "flag_northern_astral_gate_inspected",
+      "setsExpansionHook": "northernAstralGateInspected",
+      "addsRelicShard": "astral_shard_north",
+      "dialogueKeys": [
+        "obj.astral_monument.line1",
+        "obj.astral_monument.line2"
+      ]
     }
   ]
 }

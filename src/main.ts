@@ -12,6 +12,7 @@ import { SettingsModalView } from './ui/settingsModal';
 import { ShopModalView } from './ui/shopModal';
 import { StarterModalView } from './ui/starterModal';
 import { TitleScreenView } from './ui/titleScreen';
+import { VictoryModalView } from './ui/victoryModal';
 import { VirtualTouchPad } from './ui/virtualPad';
 
 export interface AetherlingsDebugApi {
@@ -20,6 +21,7 @@ export interface AetherlingsDebugApi {
     mapId: string;
     locale: string;
     settingsOpen: boolean;
+    victoryModalOpen: boolean;
     companionTab: string | null;
     dialogueOpen: boolean;
     dialogueRevealing: boolean;
@@ -59,6 +61,12 @@ export interface AetherlingsDebugApi {
       dexSeen: number;
       dexCaught: number;
       partySpecies: string[];
+    };
+    expansionHooks: {
+      part1Cleared: boolean;
+      northernAstralGateInspected: boolean;
+      astralRelicShards: string[];
+      reservedSanctuaryPlotLevel: number;
     };
   };
   teleportTile: (tileX: number, tileY: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
@@ -107,6 +115,7 @@ async function bootstrap(): Promise<void> {
   new SaveModalView(uiLayer, session);
   new ShopModalView(uiLayer, session);
   new StarterModalView(uiLayer, session);
+  new VictoryModalView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
@@ -119,6 +128,7 @@ async function bootstrap(): Promise<void> {
       !session.isSaveModalOpen() &&
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
+      !session.isVictoryModalOpen() &&
       !session.sim.dialogue.isOpen()
     ) {
       ev.preventDefault();
@@ -134,6 +144,7 @@ async function bootstrap(): Promise<void> {
       !session.isSaveModalOpen() &&
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
+      !session.isVictoryModalOpen() &&
       session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
   });
@@ -176,6 +187,7 @@ async function bootstrap(): Promise<void> {
         mapId: session.sim.map.id,
         locale: session.i18n.getLocale(),
         settingsOpen: session.isSettingsOpen(),
+        victoryModalOpen: session.isVictoryModalOpen(),
         companionTab: session.getCompanionTab(),
         dialogueOpen: session.sim.dialogue.isOpen(),
         dialogueRevealing: session.sim.dialogue.isRevealing(),
@@ -223,7 +235,8 @@ async function bootstrap(): Promise<void> {
           dexSeen: dex.seen,
           dexCaught: dex.caught,
           partySpecies: session.roster.party.map((m) => m.speciesId)
-        }
+        },
+        expansionHooks: structuredClone(session.expansionHooks)
       };
     },
     teleportTile: (tileX, tileY, facing) => {

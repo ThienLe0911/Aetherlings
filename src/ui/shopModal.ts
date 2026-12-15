@@ -1,5 +1,8 @@
 import type { GameSessionController } from '../app/gameSession';
-import { STARTER_VILLAGE_SHOP_ITEM_IDS } from '../domain/shopSystem';
+import {
+  SKY_HOTSPRING_SHOP_ITEM_IDS,
+  STARTER_VILLAGE_SHOP_ITEM_IDS
+} from '../domain/shopSystem';
 
 export class ShopModalView {
   private readonly backdrop: HTMLElement;
@@ -102,7 +105,9 @@ export class ShopModalView {
     this.titleEl.textContent =
       this.session.sim.map.id === 'harbor_town'
         ? i18n.t('shop.title_harbor')
-        : i18n.t('shop.title');
+        : this.session.sim.map.id === 'sky_hotspring_haven'
+          ? i18n.t('shop.title_hotspring')
+          : i18n.t('shop.title');
     this.balanceEl.textContent = i18n.t('shop.coins_balance', { coins: this.session.sim.coins });
     this.tabBuyBtn.textContent = i18n.t('shop.tab_buy');
     this.tabSellBtn.textContent = i18n.t('shop.tab_sell');
@@ -114,7 +119,11 @@ export class ShopModalView {
     const inv = this.session.sim.inventory;
 
     if (this.activeTab === 'buy') {
-      for (const itemId of STARTER_VILLAGE_SHOP_ITEM_IDS) {
+      const catalogIds =
+        this.session.sim.map.id === 'sky_hotspring_haven'
+          ? SKY_HOTSPRING_SHOP_ITEM_IDS
+          : STARTER_VILLAGE_SHOP_ITEM_IDS;
+      for (const itemId of catalogIds) {
         const item = this.session.bundle.items.items.find((i) => i.id === itemId);
         if (!item || item.buyPrice <= 0) continue;
 
@@ -124,10 +133,13 @@ export class ShopModalView {
 
         const info = document.createElement('div');
         info.className = 'companion-card-info';
-        info.innerHTML = `
-          <strong>${i18n.t(item.nameKey)} (${item.buyPrice} ${i18n.t('hud.coins_label')})</strong>
-          <span class="companion-meta">${i18n.t(item.descKey)} · ×${owned}</span>
-        `;
+        const titleEl = document.createElement('strong');
+        titleEl.textContent = `${i18n.t(item.nameKey)} (${item.buyPrice} ${i18n.t('hud.coins_label')})`;
+        const metaEl = document.createElement('span');
+        metaEl.className = 'companion-meta';
+        metaEl.textContent = `${i18n.t(item.descKey)} · ×${owned}`;
+        info.appendChild(titleEl);
+        info.appendChild(metaEl);
 
         const buyBtn = document.createElement('button');
         buyBtn.type = 'button';
@@ -160,10 +172,13 @@ export class ShopModalView {
 
       const info = document.createElement('div');
       info.className = 'companion-card-info';
-      info.innerHTML = `
-        <strong>${i18n.t(item.nameKey)} (×${qty})</strong>
-        <span class="companion-meta">+${item.sellPrice} ${i18n.t('hud.coins_label')}</span>
-      `;
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = `${i18n.t(item.nameKey)} (×${qty})`;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'companion-meta';
+      metaEl.textContent = `+${item.sellPrice} ${i18n.t('hud.coins_label')}`;
+      info.appendChild(titleEl);
+      info.appendChild(metaEl);
 
       const sellBtn = document.createElement('button');
       sellBtn.type = 'button';

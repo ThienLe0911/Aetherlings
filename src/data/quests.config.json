@@ -96,6 +96,66 @@
           "doneWhenFlag": "flag_sq_dex_10_done"
         }
       ]
+    },
+    {
+      "id": "mq_06_storm_summit",
+      "type": "main",
+      "titleKey": "quest.mq_06.title",
+      "steps": [
+        {
+          "id": "defeat_volt",
+          "objectiveKey": "quest.mq_06.step1",
+          "doneWhenFlag": "flag_badge_storm"
+        }
+      ]
+    },
+    {
+      "id": "mq_07_part1_finale",
+      "type": "main",
+      "titleKey": "quest.mq_07.title",
+      "steps": [
+        {
+          "id": "defeat_aetherion",
+          "objectiveKey": "quest.mq_07.step1",
+          "doneWhenFlag": "flag_part1_cleared"
+        }
+      ]
+    },
+    {
+      "id": "mq_08_astral_gate_epilogue",
+      "type": "main",
+      "titleKey": "quest.mq_08.title",
+      "steps": [
+        {
+          "id": "inspect_astral_gate",
+          "objectiveKey": "quest.mq_08.step1",
+          "doneWhenFlag": "flag_northern_astral_gate_inspected"
+        }
+      ]
+    },
+    {
+      "id": "sq_04_dex_18",
+      "type": "side",
+      "titleKey": "quest.sq_04.title",
+      "steps": [
+        {
+          "id": "reach_18_dex",
+          "objectiveKey": "quest.sq_04.step1",
+          "doneWhenFlag": "flag_sq_dex_18_done"
+        }
+      ]
+    },
+    {
+      "id": "sq_05_crystag_mystery",
+      "type": "side",
+      "titleKey": "quest.sq_05.title",
+      "steps": [
+        {
+          "id": "awaken_crystag",
+          "objectiveKey": "quest.sq_05.step1",
+          "doneWhenFlag": "flag_sq_crystag_done"
+        }
+      ]
     }
   ]
 }

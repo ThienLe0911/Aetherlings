@@ -131,6 +131,9 @@ export interface MapNpcConfig {
   rewardCoins?: number;
   setsFlagOnWin?: string;
   givesItemIdOnWin?: string;
+  requiresFlagOnChallenge?: string;
+  blockedChallengeDialogueKeys?: string[];
+  triggersPart1Finale?: boolean;
   sideQuestConfig?: NpcSideQuestConfig;
 }
 
@@ -218,6 +221,8 @@ export interface MapInteractiveObject {
     | 'rest_campfire'
     | 'floor_switch'
     | 'puzzle_gate'
+    | 'crystal_altar'
+    | 'astral_monument'
     | 'starter_altar';
   x: number;
   y: number;
@@ -229,6 +234,13 @@ export interface MapInteractiveObject {
   setsWorldFlag?: string;
   unlockWhenAllFlags?: string[];
   unlockTiles?: MapUnlockTile[];
+  summonWild?: {
+    speciesId: string;
+    level: number;
+    setsFlag?: string;
+  };
+  setsExpansionHook?: 'northernAstralGateInspected';
+  addsRelicShard?: string;
 }
 
 export interface QuestStepConfig {

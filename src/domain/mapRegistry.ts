@@ -5,7 +5,10 @@ import cliffsideCoastData from '../data/maps/cliffside_coast.map.json';
 import emeraldMeadowData from '../data/maps/emerald_meadow.map.json';
 import glowshroomWoodsData from '../data/maps/glowshroom_woods.map.json';
 import harborTownData from '../data/maps/harbor_town.map.json';
+import northernAstralGateData from '../data/maps/northern_astral_gate.map.json';
+import skyHotspringHavenData from '../data/maps/sky_hotspring_haven.map.json';
 import starterVillageData from '../data/maps/starter_village.map.json';
+import stormSummitSanctumData from '../data/maps/storm_summit_sanctum.map.json';
 import sylvanShrineData from '../data/maps/sylvan_shrine.map.json';
 import tidalGrottoShrineData from '../data/maps/tidal_grotto_shrine.map.json';
 import travelerCampfireData from '../data/maps/traveler_campfire.map.json';
@@ -50,7 +53,10 @@ export function loadPart1WorldBundle(): WorldMapsBundle {
   const extra = [
     structuredClone(harborTownData) as MapConfig,
     structuredClone(cliffsideCoastData) as MapConfig,
-    structuredClone(tidalGrottoShrineData) as MapConfig
+    structuredClone(tidalGrottoShrineData) as MapConfig,
+    structuredClone(skyHotspringHavenData) as MapConfig,
+    structuredClone(stormSummitSanctumData) as MapConfig,
+    structuredClone(northernAstralGateData) as MapConfig
   ];
 
   for (const m of extra) {
@@ -137,6 +143,11 @@ export function validateWorldMapsBundle(
           checkKey(dk, `npc:${npc.id}.defeatedDialogue`);
         }
       }
+      if (npc.blockedChallengeDialogueKeys) {
+        for (const dk of npc.blockedChallengeDialogueKeys) {
+          checkKey(dk, `npc:${npc.id}.blockedChallenge`);
+        }
+      }
       if (npc.givesItemIdOnWin && !itemIds.has(npc.givesItemIdOnWin)) {
         errors.push(`NPC '${npc.id}' gives unknown item '${npc.givesItemIdOnWin}'.`);
       }
@@ -197,6 +208,9 @@ export function validateWorldMapsBundle(
           errors.push(`MapObject '${obj.uid}' unlockTile (${ut.x},${ut.y}) out of bounds.`);
         }
       }
+    }
+    if (obj.summonWild && !creaturesData.creatures.some((c) => c.id === obj.summonWild!.speciesId)) {
+      errors.push(`MapObject '${obj.uid}' summonWild references unknown species '${obj.summonWild.speciesId}'.`);
     }
   }
 

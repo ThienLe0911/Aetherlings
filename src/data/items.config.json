@@ -211,6 +211,36 @@
       "effect": {
         "type": "quest_key"
       }
+    },
+    {
+      "id": "storm_seal",
+      "category": "key_item",
+      "nameKey": "item.storm_seal.name",
+      "descKey": "item.storm_seal.desc",
+      "iconFrame": "coin",
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "quest_key"
+      }
+    },
+    {
+      "id": "aether_charm",
+      "category": "held",
+      "nameKey": "item.aether_charm.name",
+      "descKey": "item.aether_charm.desc",
+      "iconFrame": "charm_fire",
+      "buyPrice": 750,
+      "sellPrice": 375,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "element_boost",
+        "element": "aether",
+        "multiplier": 1.15
+      }
     }
   ]
 }

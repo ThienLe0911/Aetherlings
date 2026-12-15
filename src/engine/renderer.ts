@@ -95,12 +95,14 @@ export function collectActiveWarmLights(
 
   for (let i = 0; i < objects.length; i++) {
     const obj = objects[i];
-    if (obj.config.type !== 'mystery_block' || obj.opened) continue;
+    const isCrystalSpecial =
+      obj.config.type === 'crystal_altar' || obj.config.type === 'astral_monument';
+    if (!isCrystalSpecial && (obj.config.type !== 'mystery_block' || obj.opened)) continue;
     if (count >= outPool.length) break;
     const slot = outPool[count++];
     slot.x = (obj.config.x + 0.5) * ts;
     slot.y = (obj.config.y + 0.35) * ts - obj.bounceOffsetZ;
-    slot.radius = 30;
+    slot.radius = isCrystalSpecial ? 44 : 30;
     slot.tint = 'relic';
     slot.phase = obj.config.x * 1.1;
   }
@@ -355,15 +357,17 @@ export class WorldRenderer {
       return map.layers.ground[ty * map.width + tx] === TileId.PLAZA_TILE;
     };
 
-    // 1. Seamless pixel grass / cavern / harbor base palette
+    // 1. Seamless pixel grass / cavern / summit / harbor base palette
     g.fillStyle =
       map.biome === 'cavern'
         ? '#425668'
-        : map.biome === 'forest'
-          ? '#4a6b44'
-          : map.biome === 'harbor'
-            ? '#749052'
-            : '#6c8c50';
+        : map.biome === 'summit'
+          ? '#576d7c'
+          : map.biome === 'forest'
+            ? '#4a6b44'
+            : map.biome === 'harbor'
+              ? '#749052'
+              : '#6c8c50';
     g.fillRect(0, 0, worldW, worldH);
 
     // Subtle quantized organic moss/mineral patches (2x2 crisp pixel grain, zero grid lines)
@@ -371,10 +375,12 @@ export class WorldRenderer {
       for (let px = 0; px < worldW; px += 2) {
         const n = hash2d(Math.floor(px / 8), Math.floor(py / 8)) * 0.65 + hash2d(px, py) * 0.35;
         if (n < 0.25) {
-          g.fillStyle = map.biome === 'cavern' ? '#364858' : '#5a7744';
+          g.fillStyle =
+            map.biome === 'cavern' ? '#364858' : map.biome === 'summit' ? '#485d6c' : '#5a7744';
           g.fillRect(px, py, 2, 2);
         } else if (n > 0.78) {
-          g.fillStyle = map.biome === 'cavern' ? '#536b7f' : '#7c9d5c';
+          g.fillStyle =
+            map.biome === 'cavern' ? '#536b7f' : map.biome === 'summit' ? '#6b8494' : '#7c9d5c';
           g.fillRect(px, py, 2, 2);
         }
       }
@@ -385,8 +391,8 @@ export class WorldRenderer {
       const fx = Math.floor(hash2d(i, 19) * (worldW - 4)) + 2;
       const fy = Math.floor(hash2d(i, 73) * (worldH - 4)) + 2;
       const col = hash2d(i, 111);
-      if (map.biome === 'cavern') {
-        g.fillStyle = col > 0.76 ? '#8ce8f6' : col > 0.48 ? '#657e91' : '#314252';
+      if (map.biome === 'cavern' || map.biome === 'summit') {
+        g.fillStyle = col > 0.76 ? '#8ce8f6' : col > 0.48 ? '#708aa0' : '#314252';
       } else {
         g.fillStyle = col > 0.72 ? '#f2ebd2' : col > 0.48 ? '#98b66f' : '#4f7242';
       }
@@ -699,7 +705,14 @@ export class WorldRenderer {
 
     // ============ PASS 1: Crisp 480x270 Pixel World Buffer (imageSmoothingEnabled = false) ============
     pctx.imageSmoothingEnabled = false;
-    pctx.fillStyle = '#4f7242';
+    pctx.fillStyle =
+      map.biome === 'summit'
+        ? '#485d6c'
+        : map.biome === 'cavern'
+          ? '#364858'
+          : map.biome === 'forest'
+            ? '#3c5838'
+            : '#4f7242';
     pctx.fillRect(0, 0, WORLD_VIEW_W, WORLD_VIEW_H);
 
     if (this.terrainCache) {
@@ -825,7 +838,9 @@ export class WorldRenderer {
       if (
         obj.config.type === 'rest_bench' ||
         obj.config.type === 'rest_campfire' ||
-        obj.config.type === 'puzzle_gate'
+        obj.config.type === 'puzzle_gate' ||
+        obj.config.type === 'crystal_altar' ||
+        obj.config.type === 'astral_monument'
       ) {
         continue;
       }

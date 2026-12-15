@@ -394,5 +394,76 @@
   "npc.leader_marina.name": "Thủy Sư Hải (Marina)",
   "npc.leader_marina.challenge1": "Bạn đã giải mã được 3 Trụ Thủy Triều cổ đại... thật đáng nể!",
   "npc.leader_marina.challenge2": "Hãy đón nhận nhịp sóng dữ dội của Chính Điện Thủy Triều và đội hình Tinh Linh của ta!",
-  "npc.leader_marina.defeated1": "Sóng triều lặng yên trước ý chí của bạn. Ấn Thủy Triều hoàn toàn xứng đáng với bạn!"
+  "npc.leader_marina.defeated1": "Sóng triều lặng yên trước ý chí của bạn. Ấn Thủy Triều hoàn toàn xứng đáng với bạn!",
+
+  "item.storm_seal.name": "Ấn Lôi Điện",
+  "item.storm_seal.desc": "Thánh ấn từ Lôi Sư Phong tại Đỉnh Lôi Sơn — minh chứng sức mạnh Chương 3.",
+  "item.aether_charm.name": "Bùa Hư Không",
+  "item.aether_charm.desc": "Bùa cổ tăng +15% uy lực chiêu thức hệ Hư Không (Aether).",
+
+  "shop.title_hotspring": "Quầy Hàng Trạm Suối Nước Nóng",
+
+  "map.sky_hotspring_haven.name": "Suối Nước Nóng Trên Mây",
+  "map.sky_hotspring_haven.subtitle": "Thiên đường sương ấm trên lưng chừng Đỉnh Lôi Sơn cùng Điện Pha Lê cổ",
+  "map.storm_summit_sanctum.name": "Đỉnh Lôi Sơn & Chính Điện",
+  "map.storm_summit_sanctum.subtitle": "Nơi ngự trị của Lôi Sư Phong và Hộ Pháp Hư Không Aetherion",
+  "map.northern_astral_gate.name": "Cổng Cổ Đại Phương Bắc",
+  "map.northern_astral_gate.subtitle": "Cánh cổng sao cổ mở ra huyền thoại Phần 2 & Tinh Linh Aetherion hoang dã",
+
+  "portal.tidal_to_hotspring_locked": "Đường lên Suối Nước Nóng Trên Mây chỉ mở khi mang Ấn Thủy Triều từ Thủy Sư Hải!",
+  "portal.storm_to_astral_locked": "Cánh Cổng Cổ Đại Phương Bắc vẫn đang phong ấn — hãy đánh bại Hộ Pháp Aetherion trước!",
+
+  "quest.mq_06.title": "Đỉnh Lôi Sơn & Lôi Sư Phong",
+  "quest.mq_06.step1": "Nghỉ ở Suối Nước Nóng, mở cầu Lôi Quang và thắng Lôi Sư Phong nhận Ấn Lôi Điện",
+  "quest.mq_07.title": "Trận Chung Kết Phong Ấn Đảo",
+  "quest.mq_07.step1": "Đánh bại Hộ Pháp Hư Không (Aetherion) trên Chính Điện Đỉnh Lôi Sơn",
+  "quest.mq_08.title": "Dấu Ấn Phương Bắc (Hậu Truyện)",
+  "quest.mq_08.step1": "Bước qua Cổng Cổ Đại Phương Bắc và khảo sát Bia Tinh Tú cổ đại",
+  "quest.sq_04.title": "Mốc 18 Loài AetherDex",
+  "quest.sq_04.step1": "Ghi nhận đủ 18 loài AetherDex và báo cho Hiền Giả Lan ở Suối Nước Nóng",
+  "quest.sq_05.title": "Bí Ẩn Pha Lê Ngọc (#023)",
+  "quest.sq_05.step1": "Chạm vào Điện Pha Lê phía Đông Nam Suối Nước Nóng và gặp Ẩn Sĩ Minh",
+  "quest.part1_master_complete": "Đã phá đảo Phần 1 & mở khóa Cổng Cổ Đại Phương Bắc — sẵn sàng chờ Phần 2!",
+
+  "obj.crystal_altar.line1": "Điện Pha Lê cộng hưởng — Tinh Linh #023 Pha Lê Ngọc (Crystag) xuất hiện!",
+  "obj.storm_switch.line1": "Công tắc Lôi Quang phóng tia sét xanh lên vực thẳm!",
+  "obj.storm_bridge_unlocked.line1": "Hai cột Lôi Quang đã liên kết! Cầu Lôi Sơn dẫn tới Chính Điện đã mở!",
+  "obj.astral_monument.line1": "Bia Cổ Đại Phương Bắc bừng sáng! Mảnh Tinh Tú Phương Bắc đã khắc vào dữ liệu Save!",
+  "obj.astral_monument.line2": "Cánh cổng dẫn sang Lục Địa Tinh Tú sẽ sớm thức tỉnh ở Phần 2...",
+
+  "astral.monument_toast": "Đã khắc dấu Cổng Cổ Đại Phương Bắc & nhận Mảnh Tinh Tú!",
+
+  "npc.merchant_son.name": "Thương Nhân Sơn",
+  "npc.merchant_son.line1": "Hàng đỉnh núi có cả Bùa Hư Không (+15% đòn Aether)! Chuẩn bị kỹ trước trận Finale nhé!",
+  "npc.dex_sage_lan.name": "Hiền Giả Lan",
+  "npc.dex_sage_lan.not_ready": "Đủ 18 loài trong AetherDex rồi quay lại tôi tặng Bùa Hư Không & 450 Xu!",
+  "npc.dex_sage_lan.reward1": "18 loài AetherDex! Thật đáng ngưỡng mộ — nhận ngay Bùa Hư Không và 450 Xu nhé!",
+  "npc.dex_sage_lan.done": "Chỉ còn vài loài hiếm nữa là trọn vẹn bộ AetherDex Đảo Tinh Linh rồi!",
+  "npc.crystal_hermit_minh.name": "Ẩn Sĩ Minh",
+  "npc.crystal_hermit_minh.not_ready": "Hãy chạm vào Điện Pha Lê bên góc Đông Nam hồ suối để đánh thức #023 Crystag!",
+  "npc.crystal_hermit_minh.reward1": "Bạn đã đối diện Pha Lê Ngọc #023! Tặng 4 Siêu Ngọc Aether và 400 Xu hỗ trợ bắt Tinh Linh!",
+  "npc.crystal_hermit_minh.done": "Pha Lê Ngọc sẽ là lá chắn hệ Đá-Hư Không cực kỳ bền bỉ trước Hộ Pháp!",
+
+  "npc.monk_duc.name": "Võ Tăng Đức",
+  "npc.monk_duc.challenge1": "Không có tim thép thì đừng mong vượt cầu Lôi Quang! Thử chiêu nào!",
+  "npc.monk_duc.defeated1": "Ý chí vững vàng! Hãy dẫm đủ 2 Công Tắc Lôi Quang ở hai cánh Bắc-Nam!",
+  "npc.leader_volt.name": "Lôi Sư Phong (Volt)",
+  "npc.leader_volt.challenge1": "Tia chớp Đỉnh Lôi Sơn không đợi kẻ chậm chạp!",
+  "npc.leader_volt.challenge2": "Hãy chứng minh bạn xứng đáng mang Ấn Lôi Điện trước Hộ Pháp Aetherion!",
+  "npc.leader_volt.defeated1": "Nhanh hơn cả sấm sét! Ấn Lôi Điện là của bạn — hãy tiến gặp Hộ Pháp Aetherion!",
+
+  "npc.boss_aetherion.name": "Hộ Pháp Hư Không (Aetherion)",
+  "npc.boss_aetherion.locked": "Ngươi chưa mang đủ 3 Ấn Nguyên Tố (hãy hạ Lôi Sư Phong trước khi thách đấu ta)!",
+  "npc.boss_aetherion.challenge1": "Kẻ mang 3 Ấn Nguyên Tố... ta là Hộ Pháp giữ Phong Ấn Đảo Tinh Linh!",
+  "npc.boss_aetherion.challenge2": "Hãy dốc toàn bộ tâm ý và đội hình của ngươi vào trận Chung Kết Phần 1 này!",
+  "npc.boss_aetherion.defeated1": "Phong ấn đã sáng tỏ! Cánh Cổng Cổ Đại Phương Bắc nay mở đường cho ngươi!",
+
+  "npc.astral_watcher.name": "Người Canh Cổng Tinh Tú",
+  "npc.astral_watcher.line1": "Chào mừng Nhà Vô Địch Phần 1! Khu vực này còn có #024 Aetherion hoang dã có thể thu phục!",
+  "npc.astral_watcher.line2": "Hãy khảo sát Bia Cổ Đại để lưu dấu ấn chuẩn bị chuyển file Save sang Phần 2!",
+
+  "victory.title": "🏆 Đại Sảnh Vinh Danh — Hoàn Thành Phần 1 🏆",
+  "victory.subtitle": "Bạn đã quy tụ đủ 3 Ấn Nguyên Tố và đánh bại Hộ Pháp Hư Không Aetherion!",
+  "victory.postgame_hint": "Hậu truyện đã mở khóa: Tiến sang Cổng Cổ Đại Phương Bắc để bắt #024 Aetherion & lưu hook Phần 2!",
+  "victory.continue_btn": "Tiếp Tục Hậu Truyện"
 }
