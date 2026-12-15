@@ -271,6 +271,150 @@
         "type": "heal_hp",
         "amount": 30
       }
+    },
+    {
+      "id": "meadow_berry_seed",
+      "category": "medicine",
+      "nameKey": "item.meadow_berry_seed.name",
+      "descKey": "item.meadow_berry_seed.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 35,
+      "sellPrice": 17,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "glow_shroom_spore",
+      "category": "medicine",
+      "nameKey": "item.glow_shroom_spore.name",
+      "descKey": "item.glow_shroom_spore.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 45,
+      "sellPrice": 22,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "harbor_tea_seed",
+      "category": "medicine",
+      "nameKey": "item.harbor_tea_seed.name",
+      "descKey": "item.harbor_tea_seed.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 55,
+      "sellPrice": 27,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "coast_mint_seed",
+      "category": "medicine",
+      "nameKey": "item.coast_mint_seed.name",
+      "descKey": "item.coast_mint_seed.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 55,
+      "sellPrice": 27,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "hotspring_herb_seed",
+      "category": "medicine",
+      "nameKey": "item.hotspring_herb_seed.name",
+      "descKey": "item.hotspring_herb_seed.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 70,
+      "sellPrice": 35,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "astral_lotus_seed",
+      "category": "medicine",
+      "nameKey": "item.astral_lotus_seed.name",
+      "descKey": "item.astral_lotus_seed.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 110,
+      "sellPrice": 55,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": { "type": "quest_key" }
+    },
+    {
+      "id": "meadow_berry",
+      "category": "medicine",
+      "nameKey": "item.meadow_berry.name",
+      "descKey": "item.meadow_berry.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 25,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "heal_hp", "amount": 20 }
+    },
+    {
+      "id": "glow_shroom",
+      "category": "medicine",
+      "nameKey": "item.glow_shroom.name",
+      "descKey": "item.glow_shroom.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 30,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "restore_stamina", "amount": 15 }
+    },
+    {
+      "id": "harbor_tea_leaf",
+      "category": "medicine",
+      "nameKey": "item.harbor_tea_leaf.name",
+      "descKey": "item.harbor_tea_leaf.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 35,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "restore_stamina", "amount": 18 }
+    },
+    {
+      "id": "coast_mint",
+      "category": "medicine",
+      "nameKey": "item.coast_mint.name",
+      "descKey": "item.coast_mint.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 35,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "heal_hp", "amount": 25 }
+    },
+    {
+      "id": "hotspring_herb",
+      "category": "medicine",
+      "nameKey": "item.hotspring_herb.name",
+      "descKey": "item.hotspring_herb.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 50,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "heal_hp", "amount": 40 }
+    },
+    {
+      "id": "astral_lotus",
+      "category": "medicine",
+      "nameKey": "item.astral_lotus.name",
+      "descKey": "item.astral_lotus.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 0,
+      "sellPrice": 90,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": { "type": "heal_hp", "amount": 75 }
     }
   ]
 }

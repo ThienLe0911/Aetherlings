@@ -8,6 +8,7 @@ import type {
   CreatureInstance,
   CreatureSpeciesConfig,
   ItemConfig,
+  MealBuffState,
   MoveActionCommand,
   MoveConfig,
   TimingMode
@@ -132,6 +133,7 @@ export interface StartWildBattleOptions {
   enemyLevel: number;
   timingMode: TimingMode;
   isCorrupted?: boolean;
+  mealBuffType?: MealBuffState['buffType'] | null;
   rng?: () => number;
 }
 
@@ -143,6 +145,7 @@ export interface StartTrainerBattleOptions {
   trainerNameKey: string;
   enemyParty: Array<{ speciesId: string; level: number }>;
   timingMode: TimingMode;
+  mealBuffType?: MealBuffState['buffType'] | null;
   rng?: () => number;
 }
 
@@ -176,6 +179,7 @@ export class BattleSession {
   readonly isTrainerBattle: boolean;
   readonly isCorrupted: boolean;
   readonly trainerNameKey: string | null;
+  readonly mealBuffType: MealBuffState['buffType'] | null;
   timingMode: TimingMode;
   private readonly rng: () => number;
   private readonly enemyParty: CreatureInstance[];
@@ -204,6 +208,7 @@ export class BattleSession {
     itemsCatalog: readonly ItemConfig[];
     isTrainerBattle: boolean;
     isCorrupted?: boolean;
+    mealBuffType?: MealBuffState['buffType'] | null;
     trainerNameKey: string | null;
     enemyParty: CreatureInstance[];
     timingMode: TimingMode;
@@ -215,6 +220,7 @@ export class BattleSession {
     this.itemsCatalog = opts.itemsCatalog;
     this.isTrainerBattle = opts.isTrainerBattle;
     this.isCorrupted = Boolean(opts.isCorrupted);
+    this.mealBuffType = opts.mealBuffType ?? null;
     this.trainerNameKey = opts.trainerNameKey;
     this.enemyParty = opts.enemyParty;
     this.enemy = opts.enemyParty[0];
@@ -234,6 +240,7 @@ export class BattleSession {
       itemsCatalog: opts.itemsCatalog,
       isTrainerBattle: false,
       isCorrupted: opts.isCorrupted,
+      mealBuffType: opts.mealBuffType ?? null,
       trainerNameKey: null,
       enemyParty: [enemy],
       timingMode: opts.timingMode,
@@ -249,6 +256,7 @@ export class BattleSession {
       movesCatalog: opts.movesCatalog,
       itemsCatalog: opts.itemsCatalog,
       isTrainerBattle: true,
+      mealBuffType: opts.mealBuffType ?? null,
       trainerNameKey: opts.trainerNameKey,
       enemyParty,
       timingMode: opts.timingMode,
@@ -445,6 +453,9 @@ export class BattleSession {
           grade,
           this.itemsCatalog
         );
+        if (this.mealBuffType === 'guard_boost') {
+          damage = Math.max(1, Math.floor(damage * 0.75));
+        }
         player.hp = Math.max(0, player.hp - damage);
       }
 
@@ -470,7 +481,8 @@ export class BattleSession {
           this.phase = 'command_select';
         }
       } else {
-        player.stamina = Math.min(player.maxStamina, player.stamina + 3);
+        const staRegen = this.mealBuffType === 'stamina_regen' ? 5 : 3;
+        player.stamina = Math.min(player.maxStamina, player.stamina + staRegen);
         this.phase = 'command_select';
       }
 
@@ -504,7 +516,8 @@ export class BattleSession {
 
     if (this.rng() <= pCatch) {
       const dest = this.roster.addCapturedCreature(this.enemy);
-      const captureExp = Math.max(18, Math.round((enemySpec.baseExpYield * this.enemy.level) / 5.5));
+      const baseExp = Math.max(18, Math.round((enemySpec.baseExpYield * this.enemy.level) / 5.5));
+      const captureExp = this.mealBuffType === 'exp_boost' ? Math.round(baseExp * 1.35) : baseExp;
       const active = this.getActivePlayer();
       this.lastExpResult = awardExpAndProcessEvolution(
         active,
@@ -586,7 +599,8 @@ export class BattleSession {
 
   private handleEnemyDefeated(): void {
     const enemySpec = this.findSpec(this.enemy.speciesId);
-    const rawExp = Math.max(24, Math.round((enemySpec.baseExpYield * this.enemy.level) / 4.2));
+    const baseExp = Math.max(24, Math.round((enemySpec.baseExpYield * this.enemy.level) / 4.2));
+    const rawExp = this.mealBuffType === 'exp_boost' ? Math.round(baseExp * 1.35) : baseExp;
     const active = this.getActivePlayer();
     this.lastExpResult = awardExpAndProcessEvolution(
       active,

@@ -7,6 +7,7 @@ import emeraldMeadowData from '../data/maps/emerald_meadow.map.json';
 import glowshroomWoodsData from '../data/maps/glowshroom_woods.map.json';
 import harborTownData from '../data/maps/harbor_town.map.json';
 import northernAstralGateData from '../data/maps/northern_astral_gate.map.json';
+import sanctuaryGardenData from '../data/maps/sanctuary_garden.map.json';
 import skyHotspringHavenData from '../data/maps/sky_hotspring_haven.map.json';
 import starterVillageData from '../data/maps/starter_village.map.json';
 import stormSummitSanctumData from '../data/maps/storm_summit_sanctum.map.json';
@@ -65,6 +66,12 @@ export function loadPart1WorldBundle(): WorldMapsBundle {
   }
 
   return act1;
+}
+
+export function loadCaretakerWorldBundle(): WorldMapsBundle {
+  const part1 = loadPart1WorldBundle();
+  part1.maps['sanctuary_garden'] = structuredClone(sanctuaryGardenData) as MapConfig;
+  return part1;
 }
 
 export function getMapConfig(bundle: WorldMapsBundle, mapId: string): MapConfig {

@@ -621,6 +621,39 @@
           "newCollision": 0
         }
       ]
+    },
+    {
+      "uid": "sanctuary_waystone",
+      "mapId": "sanctuary_garden",
+      "type": "waystone",
+      "x": 8,
+      "y": 6,
+      "persistent": true,
+      "dialogueKeys": [
+        "obj.sanctuary_waystone.line1"
+      ]
+    },
+    {
+      "uid": "sanctuary_garden_board",
+      "mapId": "sanctuary_garden",
+      "type": "garden_board",
+      "x": 12,
+      "y": 6,
+      "persistent": true,
+      "dialogueKeys": [
+        "obj.sanctuary_board.line1"
+      ]
+    },
+    {
+      "uid": "sanctuary_cooking_fire",
+      "mapId": "sanctuary_garden",
+      "type": "cooking_fire",
+      "x": 17,
+      "y": 6,
+      "persistent": true,
+      "dialogueKeys": [
+        "obj.sanctuary_cooking.line1"
+      ]
     }
   ]
 }

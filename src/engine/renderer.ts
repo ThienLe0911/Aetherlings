@@ -1,11 +1,14 @@
 import creaturesData from '../data/creatures.config.json';
 import { loadCharactersConfig, resolveSafeCharacterRenderFrame } from '../domain/characterSpriteSpec';
 import { SWEET_SPOT_PROGRESS, type BattleSession } from '../domain/battleEngine';
+import { SANCTUARY_PLOT_TILE_COORDS } from '../domain/sanctuaryGarden';
 import {
   CollisionType,
   TileId,
+  type CaretakerStateV1,
   type CharacterAnimState,
   type CharactersConfigFile,
+  type CreatureInstance,
   type Direction,
   type FieldObstacleKind,
   type MapConfig,
@@ -98,14 +101,28 @@ export function collectActiveWarmLights(
 
   for (let i = 0; i < objects.length; i++) {
     const obj = objects[i];
+    if (obj.config.type === 'cooking_fire') {
+      if (count >= outPool.length) break;
+      const slot = outPool[count++];
+      slot.x = (obj.config.x + 0.5) * ts;
+      slot.y = (obj.config.y + 0.4) * ts;
+      slot.radius = 52;
+      slot.tint = 'fire';
+      slot.phase = obj.config.x * 0.9;
+      continue;
+    }
+    const isWaystoneOrMemory =
+      obj.config.type === 'waystone' || obj.config.type === 'memory_echo';
     const isCrystalSpecial =
-      obj.config.type === 'crystal_altar' || obj.config.type === 'astral_monument';
+      obj.config.type === 'crystal_altar' ||
+      obj.config.type === 'astral_monument' ||
+      isWaystoneOrMemory;
     if (!isCrystalSpecial && (obj.config.type !== 'mystery_block' || obj.opened)) continue;
     if (count >= outPool.length) break;
     const slot = outPool[count++];
     slot.x = (obj.config.x + 0.5) * ts;
     slot.y = (obj.config.y + 0.35) * ts - obj.bounceOffsetZ;
-    slot.radius = isCrystalSpecial ? 44 : 30;
+    slot.radius = isWaystoneOrMemory ? 36 : isCrystalSpecial ? 44 : 30;
     slot.tint = 'relic';
     slot.phase = obj.config.x * 1.1;
   }
@@ -140,6 +157,11 @@ type EntityKind =
   | 'critter'
   | 'roaming_creature'
   | 'field_obstacle'
+  | 'garden_board'
+  | 'cooking_fire'
+  | 'waystone'
+  | 'garden_crop'
+  | 'memory_echo'
   | 'tree'
   | 'boulder'
   | 'fence'
@@ -152,6 +174,15 @@ type EntityKind =
   | 'lab'
   | 'arch'
   | 'decorProp';
+
+const GARDEN_CROP_COLORS: ReadonlyArray<readonly [string, string]> = [
+  ['#61ab52', '#e86f7c'], // meadow_berry
+  ['#4e9e9e', '#9cf7f2'], // glow_shroom
+  ['#56984d', '#d3f08a'], // harbor_tea_leaf
+  ['#4bb484', '#b6ffe4'], // coast_mint
+  ['#72a44c', '#ffbc6b'], // hotspring_herb
+  ['#786cd4', '#ffd889']  // astral_lotus
+];
 
 const OBSTACLE_KIND_INDEX: Record<FieldObstacleKind, number> = {
   thorn_bush: 0,
@@ -605,6 +636,18 @@ export class WorldRenderer {
           }
         }
 
+        // Stepping stones & Garden Soil
+        if (groundId === TileId.GARDEN_SOIL) {
+          g.fillStyle = '#5c3828';
+          g.fillRect(px, py, ts, ts);
+          g.fillStyle = '#784a34';
+          g.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+          g.fillStyle = '#4e2e20';
+          g.fillRect(px + 2, py + 4, ts - 4, 2);
+          g.fillRect(px + 2, py + 9, ts - 4, 2);
+          g.fillRect(px + 2, py + 13, ts - 4, 1);
+        }
+
         // Wood bridge over stream
         if (groundId === TileId.WOOD_BRIDGE) {
           g.fillStyle = '#4b8590';
@@ -727,7 +770,9 @@ export class WorldRenderer {
     wind: WindField,
     critters: readonly AmbientCritterState[] = [],
     mapVersion = 1,
-    roamingCreatures: readonly RoamingCreatureRuntime[] = []
+    roamingCreatures: readonly RoamingCreatureRuntime[] = [],
+    caretakerState?: CaretakerStateV1,
+    boxCreatures: readonly CreatureInstance[] = []
   ): void {
     this.elapsedSec += realDeltaSec;
     this.ensureMapCache(map, mapVersion);
@@ -884,6 +929,32 @@ export class WorldRenderer {
         activeCount = this.pushEntity(activeCount, 'floor_switch', wy - 12, wx, wy, 0, 0, obj.opened, 'down', 0, false, false, obj.config.uid);
         continue;
       }
+      if (
+        obj.config.type === 'garden_board' ||
+        obj.config.type === 'cooking_fire' ||
+        obj.config.type === 'waystone' ||
+        obj.config.type === 'memory_echo'
+      ) {
+        activeCount = this.pushEntity(
+          activeCount,
+          obj.config.type,
+          wy,
+          wx,
+          wy,
+          0,
+          0,
+          Boolean(
+            obj.config.memoryId &&
+              caretakerState?.discoveredMemories.includes(obj.config.memoryId)
+          ),
+          'down',
+          this.elapsedSec,
+          false,
+          false,
+          obj.config.uid
+        );
+        continue;
+      }
       if (obj.config.type === 'field_obstacle') {
         if (!obj.opened) {
           const kindIdx = OBSTACLE_KIND_INDEX[obj.config.obstacleKind ?? 'thorn_bush'] ?? 0;
@@ -957,6 +1028,69 @@ export class WorldRenderer {
         'barrel',
         bIdx
       );
+    }
+
+    if (map.id === 'sanctuary_garden' && caretakerState) {
+      for (let i = 0; i < SANCTUARY_PLOT_TILE_COORDS.length; i++) {
+        const coord = SANCTUARY_PLOT_TILE_COORDS[i];
+        const plot = caretakerState.gardenPlots[coord.plotIndex];
+        if (!plot || !plot.seedId) continue;
+        const stage = plot.growthPct >= 100 ? 2 : plot.growthPct >= 40 ? 1 : 0;
+        const cropIdx =
+          plot.cropId === 'meadow_berry'
+            ? 0
+            : plot.cropId === 'glow_shroom'
+              ? 1
+              : plot.cropId === 'harbor_tea_leaf'
+                ? 2
+                : plot.cropId === 'coast_mint'
+                  ? 3
+                  : plot.cropId === 'hotspring_herb'
+                    ? 4
+                    : 5;
+        activeCount = this.pushEntity(
+          activeCount,
+          'garden_crop',
+          (coord.y + 0.85) * ts,
+          (coord.x + 0.5) * ts,
+          (coord.y + 0.85) * ts,
+          stage,
+          cropIdx,
+          plot.watered,
+          'down',
+          0,
+          false,
+          false,
+          plot.cropId ?? ''
+        );
+      }
+
+      const maxBoxShow = Math.min(6, boxCreatures.length);
+      for (let i = 0; i < maxBoxShow; i++) {
+        const bc = boxCreatures[i];
+        const dexIdx = SPECIES_DEX_INDEX.get(bc.speciesId) ?? 0;
+        const anchorX = (8 + (i % 4) * 3) * ts;
+        const anchorY = (10 + Math.floor(i / 4) * 4) * ts;
+        const driftX = anchorX + Math.sin(this.elapsedSec * 0.8 + i * 1.7) * 14;
+        const driftY = anchorY + Math.cos(this.elapsedSec * 0.65 + i * 2.1) * 7;
+        activeCount = this.pushEntity(
+          activeCount,
+          'roaming_creature',
+          driftY + 4,
+          driftX,
+          driftY + 4,
+          0,
+          dexIdx,
+          false,
+          Math.cos(this.elapsedSec * 0.8 + i * 1.7) >= 0 ? 'right' : 'left',
+          this.elapsedSec + i,
+          true,
+          false,
+          bc.uid,
+          'barrel',
+          2
+        );
+      }
     }
 
     for (let i = 0; i < map.npcs.length; i++) {
@@ -1437,6 +1571,82 @@ export class WorldRenderer {
           pctx.fillRect(sx + 4, floatY + 1, 2, 2);
         }
       }
+      return;
+    }
+
+    if (slot.kind === 'garden_board') {
+      pctx.fillStyle = 'rgba(28, 25, 40, 0.30)';
+      pctx.fillRect(sx - 7, sy - 2, 14, 3);
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 7, sy - 16, 14, 15);
+      pctx.fillStyle = '#9c6241';
+      pctx.fillRect(sx - 6, sy - 15, 12, 10);
+      pctx.fillStyle = '#68ab54';
+      pctx.fillRect(sx - 4, sy - 13, 8, 6);
+      pctx.fillStyle = '#754734';
+      pctx.fillRect(sx - 2, sy - 5, 4, 4);
+      return;
+    }
+
+    if (slot.kind === 'cooking_fire') {
+      const fireFrame = Math.floor(this.elapsedSec * 7 + slot.x * 0.1) % 4;
+      pctx.fillStyle = 'rgba(28, 25, 40, 0.34)';
+      pctx.fillRect(sx - 7, sy - 2, 14, 3);
+      pctx.drawImage(this.assets.objects, fireFrame * 16, 0, 16, 16, sx - 8, sy - 14, 16, 16);
+      // Iron stew pot suspended above campfire
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 5, sy - 16, 10, 6);
+      pctx.fillStyle = '#535e70';
+      pctx.fillRect(sx - 4, sy - 15, 8, 4);
+      pctx.fillStyle = '#ffd269';
+      pctx.fillRect(sx - 2, sy - 15, 4, 1);
+      return;
+    }
+
+    if (slot.kind === 'waystone') {
+      const pulse = Math.floor(this.elapsedSec * 3) % 2;
+      pctx.fillStyle = 'rgba(28, 25, 40, 0.34)';
+      pctx.fillRect(sx - 7, sy - 2, 14, 3);
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 6, sy - 18, 12, 17);
+      pctx.fillStyle = '#74829c';
+      pctx.fillRect(sx - 5, sy - 17, 10, 15);
+      pctx.fillStyle = pulse === 0 ? '#7fe8ff' : '#c4f8ff';
+      pctx.fillRect(sx - 3, sy - 14, 6, 7);
+      return;
+    }
+
+    if (slot.kind === 'garden_crop') {
+      const pair = GARDEN_CROP_COLORS[slot.variant] ?? GARDEN_CROP_COLORS[0];
+      if (slot.flag) {
+        pctx.fillStyle = '#40261c';
+        pctx.fillRect(sx - 6, sy - 6, 12, 5);
+      }
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 3, sy - 7 - slot.z * 3, 6, 5 + slot.z * 3);
+      pctx.fillStyle = pair[0];
+      pctx.fillRect(sx - 2, sy - 6 - slot.z * 3, 4, 4 + slot.z * 3);
+      if (slot.z >= 1) {
+        pctx.fillRect(sx - 5, sy - 7 - slot.z * 2, 3, 2);
+        pctx.fillRect(sx + 2, sy - 7 - slot.z * 2, 3, 2);
+      }
+      if (slot.z >= 2) {
+        pctx.fillStyle = pair[1];
+        pctx.fillRect(sx - 3, sy - 12, 6, 4);
+      }
+      return;
+    }
+
+    if (slot.kind === 'memory_echo') {
+      const bob = Math.round(Math.sin(this.elapsedSec * 3.2) * 2);
+      pctx.fillStyle = 'rgba(28, 25, 40, 0.28)';
+      pctx.fillRect(sx - 5, sy - 2, 10, 3);
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 4, sy - 16 + bob, 8, 11);
+      pctx.fillStyle = slot.flag ? '#88b4c4' : '#c69eff';
+      pctx.fillRect(sx - 3, sy - 15 + bob, 6, 9);
+      pctx.fillStyle = '#ffffff';
+      pctx.fillRect(sx - 1, sy - 13 + bob, 2, 4);
       return;
     }
 

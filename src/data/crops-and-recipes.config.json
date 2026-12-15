@@ -1,0 +1,124 @@
+{
+  "crops": [
+    {
+      "seedId": "meadow_berry_seed",
+      "cropId": "meadow_berry",
+      "stepsToGrow": 40,
+      "baseYield": 2
+    },
+    {
+      "seedId": "glow_shroom_spore",
+      "cropId": "glow_shroom",
+      "stepsToGrow": 50,
+      "baseYield": 2
+    },
+    {
+      "seedId": "harbor_tea_seed",
+      "cropId": "harbor_tea_leaf",
+      "stepsToGrow": 55,
+      "baseYield": 2
+    },
+    {
+      "seedId": "coast_mint_seed",
+      "cropId": "coast_mint",
+      "stepsToGrow": 55,
+      "baseYield": 2
+    },
+    {
+      "seedId": "hotspring_herb_seed",
+      "cropId": "hotspring_herb",
+      "stepsToGrow": 65,
+      "baseYield": 2
+    },
+    {
+      "seedId": "astral_lotus_seed",
+      "cropId": "astral_lotus",
+      "stepsToGrow": 75,
+      "baseYield": 1
+    }
+  ],
+  "recipes": [
+    {
+      "id": "meadow_berry_tart",
+      "nameKey": "recipe.meadow_berry_tart.name",
+      "descKey": "recipe.meadow_berry_tart.desc",
+      "ingredients": [
+        { "itemId": "meadow_berry", "quantity": 2 },
+        { "itemId": "honey_berry", "quantity": 1 }
+      ],
+      "healHpParty": 20,
+      "healStaParty": 6,
+      "cureStatus": false,
+      "buffType": "bond_boost",
+      "buffDuration": 5
+    },
+    {
+      "id": "glow_shroom_skewer",
+      "nameKey": "recipe.glow_shroom_skewer.name",
+      "descKey": "recipe.glow_shroom_skewer.desc",
+      "ingredients": [
+        { "itemId": "glow_shroom", "quantity": 2 }
+      ],
+      "healHpParty": 18,
+      "healStaParty": 5,
+      "cureStatus": false,
+      "buffType": "guard_boost",
+      "buffDuration": 5
+    },
+    {
+      "id": "harbor_milk_tea",
+      "nameKey": "recipe.harbor_milk_tea.name",
+      "descKey": "recipe.harbor_milk_tea.desc",
+      "ingredients": [
+        { "itemId": "harbor_tea_leaf", "quantity": 2 }
+      ],
+      "healHpParty": 12,
+      "healStaParty": 16,
+      "cureStatus": false,
+      "buffType": "stamina_regen",
+      "buffDuration": 5
+    },
+    {
+      "id": "coast_mint_soup",
+      "nameKey": "recipe.coast_mint_soup.name",
+      "descKey": "recipe.coast_mint_soup.desc",
+      "ingredients": [
+        { "itemId": "coast_mint", "quantity": 2 },
+        { "itemId": "meadow_berry", "quantity": 1 }
+      ],
+      "healHpParty": 40,
+      "healStaParty": 18,
+      "cureStatus": true,
+      "buffType": null,
+      "buffDuration": 0
+    },
+    {
+      "id": "hotspring_herbal_stew",
+      "nameKey": "recipe.hotspring_herbal_stew.name",
+      "descKey": "recipe.hotspring_herbal_stew.desc",
+      "ingredients": [
+        { "itemId": "hotspring_herb", "quantity": 2 }
+      ],
+      "healHpParty": 60,
+      "healStaParty": 22,
+      "cureStatus": true,
+      "buffType": null,
+      "buffDuration": 0
+    },
+    {
+      "id": "astral_lotus_feast",
+      "nameKey": "recipe.astral_lotus_feast.name",
+      "descKey": "recipe.astral_lotus_feast.desc",
+      "ingredients": [
+        { "itemId": "astral_lotus", "quantity": 1 },
+        { "itemId": "glow_shroom", "quantity": 1 },
+        { "itemId": "hotspring_herb", "quantity": 1 }
+      ],
+      "healHpParty": 999,
+      "healStaParty": 999,
+      "cureStatus": true,
+      "buffType": "exp_boost",
+      "buffDuration": 5
+    }
+  ]
+}

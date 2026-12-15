@@ -15,9 +15,17 @@ import {
 } from '../domain/dataLoader';
 import {
   getMapConfig,
-  loadPart1WorldBundle,
+  loadCaretakerWorldBundle,
   type WorldMapsBundle
 } from '../domain/mapRegistry';
+import {
+  advanceGardenProgress,
+  collectHarvestBasket,
+  harvestPlot,
+  plantSeed,
+  waterPlot
+} from '../domain/sanctuaryGarden';
+import { cookRecipe } from '../domain/cookingSystem';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
 import { QuestTracker } from '../domain/questEngine';
 import { RoamingCreatureSystem } from '../domain/roamingCreatures';
@@ -89,18 +97,22 @@ export class GameSessionController {
   private shopOpen = false;
   private starterModalOpen = false;
   private victoryModalOpen = false;
+  private gardenModalOpen = false;
+  private cookingModalOpen = false;
   private befriendTarget: RoamingCreatureRuntime | null = null;
   private companionTab: CompanionTab | null = null;
   private activeTrainerNpc: MapNpcConfig | null = null;
   private smokeTimer = 0;
   private emberTimer = 0;
+  private stepDistAccumPx = 0;
+  private readonly partyElBuffer = new Set<ElementType>();
   private lastToastMessage: string | null = null;
   private readonly toastListeners = new Set<(msg: string) => void>();
   private readonly stateListeners = new Set<() => void>();
 
   constructor(initialLocale: Locale = 'vi', storageAdapter?: SaveStorageAdapter) {
     this.bundle = loadStarterVillageBundle();
-    this.worldBundle = loadPart1WorldBundle();
+    this.worldBundle = loadCaretakerWorldBundle();
     this.creatureBundle = loadCreatureDataBundle();
     this.i18n = createI18n(initialLocale);
     this.storage = new SaveStorageService(storageAdapter);
@@ -220,6 +232,7 @@ export class GameSessionController {
       enemyLevel: level,
       timingMode: this.settings.timingMode,
       isCorrupted,
+      mealBuffType: this.caretakerState.activeMealBuff?.buffType ?? null,
       rng
     });
     this.screen = 'battle';
@@ -245,6 +258,7 @@ export class GameSessionController {
       trainerNameKey,
       enemyParty,
       timingMode: this.settings.timingMode,
+      mealBuffType: this.caretakerState.activeMealBuff?.buffType ?? null,
       rng
     });
     this.screen = 'battle';
@@ -472,6 +486,13 @@ export class GameSessionController {
       this.saveToSlot('auto');
       this.pushToast(this.i18n.t('battle.purified_toast'));
     }
+    if (resolution === 'victory' || resolution === 'purified' || resolution === 'captured') {
+      const bt = this.caretakerState.activeMealBuff?.buffType;
+      if (bt === 'guard_boost' || bt === 'exp_boost' || bt === 'stamina_regen') {
+        this.consumeMealBuffCharge(bt);
+        this.saveToSlot('auto');
+      }
+    }
     this.activeTrainerNpc = null;
     this.battle = null;
     this.screen = 'overworld';
@@ -579,6 +600,158 @@ export class GameSessionController {
     this.emitStateChange();
   }
 
+  isGardenModalOpen(): boolean {
+    return this.gardenModalOpen;
+  }
+
+  setGardenModalOpen(open: boolean): void {
+    if (this.gardenModalOpen === open) return;
+    this.gardenModalOpen = open;
+    if (open) {
+      this.cookingModalOpen = false;
+      this.saveModalOpen = false;
+      this.shopOpen = false;
+      this.companionTab = null;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  isCookingModalOpen(): boolean {
+    return this.cookingModalOpen;
+  }
+
+  setCookingModalOpen(open: boolean): void {
+    if (this.cookingModalOpen === open) return;
+    this.cookingModalOpen = open;
+    if (open) {
+      this.gardenModalOpen = false;
+      this.saveModalOpen = false;
+      this.shopOpen = false;
+      this.companionTab = null;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  teleportToSanctuary(): boolean {
+    if (this.sim.map.id === 'sanctuary_garden' || !this.sim.map.isSafeHaven) {
+      this.audio.playSfx('sfx_qblock_empty');
+      return false;
+    }
+    this.caretakerState.returnWaystone = {
+      mapId: this.sim.map.id,
+      x: this.sim.player.x,
+      y: this.sim.player.y,
+      facing: this.sim.player.facing
+    };
+    if (!this.sim.worldFlags.has('flag_received_starter_seeds')) {
+      this.sim.worldFlags.add('flag_received_starter_seeds');
+      this.sim.inventory.meadow_berry_seed = (this.sim.inventory.meadow_berry_seed ?? 0) + 2;
+    }
+    this.switchToMap('sanctuary_garden', 12, 7, 'down');
+    this.audio.playSfx('sfx_capture_success');
+    this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+    this.saveToSlot('auto');
+    this.pushToast(this.i18n.t('sanctuary.teleported_toast'));
+    this.emitStateChange();
+    return true;
+  }
+
+  returnFromSanctuary(): boolean {
+    if (this.sim.map.id !== 'sanctuary_garden') {
+      return false;
+    }
+    const rw = this.caretakerState.returnWaystone;
+    this.gardenModalOpen = false;
+    this.cookingModalOpen = false;
+    if (rw && this.worldBundle.maps[rw.mapId]) {
+      this.switchToMap(rw.mapId);
+      this.sim.setPlayerPositionPx(rw.x, rw.y, rw.facing);
+      this.camera.snapTo(rw.x, rw.y);
+    } else {
+      this.switchToMap('starter_village', 12, 12, 'down');
+    }
+    this.caretakerState.returnWaystone = null;
+    this.audio.playSfx('sfx_ui_confirm');
+    this.saveToSlot('auto');
+    this.pushToast(this.i18n.t('sanctuary.returned_toast'));
+    this.emitStateChange();
+    return true;
+  }
+
+  plantGardenSeed(plotIndex: number, seedId: string) {
+    const res = plantSeed(this.caretakerState, plotIndex, seedId, this.sim.inventory);
+    if (res.ok) {
+      this.audio.playSfx('sfx_qblock_ding');
+      this.saveToSlot('auto');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
+  waterGardenPlot(plotIndex: number) {
+    const res = waterPlot(this.caretakerState, plotIndex);
+    if (res.ok) {
+      this.audio.playSfx('sfx_heal_haven');
+      this.saveToSlot('auto');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
+  harvestGardenPlot(plotIndex: number) {
+    const res = harvestPlot(
+      this.caretakerState,
+      plotIndex,
+      this.sim.inventory,
+      this.roster.box,
+      this.creatureBundle.creatures.creatures
+    );
+    if (res.ok) {
+      this.audio.playSfx('sfx_capture_success');
+      this.saveToSlot('auto');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
+  collectGardenBasket(): Record<string, number> {
+    const collected = collectHarvestBasket(this.caretakerState, this.sim.inventory);
+    const total = Object.values(collected).reduce((s, n) => s + n, 0);
+    if (total > 0) {
+      this.audio.playSfx('sfx_capture_success');
+      this.saveToSlot('auto');
+      this.pushToast(this.i18n.t('garden.basket_collected_toast', { count: total }));
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return collected;
+  }
+
+  cookCampfireRecipe(recipeId: string) {
+    const res = cookRecipe(recipeId, this.sim.inventory, this.caretakerState, this.roster);
+    if (res.ok && res.recipe) {
+      this.audio.playSfx('sfx_heal_haven');
+      this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+      this.saveToSlot('auto');
+      this.pushToast(
+        this.i18n.t('cooking.cooked_toast', { name: this.i18n.t(res.recipe.nameKey) })
+      );
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
   observeActiveBefriendTarget(): ObserveResult | null {
     if (!this.befriendTarget) return null;
     const spec =
@@ -637,6 +810,9 @@ export class GameSessionController {
     });
 
     if (res.ok) {
+      if (mult > 1.0) {
+        this.consumeMealBuffCharge('bond_boost');
+      }
       this.audio.playSfx(res.befriended ? 'sfx_capture_success' : 'sfx_qblock_ding');
       if (res.befriended) {
         const name = this.i18n.t(spec.nameKey);
@@ -729,15 +905,15 @@ export class GameSessionController {
   }
 
   private syncPartyElements(): void {
-    const els = new Set<ElementType>();
+    this.partyElBuffer.clear();
     for (const member of this.roster.party) {
       const spec = this.creatureBundle.creatures.creatures.find((c) => c.id === member.speciesId);
       if (!spec) continue;
       for (const el of spec.elements) {
-        els.add(el);
+        this.partyElBuffer.add(el);
       }
     }
-    this.sim.setPartyElements(els);
+    this.sim.setPartyElements(this.partyElBuffer);
   }
 
   private syncQuestsFromFlags(): void {
@@ -887,6 +1063,8 @@ export class GameSessionController {
     this.shopOpen = false;
     this.starterModalOpen = false;
     this.victoryModalOpen = false;
+    this.gardenModalOpen = false;
+    this.cookingModalOpen = false;
     this.befriendTarget = null;
     this.companionTab = null;
     this.settingsOpen = false;
@@ -986,6 +1164,10 @@ export class GameSessionController {
     if (input?.settingsPressed && !this.transition.isActive()) {
       if (this.victoryModalOpen) {
         this.setVictoryModalOpen(false);
+      } else if (this.gardenModalOpen) {
+        this.setGardenModalOpen(false);
+      } else if (this.cookingModalOpen) {
+        this.setCookingModalOpen(false);
       } else if (this.befriendTarget) {
         this.closeBefriendModal();
       } else if (this.starterModalOpen) {
@@ -1024,6 +1206,8 @@ export class GameSessionController {
       this.shopOpen ||
       this.starterModalOpen ||
       this.victoryModalOpen ||
+      this.gardenModalOpen ||
+      this.cookingModalOpen ||
       this.befriendTarget !== null ||
       this.companionTab !== null ||
       this.transition.isActive()
@@ -1051,6 +1235,8 @@ export class GameSessionController {
       !this.shopOpen &&
       !this.starterModalOpen &&
       !this.victoryModalOpen &&
+      !this.gardenModalOpen &&
+      !this.cookingModalOpen &&
       this.befriendTarget === null &&
       this.companionTab === null &&
       !this.sim.dialogue.isOpen()
@@ -1060,7 +1246,29 @@ export class GameSessionController {
     }
     this.sim.setDexCount(this.roster.getDexCounts().seen);
     this.syncPartyElements();
+    const prevPxX = this.sim.player.x;
+    const prevPxY = this.sim.player.y;
     const events = this.sim.step(dtSeconds, activeInput);
+    const movedDist = Math.hypot(this.sim.player.x - prevPxX, this.sim.player.y - prevPxY);
+    if (movedDist > 0 && movedDist < 64) {
+      this.stepDistAccumPx += movedDist;
+      const stepsEarned = Math.floor(this.stepDistAccumPx / 16);
+      if (stepsEarned > 0) {
+        this.stepDistAccumPx -= stepsEarned * 16;
+        const adv = advanceGardenProgress(
+          this.caretakerState,
+          stepsEarned,
+          this.roster.box,
+          this.creatureBundle.creatures.creatures
+        );
+        const harvestedTotal = Object.values(adv.autoHarvested).reduce((s, n) => s + n, 0);
+        if (harvestedTotal > 0) {
+          this.saveToSlot('auto');
+          this.pushToast(this.i18n.t('garden.auto_harvest_toast', { count: harvestedTotal }));
+          this.emitStateChange();
+        }
+      }
+    }
     this.camera.follow(this.sim.player.x, this.sim.player.y, dtSeconds);
 
     for (const ev of events) {
@@ -1098,6 +1306,17 @@ export class GameSessionController {
         this.emitStateChange();
       } else if (ev.type === 'shop_opened') {
         this.setShopOpen(true);
+      } else if (ev.type === 'garden_board_opened') {
+        this.setGardenModalOpen(true);
+      } else if (ev.type === 'cooking_fire_opened') {
+        this.setCookingModalOpen(true);
+      } else if (ev.type === 'waystone_interacted') {
+        if (this.sim.map.id === 'sanctuary_garden') {
+          this.returnFromSanctuary();
+        } else {
+          this.teleportToSanctuary();
+        }
+        return events;
       } else if (ev.type === 'starter_ceremony_requested') {
         this.setStarterModalOpen(true);
       } else if (ev.type === 'portal_triggered') {
@@ -1199,6 +1418,17 @@ export class GameSessionController {
     }
 
     return events;
+  }
+
+  private consumeMealBuffCharge(expectedType: 'bond_boost' | 'guard_boost' | 'exp_boost' | 'stamina_regen'): void {
+    const buff = this.caretakerState.activeMealBuff;
+    if (!buff || buff.buffType !== expectedType) return;
+    const next = buff.remainingStepsOrBattles - 1;
+    if (next <= 0) {
+      this.caretakerState.activeMealBuff = null;
+    } else {
+      buff.remainingStepsOrBattles = next;
+    }
   }
 
   private pushToast(msg: string): void {

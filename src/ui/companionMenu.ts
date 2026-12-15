@@ -253,7 +253,7 @@ export class CompanionMenuView {
       `;
       card.appendChild(info);
 
-      if (item.category === 'medicine') {
+      if (item.category === 'medicine' && item.usableInOverworld) {
         const useBtn = document.createElement('button');
         useBtn.type = 'button';
         useBtn.className = 'wood-btn wood-btn-sm';

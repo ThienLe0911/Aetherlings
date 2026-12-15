@@ -80,7 +80,11 @@ export type SimEvent =
   | {
       type: 'roaming_corrupted_encounter';
       creature: RoamingCreatureRuntime;
-    };
+    }
+  | { type: 'garden_board_opened'; uid: string }
+  | { type: 'cooking_fire_opened'; uid: string }
+  | { type: 'waystone_interacted'; uid: string }
+  | { type: 'memory_echo_interacted'; uid: string; memoryId: string };
 
 export interface InteractiveObjectRuntime {
   config: MapInteractiveObject;
@@ -334,6 +338,28 @@ export class OverworldSimulation {
         this.player.isDashing = false;
         if (target.shopId && target.npcId) {
           events.push({ type: 'shop_opened', npcId: target.npcId, shopId: target.shopId });
+          return events;
+        }
+        if (target.gardenBoardUid) {
+          events.push({ type: 'garden_board_opened', uid: target.gardenBoardUid });
+          return events;
+        }
+        if (target.cookingFireUid) {
+          events.push({ type: 'cooking_fire_opened', uid: target.cookingFireUid });
+          return events;
+        }
+        if (target.waystoneUid) {
+          events.push({ type: 'waystone_interacted', uid: target.waystoneUid });
+          return events;
+        }
+        if (target.memoryEcho) {
+          events.push({
+            type: 'memory_echo_interacted',
+            uid: target.memoryEcho.uid,
+            memoryId: target.memoryEcho.memoryId
+          });
+          this.dialogue.open(null, target.dialogueKeys);
+          events.push({ type: 'dialogue_opened', speakerKey: null });
           return events;
         }
         if (target.trainerNpc) {
@@ -747,6 +773,10 @@ export class OverworldSimulation {
       setsExpansionHook?: 'northernAstralGateInspected';
     };
     starterCeremony?: boolean;
+    gardenBoardUid?: string;
+    cookingFireUid?: string;
+    waystoneUid?: string;
+    memoryEcho?: { uid: string; memoryId: string };
   } | null {
     const ts = this.map.tileSize;
     const reach = 16;
@@ -826,7 +856,11 @@ export class OverworldSimulation {
         obj.config.type === 'rest_campfire' ||
         obj.config.type === 'crystal_altar' ||
         obj.config.type === 'astral_monument' ||
-        obj.config.type === 'starter_altar'
+        obj.config.type === 'starter_altar' ||
+        obj.config.type === 'garden_board' ||
+        obj.config.type === 'cooking_fire' ||
+        obj.config.type === 'waystone' ||
+        obj.config.type === 'memory_echo'
       ) {
         const ox = obj.config.x * ts + ts * 0.5;
         const oy = obj.config.y * ts + ts * 0.5;
@@ -834,6 +868,22 @@ export class OverworldSimulation {
         const nearby = !strictFacing && Math.hypot(this.player.x - ox, this.player.y - oy) <= 18;
         const lines = obj.config.dialogueKeys ?? ['hud.bench_rest_toast'];
         if (inFront || nearby) {
+          if (obj.config.type === 'garden_board') {
+            return { speakerKey: null, dialogueKeys: lines, gardenBoardUid: obj.config.uid };
+          }
+          if (obj.config.type === 'cooking_fire') {
+            return { speakerKey: null, dialogueKeys: lines, cookingFireUid: obj.config.uid };
+          }
+          if (obj.config.type === 'waystone') {
+            return { speakerKey: null, dialogueKeys: lines, waystoneUid: obj.config.uid };
+          }
+          if (obj.config.type === 'memory_echo' && obj.config.memoryId) {
+            return {
+              speakerKey: null,
+              dialogueKeys: lines,
+              memoryEcho: { uid: obj.config.uid, memoryId: obj.config.memoryId }
+            };
+          }
           if (obj.config.type === 'starter_altar' && !this.worldFlags.has('flag_chosen_starter')) {
             return {
               speakerKey: null,

@@ -7,6 +7,8 @@ import { DialogueBoxView } from './ui/dialogueBox';
 import { BattleView } from './ui/battleView';
 import { BefriendModalView } from './ui/befriendModal';
 import { CompanionMenuView } from './ui/companionMenu';
+import { CookingModalView } from './ui/cookingModal';
+import { GardenModalView } from './ui/gardenModal';
 import { HudView } from './ui/hud';
 import { SaveModalView } from './ui/saveModal';
 import { SettingsModalView } from './ui/settingsModal';
@@ -67,7 +69,12 @@ export interface AetherlingsDebugApi {
       discoveredMemories: string[];
       worldTimeMinutes: number;
       weatherState: string;
+      returnWaystone: { mapId: string; x: number; y: number; facing: string } | null;
+      gardenPlots: Array<{ plotIndex: number; seedId: string | null; cropId: string | null; growthPct: number; watered: boolean }>;
+      activeMealBuff: { buffType: string; remainingStepsOrBattles: number } | null;
     };
+    gardenModalOpen: boolean;
+    cookingModalOpen: boolean;
     roamingList: Array<{ uid: string; speciesId: string; temperament: string; x: number; y: number }>;
     roster: {
       partyCount: number;
@@ -91,6 +98,8 @@ export interface AetherlingsDebugApi {
   setSaveModalOpen: (open: boolean) => void;
   setShopOpen: (open: boolean) => void;
   setStarterModalOpen: (open: boolean) => void;
+  openGardenModal: (open: boolean) => void;
+  openCookingModal: (open: boolean) => void;
   switchMap: (mapId: string, tileX?: number, tileY?: number) => void;
   defeatCurrentBattleEnemy: () => void;
   exportSaveJson: () => string;
@@ -132,6 +141,8 @@ async function bootstrap(): Promise<void> {
   new StarterModalView(uiLayer, session);
   new VictoryModalView(uiLayer, session);
   new BefriendModalView(uiLayer, session);
+  new GardenModalView(uiLayer, session);
+  new CookingModalView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
@@ -145,6 +156,8 @@ async function bootstrap(): Promise<void> {
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
       !session.isVictoryModalOpen() &&
+      !session.isGardenModalOpen() &&
+      !session.isCookingModalOpen() &&
       !session.getBefriendTarget() &&
       !session.sim.dialogue.isOpen()
     ) {
@@ -162,6 +175,8 @@ async function bootstrap(): Promise<void> {
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
       !session.isVictoryModalOpen() &&
+      !session.isGardenModalOpen() &&
+      !session.isCookingModalOpen() &&
       !session.getBefriendTarget() &&
       session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
@@ -189,7 +204,9 @@ async function bootstrap(): Promise<void> {
           session.wind,
           session.critters.getStates(),
           session.mapTerrainVersion,
-          session.roaming.getStates()
+          session.roaming.getStates(),
+          session.caretakerState,
+          session.roster.box
         );
       }
     }
@@ -252,13 +269,22 @@ async function bootstrap(): Promise<void> {
             }
           : null,
         befriendSpeciesId: session.getBefriendTarget()?.speciesId ?? null,
+        gardenModalOpen: session.isGardenModalOpen(),
+        cookingModalOpen: session.isCookingModalOpen(),
         caretakerState: {
           creatureBonds: { ...session.caretakerState.creatureBonds },
           observedSpecies: [...session.caretakerState.observedSpecies],
           harvestBasket: { ...session.caretakerState.harvestBasket },
           discoveredMemories: [...session.caretakerState.discoveredMemories],
           worldTimeMinutes: session.caretakerState.worldTimeMinutes,
-          weatherState: session.caretakerState.weatherState
+          weatherState: session.caretakerState.weatherState,
+          returnWaystone: session.caretakerState.returnWaystone
+            ? { ...session.caretakerState.returnWaystone }
+            : null,
+          gardenPlots: session.caretakerState.gardenPlots.map((p) => ({ ...p })),
+          activeMealBuff: session.caretakerState.activeMealBuff
+            ? { ...session.caretakerState.activeMealBuff }
+            : null
         },
         roamingList: session.roaming.getStates().map((r) => ({
           uid: r.uid,
@@ -305,6 +331,12 @@ async function bootstrap(): Promise<void> {
     },
     setStarterModalOpen: (open) => {
       session.setStarterModalOpen(open);
+    },
+    openGardenModal: (open) => {
+      session.setGardenModalOpen(open);
+    },
+    openCookingModal: (open) => {
+      session.setCookingModalOpen(open);
     },
     switchMap: (mapId, tileX, tileY) => {
       session.switchToMap(mapId, tileX, tileY);

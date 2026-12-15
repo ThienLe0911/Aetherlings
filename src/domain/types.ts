@@ -255,13 +255,18 @@ export interface MapInteractiveObject {
     | 'crystal_altar'
     | 'astral_monument'
     | 'field_obstacle'
-    | 'starter_altar';
+    | 'starter_altar'
+    | 'garden_board'
+    | 'cooking_fire'
+    | 'waystone'
+    | 'memory_echo';
   x: number;
   y: number;
   elevationZ?: number;
   requireJumpHit?: boolean;
   persistent: boolean;
   dialogueKeys?: string[];
+  memoryId?: string;
   reward?: MapObjectReward;
   setsWorldFlag?: string;
   unlockWhenAllFlags?: string[];
@@ -481,4 +486,33 @@ export interface CaretakerStateV1 {
   activeMealBuff: MealBuffState | null;
   worldTimeMinutes: number;
   weatherState: WorldWeatherState;
+}
+
+export interface CropConfig {
+  seedId: string;
+  cropId: string;
+  stepsToGrow: number;
+  baseYield: number;
+}
+
+export interface RecipeIngredient {
+  itemId: string;
+  quantity: number;
+}
+
+export interface RecipeConfig {
+  id: string;
+  nameKey: string;
+  descKey: string;
+  ingredients: RecipeIngredient[];
+  healHpParty: number;
+  healStaParty: number;
+  cureStatus: boolean;
+  buffType: MealBuffState['buffType'] | null;
+  buffDuration: number;
+}
+
+export interface CropsAndRecipesConfigFile {
+  crops: CropConfig[];
+  recipes: RecipeConfig[];
 }

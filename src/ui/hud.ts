@@ -8,6 +8,7 @@ export class HudView {
   private readonly coinsEl: HTMLElement;
   private readonly lootEl: HTMLElement;
   private readonly starterBtn: HTMLButtonElement;
+  private readonly sanctuaryBtn: HTMLButtonElement;
   private readonly companionBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
@@ -34,6 +35,7 @@ export class HudView {
           <div class="hud-stat-chip" data-testid="hud-coins"></div>
           <div class="hud-stat-chip" data-testid="hud-loot"></div>
           <button type="button" class="hud-settings-btn is-hidden" data-testid="btn-hud-starter"></button>
+          <button type="button" class="hud-settings-btn is-hidden" data-testid="btn-hud-sanctuary"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-companion"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-save"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-settings"></button>
@@ -48,6 +50,7 @@ export class HudView {
     this.coinsEl = this.root.querySelector('[data-testid="hud-coins"]')!;
     this.lootEl = this.root.querySelector('[data-testid="hud-loot"]')!;
     this.starterBtn = this.root.querySelector('[data-testid="btn-hud-starter"]')!;
+    this.sanctuaryBtn = this.root.querySelector('[data-testid="btn-hud-sanctuary"]')!;
     this.companionBtn = this.root.querySelector('[data-testid="btn-hud-companion"]')!;
     this.saveBtn = this.root.querySelector('[data-testid="btn-hud-save"]')!;
     this.settingsBtn = this.root.querySelector('[data-testid="btn-hud-settings"]')!;
@@ -56,6 +59,16 @@ export class HudView {
     this.starterBtn.addEventListener('click', () => {
       this.session.audio.unlock();
       this.session.setStarterModalOpen(true);
+    });
+
+    this.sanctuaryBtn.addEventListener('click', () => {
+      if (this.session.sim.dialogue.isOpen()) return;
+      this.session.audio.unlock();
+      if (this.session.sim.map.id === 'sanctuary_garden') {
+        this.session.returnFromSanctuary();
+      } else {
+        this.session.teleportToSanctuary();
+      }
     });
 
     this.companionBtn.addEventListener('click', () => {
@@ -95,6 +108,14 @@ export class HudView {
       !this.session.sim.worldFlags.has('flag_chosen_starter');
     this.starterBtn.classList.toggle('is-hidden', !showStarterBtn);
     this.starterBtn.textContent = `✨ ${t('starter.btn_hud')}`;
+
+    const isInSanctuary = this.session.sim.map.id === 'sanctuary_garden';
+    const showSanctuaryBtn = Boolean(this.session.sim.map.isSafeHaven) || isInSanctuary;
+    this.sanctuaryBtn.classList.toggle('is-hidden', !showSanctuaryBtn);
+    this.sanctuaryBtn.disabled = this.session.sim.dialogue.isOpen();
+    this.sanctuaryBtn.textContent = isInSanctuary
+      ? `↩ ${t('hud.sanctuary_return_btn')}`
+      : `🏡 ${t('hud.sanctuary_visit_btn')}`;
 
     this.coinsEl.textContent = `🪙 ${this.session.sim.coins} ${t('hud.coins_label')}`;
 

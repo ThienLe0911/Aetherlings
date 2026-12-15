@@ -1221,3 +1221,29 @@ body,
   font-weight: 700;
   color: #4b2718;
 }
+
+.garden-modal,
+.cooking-modal {
+  width: min(680px, 95vw);
+  max-height: min(86vh, 680px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.garden-basket-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.garden-seed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

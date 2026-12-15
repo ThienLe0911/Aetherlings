@@ -7,6 +7,8 @@ export const STARTER_VILLAGE_SHOP_ITEM_IDS = [
   'honey_berry',
   'sun_nectar',
   'star_biscuit',
+  'meadow_berry_seed',
+  'glow_shroom_spore',
   'revive_leaf',
   'stamina_tea',
   'charcoal_charm',
@@ -18,6 +20,10 @@ export const STARTER_VILLAGE_SHOP_ITEM_IDS = [
 
 export const SKY_HOTSPRING_SHOP_ITEM_IDS = [
   ...STARTER_VILLAGE_SHOP_ITEM_IDS,
+  'harbor_tea_seed',
+  'coast_mint_seed',
+  'hotspring_herb_seed',
+  'astral_lotus_seed',
   'aether_charm'
 ] as const;
 
