@@ -7,6 +7,7 @@ export class HudView {
   private readonly objectiveEl: HTMLElement;
   private readonly coinsEl: HTMLElement;
   private readonly lootEl: HTMLElement;
+  private readonly starterBtn: HTMLButtonElement;
   private readonly companionBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
@@ -27,11 +28,12 @@ export class HudView {
             <span class="hud-area-name" data-testid="hud-area-name"></span>
             <span class="hud-haven-tag" data-role="haven-tag"></span>
           </div>
-          <div class="hud-objective" data-role="objective"></div>
+          <div class="hud-objective" data-role="objective" data-testid="hud-objective"></div>
         </div>
         <div class="hud-stats-cluster">
           <div class="hud-stat-chip" data-testid="hud-coins"></div>
           <div class="hud-stat-chip" data-testid="hud-loot"></div>
+          <button type="button" class="hud-settings-btn is-hidden" data-testid="btn-hud-starter"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-companion"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-save"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-settings"></button>
@@ -45,10 +47,16 @@ export class HudView {
     this.objectiveEl = this.root.querySelector('[data-role="objective"]')!;
     this.coinsEl = this.root.querySelector('[data-testid="hud-coins"]')!;
     this.lootEl = this.root.querySelector('[data-testid="hud-loot"]')!;
+    this.starterBtn = this.root.querySelector('[data-testid="btn-hud-starter"]')!;
     this.companionBtn = this.root.querySelector('[data-testid="btn-hud-companion"]')!;
     this.saveBtn = this.root.querySelector('[data-testid="btn-hud-save"]')!;
     this.settingsBtn = this.root.querySelector('[data-testid="btn-hud-settings"]')!;
     this.toastEl = this.root.querySelector('[data-testid="hud-toast"]')!;
+
+    this.starterBtn.addEventListener('click', () => {
+      this.session.audio.unlock();
+      this.session.setStarterModalOpen(true);
+    });
 
     this.companionBtn.addEventListener('click', () => {
       this.session.audio.unlock();
@@ -79,13 +87,22 @@ export class HudView {
     const t = this.session.i18n.t.bind(this.session.i18n);
     this.areaNameEl.textContent = this.session.getAreaTitle();
     this.havenBadgeEl.textContent = t('hud.haven_tag');
-    this.objectiveEl.textContent = t('hud.objective_slice1');
+    this.havenBadgeEl.classList.toggle('is-hidden', !this.session.sim.map.isSafeHaven);
+    this.objectiveEl.textContent = this.session.getObjectiveText();
+
+    const showStarterBtn =
+      this.session.sim.map.id === 'starter_village' &&
+      !this.session.sim.worldFlags.has('flag_chosen_starter');
+    this.starterBtn.classList.toggle('is-hidden', !showStarterBtn);
+    this.starterBtn.textContent = `✨ ${t('starter.btn_hud')}`;
 
     this.coinsEl.textContent = `🪙 ${this.session.sim.coins} ${t('hud.coins_label')}`;
 
     const totalItems = Object.values(this.session.sim.inventory).reduce((a, b) => a + b, 0);
     const totalBlocks = this.session.sim.objects.filter((o) => o.config.type === 'mystery_block').length;
-    const openedBlocks = this.session.getOpenedBlockUids().length;
+    const openedBlocks = this.session.sim.objects.filter(
+      (o) => o.config.type === 'mystery_block' && o.opened
+    ).length;
     this.lootEl.textContent = `🎁 ${t('hud.bag_summary')}: ${totalItems} (✦ ${openedBlocks}/${totalBlocks})`;
     this.companionBtn.textContent = `🐾 ${t('hud.companion_btn')}`;
     this.saveBtn.textContent = `💾 ${t('hud.save_btn')}`;

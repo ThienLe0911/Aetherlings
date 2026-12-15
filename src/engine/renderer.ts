@@ -140,6 +140,7 @@ type EntityKind =
   | 'bench'
   | 'signpost'
   | 'relic'
+  | 'floor_switch'
   | 'cottage'
   | 'lab'
   | 'arch'
@@ -245,6 +246,7 @@ export class WorldRenderer {
   private elapsedSec = 0;
   private lastActiveLights = 0;
   private cachedMapId: string | null = null;
+  private cachedMapVersion = -1;
   private terrainCache: HTMLCanvasElement | null = null;
   private foliageList: GrassTuft[] = [];
   private waterTiles: WaterTile[] = [];
@@ -313,9 +315,10 @@ export class WorldRenderer {
     };
   }
 
-  private ensureMapCache(map: MapConfig): void {
-    if (this.cachedMapId === map.id && this.terrainCache) return;
+  private ensureMapCache(map: MapConfig, mapVersion = 1): void {
+    if (this.cachedMapId === map.id && this.cachedMapVersion === mapVersion && this.terrainCache) return;
     this.cachedMapId = map.id;
+    this.cachedMapVersion = mapVersion;
 
     const ts = map.tileSize;
     const worldW = map.width * ts;
@@ -352,8 +355,8 @@ export class WorldRenderer {
       return map.layers.ground[ty * map.width + tx] === TileId.PLAZA_TILE;
     };
 
-    // 1. Seamless pixel grass base (olive moss palette)
-    g.fillStyle = '#6c8c50';
+    // 1. Seamless pixel grass base (olive moss or deep bioluminescent forest palette)
+    g.fillStyle = map.biome === 'forest' ? '#4a6b44' : '#6c8c50';
     g.fillRect(0, 0, worldW, worldH);
 
     // Subtle quantized organic moss patches (2x2 crisp pixel grain, zero grid lines)
@@ -672,10 +675,11 @@ export class WorldRenderer {
     particles: ParticlePool,
     transition: TransitionController,
     wind: WindField,
-    critters: readonly AmbientCritterState[] = []
+    critters: readonly AmbientCritterState[] = [],
+    mapVersion = 1
   ): void {
     this.elapsedSec += realDeltaSec;
-    this.ensureMapCache(map);
+    this.ensureMapCache(map, mapVersion);
 
     const pctx = this.pixelCtx;
     const camX = Math.round(camera.renderX());
@@ -804,8 +808,15 @@ export class WorldRenderer {
 
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
+      if (obj.config.type === 'rest_bench' || obj.config.type === 'rest_campfire') {
+        continue;
+      }
       const wx = (obj.config.x + 0.5) * ts;
       const wy = (obj.config.y + 0.85) * ts;
+      if (obj.config.type === 'floor_switch') {
+        activeCount = this.pushEntity(activeCount, 'floor_switch', wy - 12, wx, wy, 0, 0, obj.opened, 'down', 0, false, false, obj.config.uid);
+        continue;
+      }
       const kind: EntityKind = obj.config.type === 'signpost' ? 'signpost' : 'relic';
       activeCount = this.pushEntity(activeCount, kind, wy, wx, wy, obj.bounceOffsetZ, 0, obj.opened, 'down', 0, false, false, obj.config.uid);
     }
@@ -914,6 +925,13 @@ export class WorldRenderer {
           ctx.drawImage(this.fireGlowSprite, sx - r, sy - r, r * 2, r * 2);
         }
       }
+      ctx.globalAlpha = 1;
+    } else if (map.ambientLighting === 'bioluminescent' || map.ambientLighting === 'crystal_glow') {
+      const px = (player.x - camX) * HD_SCALE;
+      const py = (player.y - camY) * HD_SCALE;
+      const r = 64 * HD_SCALE;
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(this.relicGlowSprite, px - r, py - r, r * 2, r * 2);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -1213,6 +1231,16 @@ export class WorldRenderer {
 
     if (slot.kind === 'bench') {
       pctx.drawImage(this.assets.objects, 160, 0, 32, 16, sx - 16, sy - 14, 32, 16);
+      return;
+    }
+
+    if (slot.kind === 'floor_switch') {
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 6, sy - 9, 12, 8);
+      pctx.fillStyle = slot.flag ? '#56b870' : '#f4b43f';
+      pctx.fillRect(sx - 5, sy - 8, 10, 6);
+      pctx.fillStyle = slot.flag ? '#9df0ab' : '#fff09c';
+      pctx.fillRect(sx - 3, sy - 7, 6, 3);
       return;
     }
 

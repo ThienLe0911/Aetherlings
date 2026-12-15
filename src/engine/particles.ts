@@ -131,10 +131,13 @@ export class ParticlePool {
     dtSeconds: number,
     camX: number,
     camY: number,
-    enablePetals: boolean,
+    weather: boolean | 'drifting_petals' | 'fireflies' | 'sea_breeze' | 'none',
     windGust = 0
   ): void {
-    if (enablePetals) {
+    const mode =
+      weather === true ? 'drifting_petals' : weather === false ? 'none' : weather;
+
+    if (mode === 'drifting_petals') {
       this.petalTimer += dtSeconds;
       if (this.petalTimer >= 0.34) {
         this.petalTimer = 0;
@@ -164,6 +167,21 @@ export class ParticlePool {
           3.4,
           isFirefly ? 1.8 : 1.3,
           '#fff4a8'
+        );
+      }
+    } else if (mode === 'fireflies') {
+      this.pollenTimer += dtSeconds;
+      if (this.pollenTimer >= 0.16) {
+        this.pollenTimer = 0;
+        this.spawn(
+          'firefly',
+          camX + Math.random() * 480,
+          camY + Math.random() * 270,
+          (Math.random() - 0.5) * 8,
+          -3 - Math.random() * 4,
+          4.2,
+          2.2,
+          Math.random() > 0.35 ? '#a9f77e' : '#7ef4e6'
         );
       }
     }

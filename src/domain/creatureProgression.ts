@@ -233,6 +233,16 @@ export class RosterManager {
     this.dex.set(speciesId, { seen: true, caught: true });
   }
 
+  replaceStarterDex(previousStarterId: string, chosenStarterId: string): void {
+    const ownedElsewhere =
+      this.party.some((m) => m.speciesId === previousStarterId) ||
+      this.box.some((m) => m.speciesId === previousStarterId);
+    if (!ownedElsewhere && previousStarterId !== chosenStarterId) {
+      this.dex.set(previousStarterId, { seen: false, caught: false });
+    }
+    this.markCaught(chosenStarterId);
+  }
+
   getDexEntry(speciesId: string): DexEntryState {
     return this.dex.get(speciesId) ?? { seen: false, caught: false };
   }

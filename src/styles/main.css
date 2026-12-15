@@ -224,7 +224,7 @@ body,
   left: 0;
   right: 0;
   padding: 10px 14px;
-  z-index: 15;
+  z-index: 32;
   pointer-events: none;
 }
 
@@ -281,6 +281,8 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   pointer-events: auto;
 }
 
@@ -377,7 +379,7 @@ body,
   background: rgba(20, 17, 30, 0.72);
   backdrop-filter: blur(4px);
   pointer-events: auto;
-  z-index: 40;
+  z-index: 48;
 }
 
 .settings-panel {
@@ -1096,4 +1098,34 @@ body,
 
 .save-import-status.is-err {
   color: #a62626;
+}
+
+.starter-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 76px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(20, 17, 30, 0.58);
+  pointer-events: auto;
+  z-index: 28;
+}
+
+.starter-modal {
+  width: min(820px, 95vw);
+  max-height: min(82vh, 640px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.starter-card {
+  flex-direction: column;
+  align-items: stretch;
 }

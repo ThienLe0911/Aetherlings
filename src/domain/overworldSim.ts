@@ -5,7 +5,10 @@ import {
   type Direction,
   type MapConfig,
   type MapInteractiveObject,
-  type MapObjectReward
+  type MapNpcConfig,
+  type MapObjectReward,
+  type MapPortal,
+  type MapUnlockTile
 } from './types';
 
 export interface SimInputFrame {
@@ -24,6 +27,10 @@ export type SimEvent =
   | { type: 'qblock_empty'; uid: string; x: number; y: number }
   | { type: 'dialogue_opened'; speakerKey: string | null }
   | { type: 'portal_blocked'; portalId: string }
+  | { type: 'portal_triggered'; portal: MapPortal }
+  | { type: 'floor_switch_activated'; uid: string; flag?: string; unlockTiles: MapUnlockTile[] }
+  | { type: 'trainer_battle_requested'; npc: MapNpcConfig }
+  | { type: 'starter_ceremony_requested' }
   | { type: 'wild_encounter'; speciesId: string; level: number }
   | { type: 'haven_rested'; uid: string; mapId: string; x: number; y: number }
   | { type: 'shop_opened'; npcId: string; shopId: string };
@@ -41,10 +48,12 @@ const JUMP_INITIAL_VZ = 108;
 const GRAVITY_Z = 440;
 
 export class OverworldSimulation {
-  readonly map: MapConfig;
-  readonly objects: InteractiveObjectRuntime[];
+  map: MapConfig;
+  objects: InteractiveObjectRuntime[];
   readonly dialogue = new DialogueController();
   readonly worldFlags = new Set<string>();
+  readonly defeatedTrainers = new Set<string>();
+  readonly globalOpenedObjects = new Set<string>();
   readonly inventory: Record<string, number> = {};
   coins = 0;
 
@@ -63,6 +72,8 @@ export class OverworldSimulation {
   private jumpStrikeConsumed = false;
   private grassDistanceAccum = 0;
   private encounterCooldown = 0;
+  private pendingStarterOnDialogueClose = false;
+  private starterOfferedOnce = false;
 
   constructor(map: MapConfig, mapObjects: MapInteractiveObject[]) {
     this.map = map;
@@ -97,6 +108,54 @@ export class OverworldSimulation {
     if (facing) this.player.facing = facing;
   }
 
+  loadMap(
+    map: MapConfig,
+    allMapObjects: readonly MapInteractiveObject[],
+    spawnTileX?: number,
+    spawnTileY?: number,
+    facing?: Direction
+  ): void {
+    this.dialogue.close();
+    this.map = map;
+    this.objects = allMapObjects
+      .filter((o) => o.mapId === map.id)
+      .map((o) => {
+        const isOpened =
+          this.globalOpenedObjects.has(o.uid) ||
+          (o.setsWorldFlag ? this.worldFlags.has(o.setsWorldFlag) : false);
+        return {
+          config: o,
+          opened: isOpened,
+          bounceOffsetZ: 0,
+          bounceVelocity: 0
+        };
+      });
+
+    for (const obj of this.objects) {
+      if (obj.config.type === 'floor_switch' && obj.opened && obj.config.unlockTiles) {
+        this.applyUnlockTiles(obj.config.unlockTiles);
+      }
+    }
+
+    const ts = map.tileSize;
+    const tx = spawnTileX ?? map.spawn.x;
+    const ty = spawnTileY ?? map.spawn.y;
+    this.setPlayerPositionPx(tx * ts + ts * 0.5, ty * ts + ts * 0.5, facing ?? map.spawn.facing);
+    this.player.isMoving = false;
+    this.player.isDashing = false;
+    this.grassDistanceAccum = 0;
+    this.encounterCooldown = 0.7;
+  }
+
+  private applyUnlockTiles(tiles: readonly MapUnlockTile[]): void {
+    for (const t of tiles) {
+      if (t.x < 0 || t.y < 0 || t.x >= this.map.width || t.y >= this.map.height) continue;
+      const idx = t.y * this.map.width + t.x;
+      this.map.layers.ground[idx] = t.newGroundTile;
+      this.map.layers.collision[idx] = t.newCollision;
+    }
+  }
+
   getShadowScale(): number {
     return Math.max(0.45, 1 - this.player.z / 26);
   }
@@ -128,11 +187,16 @@ export class OverworldSimulation {
       this.player.isDashing = false;
       if (input.interactPressed || input.jumpPressed) {
         this.dialogue.confirmOrAdvance();
+        if (!this.dialogue.isOpen() && this.pendingStarterOnDialogueClose) {
+          this.pendingStarterOnDialogueClose = false;
+          this.starterOfferedOnce = true;
+          events.push({ type: 'starter_ceremony_requested' });
+        }
       }
       return events;
     }
 
-    // 1. Trigger NPC / Signpost / Bench / Campfire / Shop interaction
+    // 1. Trigger NPC / Signpost / Bench / Campfire / Shop / Trainer / Starter Altar interaction
     if (input.interactPressed || (input.jumpPressed && this.player.z === 0)) {
       const target = this.findFacingTarget(!input.interactPressed);
       if (target) {
@@ -141,6 +205,17 @@ export class OverworldSimulation {
         if (target.shopId && target.npcId) {
           events.push({ type: 'shop_opened', npcId: target.npcId, shopId: target.shopId });
           return events;
+        }
+        if (target.trainerNpc) {
+          events.push({ type: 'trainer_battle_requested', npc: target.trainerNpc });
+          return events;
+        }
+        if (target.starterCeremony && target.dialogueKeys.length === 0) {
+          events.push({ type: 'starter_ceremony_requested' });
+          return events;
+        }
+        if (target.starterCeremony) {
+          this.pendingStarterOnDialogueClose = true;
         }
         this.dialogue.open(target.speakerKey, target.dialogueKeys);
         events.push({ type: 'dialogue_opened', speakerKey: target.speakerKey });
@@ -234,10 +309,42 @@ export class OverworldSimulation {
       this.player.isDashing = false;
     }
 
-    // 5. Check Map Portals (BR-S1-03: safe guard when requiredFlag is missing)
+    // 5. Check Floor Switches & Map Portals (BR-S1-03: safe guard when requiredFlag is missing)
+    this.checkFloorSwitches(events);
     this.checkPortals(events);
 
     return events;
+  }
+
+  private checkFloorSwitches(events: SimEvent[]): void {
+    if (this.player.z > 0) return;
+    const ts = this.map.tileSize;
+    const tx = Math.floor(this.player.x / ts);
+    const ty = Math.floor(this.player.y / ts);
+
+    for (const obj of this.objects) {
+      if (obj.config.type !== 'floor_switch' || obj.opened) continue;
+      if (obj.config.x === tx && obj.config.y === ty) {
+        obj.opened = true;
+        this.globalOpenedObjects.add(obj.config.uid);
+        if (obj.config.setsWorldFlag) {
+          this.worldFlags.add(obj.config.setsWorldFlag);
+        }
+        const tiles = obj.config.unlockTiles ?? [];
+        if (tiles.length > 0) {
+          this.applyUnlockTiles(tiles);
+        }
+        if (obj.config.dialogueKeys && obj.config.dialogueKeys.length > 0) {
+          this.dialogue.open(null, obj.config.dialogueKeys);
+        }
+        events.push({
+          type: 'floor_switch_activated',
+          uid: obj.config.uid,
+          flag: obj.config.setsWorldFlag,
+          unlockTiles: tiles
+        });
+      }
+    }
   }
 
   private checkTallGrassEncounter(distMoved: number, events: SimEvent[]): void {
@@ -295,6 +402,7 @@ export class OverworldSimulation {
         obj.bounceVelocity = 52;
         if (!obj.opened) {
           obj.opened = true;
+          this.globalOpenedObjects.add(obj.config.uid);
           const reward = obj.config.reward ?? { itemId: 'aether_orb', quantity: 1, coins: 10 };
           this.coins += reward.coins;
           this.inventory[reward.itemId] = (this.inventory[reward.itemId] ?? 0) + reward.quantity;
@@ -324,6 +432,8 @@ export class OverworldSimulation {
     havenUid?: string;
     shopId?: string;
     npcId?: string;
+    trainerNpc?: MapNpcConfig;
+    starterCeremony?: boolean;
   } | null {
     const ts = this.map.tileSize;
     const reach = 16;
@@ -340,11 +450,25 @@ export class OverworldSimulation {
       const inFront = Math.hypot(fx - nx, fy - ny) <= 13;
       const nearby = !strictFacing && Math.hypot(this.player.x - nx, this.player.y - ny) <= 19;
       if (inFront || nearby) {
+        if (npc.trainerTeam && npc.trainerTeam.length > 0 && !this.defeatedTrainers.has(npc.id)) {
+          return {
+            speakerKey: npc.nameKey,
+            dialogueKeys: npc.dialogueKeys,
+            trainerNpc: npc
+          };
+        }
         return {
           speakerKey: npc.nameKey,
-          dialogueKeys: npc.dialogueKeys,
+          dialogueKeys:
+            npc.trainerTeam && this.defeatedTrainers.has(npc.id) && npc.defeatedDialogueKeys
+              ? npc.defeatedDialogueKeys
+              : npc.dialogueKeys,
           shopId: npc.shopId,
-          npcId: npc.id
+          npcId: npc.id,
+          starterCeremony:
+            Boolean(npc.starterCeremony) &&
+            !this.worldFlags.has('flag_chosen_starter') &&
+            !this.starterOfferedOnce
         };
       }
     }
@@ -353,7 +477,8 @@ export class OverworldSimulation {
       if (
         obj.config.type === 'signpost' ||
         obj.config.type === 'rest_bench' ||
-        obj.config.type === 'rest_campfire'
+        obj.config.type === 'rest_campfire' ||
+        obj.config.type === 'starter_altar'
       ) {
         const ox = obj.config.x * ts + ts * 0.5;
         const oy = obj.config.y * ts + ts * 0.5;
@@ -361,6 +486,13 @@ export class OverworldSimulation {
         const nearby = !strictFacing && Math.hypot(this.player.x - ox, this.player.y - oy) <= 18;
         const lines = obj.config.dialogueKeys ?? ['hud.bench_rest_toast'];
         if (inFront || nearby) {
+          if (obj.config.type === 'starter_altar' && !this.worldFlags.has('flag_chosen_starter')) {
+            return {
+              speakerKey: null,
+              dialogueKeys: lines,
+              starterCeremony: true
+            };
+          }
           return {
             speakerKey: null,
             dialogueKeys: lines,
@@ -406,6 +538,11 @@ export class OverworldSimulation {
         events.push({ type: 'portal_blocked', portalId: portal.id });
         return;
       }
+
+      this.player.isMoving = false;
+      this.player.isDashing = false;
+      events.push({ type: 'portal_triggered', portal });
+      return;
     }
   }
 }

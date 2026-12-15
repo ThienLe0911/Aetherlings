@@ -53,7 +53,9 @@
       "x": 15,
       "y": 13,
       "persistent": false,
-      "dialogueKeys": ["sign.village_welcome.1"]
+      "dialogueKeys": [
+        "sign.village_welcome.1"
+      ]
     },
     {
       "uid": "sign_training_park",
@@ -62,7 +64,9 @@
       "x": 18,
       "y": 17,
       "persistent": false,
-      "dialogueKeys": ["sign.training_park.1"]
+      "dialogueKeys": [
+        "sign.training_park.1"
+      ]
     },
     {
       "uid": "sign_east_gate",
@@ -71,7 +75,9 @@
       "x": 36,
       "y": 12,
       "persistent": false,
-      "dialogueKeys": ["sign.east_road.1"]
+      "dialogueKeys": [
+        "sign.east_road.1"
+      ]
     },
     {
       "uid": "bench_riverside_haven",
@@ -80,7 +86,103 @@
       "x": 26,
       "y": 11,
       "persistent": false,
-      "dialogueKeys": ["hud.bench_rest_toast"]
+      "dialogueKeys": [
+        "hud.bench_rest_toast"
+      ]
+    },
+    {
+      "uid": "meadow_qblock_01",
+      "mapId": "emerald_meadow",
+      "type": "mystery_block",
+      "x": 11,
+      "y": 11,
+      "elevationZ": 12,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "aether_orb",
+        "quantity": 3,
+        "coins": 60
+      }
+    },
+    {
+      "uid": "meadow_qblock_02",
+      "mapId": "emerald_meadow",
+      "type": "mystery_block",
+      "x": 24,
+      "y": 8,
+      "elevationZ": 12,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "verdant_charm",
+        "quantity": 1,
+        "coins": 80
+      }
+    },
+    {
+      "uid": "campfire_haven_01",
+      "mapId": "traveler_campfire",
+      "type": "rest_campfire",
+      "x": 12,
+      "y": 10,
+      "persistent": false,
+      "dialogueKeys": [
+        "haven.campfire.rest_msg"
+      ]
+    },
+    {
+      "uid": "glowwood_switch_bridge_a",
+      "mapId": "glowshroom_woods",
+      "type": "floor_switch",
+      "x": 15,
+      "y": 7,
+      "persistent": true,
+      "setsWorldFlag": "flag_glowwood_bridge_a_open",
+      "dialogueKeys": [
+        "puzzle.glowwood_bridge_opened"
+      ],
+      "unlockTiles": [
+        {
+          "x": 18,
+          "y": 10,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 19,
+          "y": 10,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 18,
+          "y": 11,
+          "newGroundTile": 3,
+          "newCollision": 0
+        },
+        {
+          "x": 19,
+          "y": 11,
+          "newGroundTile": 3,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "glowwood_qblock_01",
+      "mapId": "glowshroom_woods",
+      "type": "mystery_block",
+      "x": 28,
+      "y": 7,
+      "elevationZ": 12,
+      "requireJumpHit": true,
+      "persistent": true,
+      "reward": {
+        "itemId": "super_aether_orb",
+        "quantity": 2,
+        "coins": 120
+      }
     }
   ]
 }

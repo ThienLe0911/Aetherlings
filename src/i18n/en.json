@@ -280,5 +280,55 @@
   "save.loaded_toast": "Journey state restored!",
   "save.import_ok": "Save file imported cleanly!",
   "save.import_err": "Invalid or corrupted Save JSON — current game state preserved.",
-  "save.close_btn": "Close"
+  "save.close_btn": "Close",
+
+  "item.sylvan_seal.name": "Sylvan Seal",
+  "item.sylvan_seal.desc": "Sacred Shrine emblem earned from Leader Sylva in Act 1.",
+
+  "map.emerald_meadow.name": "Emerald Meadow",
+  "map.emerald_meadow.subtitle": "Breezy sunlit pastures brimming with wild Aetherlings",
+  "map.traveler_campfire.name": "Traveler's Campfire",
+  "map.traveler_campfire.subtitle": "A cozy campfire haven between the meadow and deep woods",
+  "map.glowshroom_woods.name": "Glowshroom Woods",
+  "map.glowshroom_woods.subtitle": "Bioluminescent glade hiding an ancient bridge mechanism",
+  "map.sylvan_shrine.name": "Sylvan Shrine",
+  "map.sylvan_shrine.subtitle": "Sanctum of Shrine Leader Sylva — Aetheria's first trial",
+
+  "quest.mq_01.title": "Your First Companion",
+  "quest.mq_01.step1": "Choose your starter Aetherling (✨ Pick Starter) to unlock East Gate",
+  "quest.mq_02.title": "Meadow & Woods Crossing",
+  "quest.mq_02.step1": "Cross Emerald Meadow, rest at Campfire & unlock the Glowshroom bridge",
+  "quest.mq_03.title": "Trial of Sylvan Shrine",
+  "quest.mq_03.step1": "Defeat Shrine Leader Sylva to claim the Sylvan Seal",
+  "quest.act1_complete": "Act 1 Complete! Ready for Lighthouse Harbor in Act 2.",
+
+  "npc.scout_huy.name": "Scout Huy",
+  "npc.scout_huy.pre_battle": "Hey rookie! Let's test your Action Command timing in a real duel!",
+  "npc.scout_huy.after_win": "Sharp timing! Follow the road east to the Traveler's Campfire.",
+  "npc.scout_vy.name": "Scout Vy",
+  "npc.scout_vy.pre_battle": "This meadow is packed with Grass & Electric Aetherlings — let's battle!",
+  "npc.scout_vy.after_win": "Impressive! Rest up at the Campfire Haven before entering the woods.",
+  "npc.wanderer_khang.name": "Wanderer Khang",
+  "npc.wanderer_khang.line1": "Resting by this campfire restores 100% HP/Stamina and Auto-saves your progress.",
+  "npc.wanderer_khang.line2": "Step on the ancient Floor Switch north of the river in Glowshroom Woods to extend the bridge.",
+  "npc.ranger_tram.name": "Ranger Tram",
+  "npc.ranger_tram.pre_battle": "The forest air crackles with Aether! Show me your partner's resolve!",
+  "npc.ranger_tram.after_win": "The Floor Switch just ahead opens the way east across the stream.",
+  "npc.botanist_minh.name": "Scholar Minh",
+  "npc.botanist_minh.pre_battle": "Bioluminescent spores make battles thrilling! Care for a quick match?",
+  "npc.botanist_minh.after_win": "Sylvan Shrine awaits just beyond the eastern clearing. Good luck!",
+  "npc.sylva.name": "Leader Sylva",
+  "npc.sylva.pre_battle": "Welcome to Sylvan Shrine! Show me the harmony between you and your Aetherlings!",
+  "npc.sylva.after_win": "Magnificent! You have truly earned the Sylvan Seal.",
+
+  "haven.campfire.rest_msg": "The warm campfire restores 100% HP & Stamina across your entire party!",
+  "puzzle.glowwood_bridge_opened": "Click! The ancient floor switch lowered the wooden bridge across Glowshroom stream!",
+
+  "starter.title": "Starter Aetherling Ceremony",
+  "starter.subtitle": "Choose your first partner to unlock Origin Village's East Gate (+5 Aether Orbs):",
+  "starter.btn_hud": "Pick Starter",
+  "starter.choose_btn": "Choose Partner",
+  "starter.chosen_toast": "You partnered with {name} (+5 Aether Orbs)! East Gate is now open!",
+
+  "battle.trainer_victory_toast": "Defeated {name}! Earned +{coins} Coins!"
 }

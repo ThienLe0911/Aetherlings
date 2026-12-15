@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "mq_01_first_partner",
+      "type": "main",
+      "titleKey": "quest.mq_01.title",
+      "steps": [
+        {
+          "id": "choose_starter",
+          "objectiveKey": "quest.mq_01.step1",
+          "doneWhenFlag": "flag_chosen_starter"
+        }
+      ]
+    },
+    {
+      "id": "mq_02_meadow_and_woods",
+      "type": "main",
+      "titleKey": "quest.mq_02.title",
+      "steps": [
+        {
+          "id": "unlock_glowwood_bridge",
+          "objectiveKey": "quest.mq_02.step1",
+          "doneWhenFlag": "flag_glowwood_bridge_a_open"
+        }
+      ]
+    },
+    {
+      "id": "mq_03_sylvan_shrine",
+      "type": "main",
+      "titleKey": "quest.mq_03.title",
+      "steps": [
+        {
+          "id": "defeat_sylva",
+          "objectiveKey": "quest.mq_03.step1",
+          "doneWhenFlag": "flag_badge_forest"
+        }
+      ]
+    }
+  ]
+}

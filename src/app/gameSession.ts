@@ -1,12 +1,14 @@
 import { AmbientCritterSystem } from '../domain/ambientCritters';
 import { BattleSession, type AttackTimingResult, type CaptureResult } from '../domain/battleEngine';
-import { RosterManager } from '../domain/creatureProgression';
+import { createCreatureInstance, RosterManager } from '../domain/creatureProgression';
 import {
   loadCreatureDataBundle,
   loadStarterVillageBundle,
   type CreatureDataBundle
 } from '../domain/dataLoader';
+import { getMapConfig, loadAct1WorldBundle, type WorldMapsBundle } from '../domain/mapRegistry';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
+import { QuestTracker } from '../domain/questEngine';
 import {
   createDefaultExpansionHooks,
   parseAndValidateSaveJson,
@@ -16,8 +18,15 @@ import {
   type SaveSlotId
 } from '../domain/saveSystem';
 import { buyShopItem, sellShopItem, type ShopTransactionResult } from '../domain/shopSystem';
-import type { GameDataBundle, GameSettings, Locale, TimingMode } from '../domain/types';
-import { AudioEngine } from '../engine/audio';
+import type {
+  Direction,
+  GameDataBundle,
+  GameSettings,
+  Locale,
+  MapNpcConfig,
+  TimingMode
+} from '../domain/types';
+import { AudioEngine, type BgmTrackId } from '../engine/audio';
 import { Camera2D } from '../engine/camera';
 import type { InputSnapshot } from '../engine/input';
 import { ParticlePool } from '../engine/particles';
@@ -31,14 +40,16 @@ export type CompanionTab = 'party' | 'bag' | 'dex';
 
 export class GameSessionController {
   readonly bundle: GameDataBundle;
+  readonly worldBundle: WorldMapsBundle;
   readonly creatureBundle: CreatureDataBundle;
+  readonly questTracker = new QuestTracker();
   readonly i18n: I18nService;
   readonly sim: OverworldSimulation;
   readonly roster: RosterManager;
   readonly camera: Camera2D;
   readonly particles = new ParticlePool(180);
   readonly wind = new WindField();
-  readonly critters: AmbientCritterSystem;
+  critters: AmbientCritterSystem;
   readonly transition = new TransitionController();
   readonly audio: AudioEngine;
   readonly settings: GameSettings;
@@ -49,6 +60,7 @@ export class GameSessionController {
   expansionHooks: ExpansionHooksV1 = createDefaultExpansionHooks();
   playTimeSeconds = 0;
   playerName = 'Lữ Khách';
+  mapTerrainVersion = 1;
   readonly shrineSeals = new Set<string>();
   readonly defeatedTrainers = new Set<string>();
   readonly activeQuestIds = new Set<string>();
@@ -58,7 +70,9 @@ export class GameSessionController {
   private settingsOpen = false;
   private saveModalOpen = false;
   private shopOpen = false;
+  private starterModalOpen = false;
   private companionTab: CompanionTab | null = null;
+  private activeTrainerNpc: MapNpcConfig | null = null;
   private smokeTimer = 0;
   private emberTimer = 0;
   private lastToastMessage: string | null = null;
@@ -67,6 +81,7 @@ export class GameSessionController {
 
   constructor(initialLocale: Locale = 'vi', storageAdapter?: SaveStorageAdapter) {
     this.bundle = loadStarterVillageBundle();
+    this.worldBundle = loadAct1WorldBundle();
     this.creatureBundle = loadCreatureDataBundle();
     this.i18n = createI18n(initialLocale);
     this.storage = new SaveStorageService(storageAdapter);
@@ -77,7 +92,10 @@ export class GameSessionController {
       timingMode: 'standard'
     };
     this.audio = new AudioEngine(this.settings.bgmVolume, this.settings.sfxVolume);
-    this.sim = new OverworldSimulation(this.bundle.map, this.bundle.mapItems.mapObjects);
+    this.sim = new OverworldSimulation(
+      getMapConfig(this.worldBundle, 'starter_village'),
+      this.worldBundle.mapItems.mapObjects
+    );
     this.roster = new RosterManager(
       this.creatureBundle.creatures.creatures,
       this.creatureBundle.moves.moves,
@@ -97,6 +115,7 @@ export class GameSessionController {
       this.bundle.map.height * this.bundle.map.tileSize
     );
     this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+    this.syncQuestsFromFlags();
     this.audio.setNatureBedEnabled(true);
     this.audio.startBgm('bgm_title_horizon');
   }
@@ -112,6 +131,9 @@ export class GameSessionController {
   setSettingsOpen(open: boolean): void {
     if (this.settingsOpen === open) return;
     this.settingsOpen = open;
+    if (open) {
+      this.starterModalOpen = false;
+    }
     this.audio.playSfx('sfx_ui_confirm');
     this.emitStateChange();
   }
@@ -360,18 +382,52 @@ export class GameSessionController {
     const resolution = this.battle.checkBattleResolution();
     if (resolution === 'defeat_safe_retreat') {
       this.roster.healAllParty();
-      const ts = this.sim.map.tileSize;
-      this.sim.setPlayerPositionPx(
-        this.lastHavenRespawn.x * ts + ts * 0.5,
-        this.lastHavenRespawn.y * ts + ts * 0.5,
-        'down'
-      );
-      this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+      if (this.lastHavenRespawn.mapId !== this.sim.map.id) {
+        this.switchToMap(
+          this.lastHavenRespawn.mapId,
+          this.lastHavenRespawn.x,
+          this.lastHavenRespawn.y,
+          'down'
+        );
+      } else {
+        const ts = this.sim.map.tileSize;
+        this.sim.setPlayerPositionPx(
+          this.lastHavenRespawn.x * ts + ts * 0.5,
+          this.lastHavenRespawn.y * ts + ts * 0.5,
+          'down'
+        );
+        this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+      }
       this.pushToast(this.i18n.t('battle.defeat_retreat'));
+    } else if (resolution === 'victory' && this.activeTrainerNpc) {
+      const npc = this.activeTrainerNpc;
+      this.defeatedTrainers.add(npc.id);
+      this.sim.defeatedTrainers.add(npc.id);
+      const rewardCoins = npc.rewardCoins ?? 0;
+      this.sim.coins += rewardCoins;
+      if (npc.setsFlagOnWin) {
+        this.sim.worldFlags.add(npc.setsFlagOnWin);
+      }
+      if (npc.givesItemIdOnWin) {
+        this.sim.inventory[npc.givesItemIdOnWin] =
+          (this.sim.inventory[npc.givesItemIdOnWin] ?? 0) + 1;
+        if (npc.givesItemIdOnWin.endsWith('_seal')) {
+          this.shrineSeals.add(npc.givesItemIdOnWin);
+        }
+      }
+      this.syncQuestsFromFlags();
+      this.pushToast(
+        this.i18n.t('battle.trainer_victory_toast', {
+          name: this.i18n.t(npc.nameKey),
+          coins: rewardCoins
+        })
+      );
+      this.saveToSlot('auto');
     }
+    this.activeTrainerNpc = null;
     this.battle = null;
     this.screen = 'overworld';
-    this.audio.startBgm('bgm_village_breeze');
+    this.audio.startBgm((this.sim.map.bgmId as BgmTrackId) || 'bgm_village_breeze');
     this.emitStateChange();
   }
 
@@ -379,8 +435,16 @@ export class GameSessionController {
     return this.i18n.t(this.sim.map.nameKey);
   }
 
+  getObjectiveText(): string {
+    const active = this.questTracker.getActiveObjective(this.sim.worldFlags);
+    if (active) {
+      return this.i18n.t(active.step.objectiveKey);
+    }
+    return this.i18n.t('quest.act1_complete');
+  }
+
   getOpenedBlockUids(): string[] {
-    return this.sim.objects.filter((o) => o.opened).map((o) => o.config.uid);
+    return Array.from(this.sim.globalOpenedObjects);
   }
 
   getLastToast(): string | null {
@@ -436,9 +500,82 @@ export class GameSessionController {
     if (open) {
       this.companionTab = null;
       this.saveModalOpen = false;
+      this.starterModalOpen = false;
     }
     this.audio.playSfx('sfx_ui_confirm');
     this.emitStateChange();
+  }
+
+  isStarterModalOpen(): boolean {
+    return this.starterModalOpen;
+  }
+
+  setStarterModalOpen(open: boolean): void {
+    if (this.starterModalOpen === open) return;
+    if (open && this.screen !== 'overworld') return;
+    this.starterModalOpen = open;
+    if (open) {
+      this.companionTab = null;
+      this.saveModalOpen = false;
+      this.shopOpen = false;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  chooseStarter(speciesId: 'pyrokit' | 'aquafin' | 'verdapaw'): boolean {
+    const spec = this.creatureBundle.creatures.creatures.find((c) => c.id === speciesId);
+    if (!spec) return false;
+
+    const prevId = this.roster.party[0]?.speciesId ?? 'pyrokit';
+    const starter = createCreatureInstance(spec, this.creatureBundle.moves.moves, 5);
+    this.roster.party[0] = starter;
+    this.roster.replaceStarterDex(prevId, speciesId);
+    if (!this.sim.worldFlags.has('flag_chosen_starter')) {
+      this.sim.inventory.aether_orb = (this.sim.inventory.aether_orb ?? 0) + 5;
+    }
+    this.sim.worldFlags.add('flag_chosen_starter');
+    this.sim.dialogue.close();
+    this.syncQuestsFromFlags();
+    this.starterModalOpen = false;
+    this.audio.playSfx('sfx_capture_success');
+    this.saveToSlot('auto');
+    this.pushToast(
+      this.i18n.t('starter.chosen_toast', { name: this.i18n.t(spec.nameKey) })
+    );
+    this.emitStateChange();
+    return true;
+  }
+
+  switchToMap(
+    mapId: string,
+    tileX?: number,
+    tileY?: number,
+    facing?: Direction
+  ): void {
+    const nextMap = getMapConfig(this.worldBundle, mapId);
+    this.sim.loadMap(nextMap, this.worldBundle.mapItems.mapObjects, tileX, tileY, facing);
+    this.critters = new AmbientCritterSystem(this.sim.map);
+    this.camera.setMapBounds(
+      this.sim.map.width * this.sim.map.tileSize,
+      this.sim.map.height * this.sim.map.tileSize
+    );
+    this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+    this.mapTerrainVersion += 1;
+    if (this.screen === 'overworld') {
+      this.audio.startBgm((this.sim.map.bgmId as BgmTrackId) || 'bgm_village_breeze');
+    }
+    this.emitStateChange();
+  }
+
+  private syncQuestsFromFlags(): void {
+    const { activeQuestIds, completedQuestIds } = this.questTracker.getActiveAndCompletedIds(
+      this.sim.worldFlags
+    );
+    this.activeQuestIds.clear();
+    for (const id of activeQuestIds) this.activeQuestIds.add(id);
+    this.completedQuestIds.clear();
+    for (const id of completedQuestIds) this.completedQuestIds.add(id);
   }
 
   buyShopItemById(itemId: string, quantity = 1): ShopTransactionResult {
@@ -538,23 +675,23 @@ export class GameSessionController {
     for (const f of data.worldState.flags) {
       this.sim.worldFlags.add(f);
     }
-    const openedSet = new Set(data.worldState.openedMapObjects);
-    for (const obj of this.sim.objects) {
-      obj.opened = openedSet.has(obj.config.uid);
+    this.sim.globalOpenedObjects.clear();
+    for (const uid of data.worldState.openedMapObjects) {
+      this.sim.globalOpenedObjects.add(uid);
     }
     this.defeatedTrainers.clear();
-    for (const t of data.worldState.defeatedTrainers) this.defeatedTrainers.add(t);
+    this.sim.defeatedTrainers.clear();
+    for (const t of data.worldState.defeatedTrainers) {
+      this.defeatedTrainers.add(t);
+      this.sim.defeatedTrainers.add(t);
+    }
     this.activeQuestIds.clear();
     for (const q of data.worldState.activeQuestIds) this.activeQuestIds.add(q);
     this.completedQuestIds.clear();
     for (const q of data.worldState.completedQuestIds) this.completedQuestIds.add(q);
 
-    const ts = this.sim.map.tileSize;
-    this.sim.setPlayerPositionPx(
-      data.player.x * ts + ts * 0.5,
-      data.player.y * ts + ts * 0.5,
-      data.player.facing
-    );
+    const targetMapId = this.worldBundle.maps[data.player.mapId] ? data.player.mapId : 'starter_village';
+    this.switchToMap(targetMapId, data.player.x, data.player.y, data.player.facing);
     this.lastHavenRespawn = structuredClone(data.player.lastHavenRespawn);
     this.expansionHooks = structuredClone(data.expansionHooks);
 
@@ -566,8 +703,10 @@ export class GameSessionController {
     );
 
     this.battle = null;
+    this.activeTrainerNpc = null;
     this.saveModalOpen = false;
     this.shopOpen = false;
+    this.starterModalOpen = false;
     this.companionTab = null;
     this.settingsOpen = false;
     this.sim.dialogue.close();
@@ -659,12 +798,14 @@ export class GameSessionController {
       dtSeconds,
       this.camera.renderX(),
       this.camera.renderY(),
-      this.sim.map.weatherParticle === 'drifting_petals',
+      this.sim.map.weatherParticle,
       this.wind.getGlobalGust()
     );
 
     if (input?.settingsPressed && !this.transition.isActive()) {
-      if (this.saveModalOpen) {
+      if (this.starterModalOpen) {
+        this.setStarterModalOpen(false);
+      } else if (this.saveModalOpen) {
         this.setSaveModalOpen(false);
       } else if (this.shopOpen) {
         this.setShopOpen(false);
@@ -696,6 +837,7 @@ export class GameSessionController {
       this.settingsOpen ||
       this.saveModalOpen ||
       this.shopOpen ||
+      this.starterModalOpen ||
       this.companionTab !== null ||
       this.transition.isActive()
     ) {
@@ -753,6 +895,31 @@ export class GameSessionController {
         this.emitStateChange();
       } else if (ev.type === 'shop_opened') {
         this.setShopOpen(true);
+      } else if (ev.type === 'starter_ceremony_requested') {
+        this.setStarterModalOpen(true);
+      } else if (ev.type === 'portal_triggered') {
+        const portal = ev.portal;
+        this.audio.playSfx('sfx_ui_confirm');
+        this.transition.start(portal.transition, 420, () => {
+          this.switchToMap(
+            portal.targetMapId,
+            portal.targetX,
+            portal.targetY,
+            portal.targetFacing
+          );
+        });
+        return events;
+      } else if (ev.type === 'floor_switch_activated') {
+        this.mapTerrainVersion += 1;
+        this.audio.playSfx('sfx_qblock_ding');
+        this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+        this.syncQuestsFromFlags();
+        this.saveToSlot('auto');
+        this.emitStateChange();
+      } else if (ev.type === 'trainer_battle_requested') {
+        this.activeTrainerNpc = ev.npc;
+        this.startTrainerBattle(ev.npc.nameKey, ev.npc.trainerTeam ?? []);
+        return events;
       }
     }
 

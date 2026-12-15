@@ -280,5 +280,55 @@
   "save.loaded_toast": "Đã khôi phục dữ liệu hành trình!",
   "save.import_ok": "Nhập file Save thành công!",
   "save.import_err": "File Save không hợp lệ hoặc bị hỏng — dữ liệu hiện tại vẫn an toàn.",
-  "save.close_btn": "Đóng"
+  "save.close_btn": "Đóng",
+
+  "item.sylvan_seal.name": "Ấn Thảo Mộc",
+  "item.sylvan_seal.desc": "Thánh ấn từ Thủ Lĩnh Lý tại Đền Thảo Mộc — minh chứng sức mạnh Chương 1.",
+
+  "map.emerald_meadow.name": "Đồng Cỏ Gió Xanh",
+  "map.emerald_meadow.subtitle": "Thảo nguyên rì rào gió mát cùng Tinh Linh hoang dã",
+  "map.traveler_campfire.name": "Trạm Lửa Trại Lữ Khách",
+  "map.traveler_campfire.subtitle": "Khoảng nghỉ ấm áp giữa đồng cỏ và rừng sâu",
+  "map.glowshroom_woods.name": "Rừng Nấm Phát Quang",
+  "map.glowshroom_woods.subtitle": "Khu rừng đom đóm lung linh ẩn giấu công tắc cổ đại",
+  "map.sylvan_shrine.name": "Đền Thảo Mộc",
+  "map.sylvan_shrine.subtitle": "Thánh địa của Thủ Lĩnh Lý — thử thách đầu tiên của Aetheria",
+
+  "quest.mq_01.title": "Người Bạn Đồng Hành Đầu Tiên",
+  "quest.mq_01.step1": "Chọn Tinh Linh khởi đầu (✨ nút Chọn Tinh Linh) để mở Cổng Đông",
+  "quest.mq_02.title": "Vượt Đồng Cỏ & Rừng Nấm",
+  "quest.mq_02.step1": "Đi qua Đồng Cỏ Gió Xanh, nghỉ tại Lửa Trại & mở cầu Rừng Nấm",
+  "quest.mq_03.title": "Thử Thách Đền Thảo Mộc",
+  "quest.mq_03.step1": "Đánh bại Thủ Lĩnh Lý (Sylva) ở Đền Thảo Mộc để nhận Ấn Thảo Mộc",
+  "quest.act1_complete": "Hoàn thành Chương 1! Hãy tiến bước về Thị Trấn Hải Đăng (Chương 2).",
+
+  "npc.scout_huy.name": "Trinh Sát Huy",
+  "npc.scout_huy.pre_battle": "Này tân binh! Để xem Tinh Linh đầu tay của bạn phối hợp Action Command ra sao!",
+  "npc.scout_huy.after_win": "Đòn đánh căn nhịp thật sắc bén! Phía trước còn Trạm Lửa Trại đấy.",
+  "npc.scout_vy.name": "Trinh Sát Vy",
+  "npc.scout_vy.pre_battle": "Đồng cỏ này là nơi tuyệt nhất để rèn luyện hệ Thảo và Lôi! Đấu một ván nào!",
+  "npc.scout_vy.after_win": "Tuyệt lắm! Đừng quên nghỉ bên Lửa Trại Lữ Khách trước khi vào Rừng Nấm nhé.",
+  "npc.wanderer_khang.name": "Lữ Khách Khang",
+  "npc.wanderer_khang.line1": "Ngồi bên Lửa Trại sẽ giúp cả đội hồi 100% sinh lực và tự động Auto-save.",
+  "npc.wanderer_khang.line2": "Trong Rừng Nấm Phát Quang phía đông có tấm Công Tắc Sàn cổ giúp hạ cầu qua suối.",
+  "npc.ranger_tram.name": "Kiểm Lâm Trâm",
+  "npc.ranger_tram.pre_battle": "Cẩn thận đường rừng âm u nhé! Hãy chứng minh bản lĩnh trước Tinh Linh Rừng Nấm!",
+  "npc.ranger_tram.after_win": "Bạn đã sẵn sàng chạm trán Công Tắc Cổ và Thủ Lĩnh Đền rồi đó.",
+  "npc.botanist_minh.name": "Học Giả Minh",
+  "npc.botanist_minh.pre_battle": "Tôi đang nghiên cứu Tinh Linh phát quang! Hãy đấu thử một trận kiểm tra sức bền!",
+  "npc.botanist_minh.after_win": "Đền Thảo Mộc nằm ngay phía đông khu rừng này. Chúc bạn chiến thắng!",
+  "npc.sylva.name": "Thủ Lĩnh Lý (Sylva)",
+  "npc.sylva.pre_battle": "Chào mừng đến Đền Thảo Mộc! Hãy cho ta thấy nhịp điệu hòa hợp giữa bạn và Tinh Linh!",
+  "npc.sylva.after_win": "Xuất sắc! Ấn Thảo Mộc hoàn toàn xứng đáng thuộc về bạn.",
+
+  "haven.campfire.rest_msg": "Ngọn lửa trại sưởi ấm cả đội — toàn bộ HP & Thể Lực đã được hồi phục!",
+  "puzzle.glowwood_bridge_opened": "Cạch! Công tắc sàn kích hoạt — cây cầu gỗ bắc qua suối Rừng Nấm đã hạ xuống!",
+
+  "starter.title": "Nghi Lễ Chọn Tinh Linh Khởi Đầu",
+  "starter.subtitle": "Hãy chọn người bạn đồng hành đầu tiên để mở khóa Cổng Đông Làng Khởi Nguyên (+5 Ngọc Aether):",
+  "starter.btn_hud": "Chọn Tinh Linh",
+  "starter.choose_btn": "Chọn Bạn Này",
+  "starter.chosen_toast": "Bạn đã đồng hành cùng {name} (+5 Ngọc Aether)! Cổng Đông đã mở!",
+
+  "battle.trainer_victory_toast": "Chiến thắng {name}! Nhận +{coins} Xu!"
 }

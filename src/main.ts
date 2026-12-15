@@ -10,12 +10,14 @@ import { HudView } from './ui/hud';
 import { SaveModalView } from './ui/saveModal';
 import { SettingsModalView } from './ui/settingsModal';
 import { ShopModalView } from './ui/shopModal';
+import { StarterModalView } from './ui/starterModal';
 import { TitleScreenView } from './ui/titleScreen';
 import { VirtualTouchPad } from './ui/virtualPad';
 
 export interface AetherlingsDebugApi {
   getState: () => {
     screen: string;
+    mapId: string;
     locale: string;
     settingsOpen: boolean;
     companionTab: string | null;
@@ -23,6 +25,8 @@ export interface AetherlingsDebugApi {
     dialogueRevealing: boolean;
     dialogueTextVisibleLength: number;
     dialogueLineKey: string | null;
+    flags: string[];
+    defeatedTrainers: string[];
     player: { x: number; y: number; z: number; facing: string; isDashing: boolean };
     coins: number;
     inventory: Record<string, number>;
@@ -63,6 +67,9 @@ export interface AetherlingsDebugApi {
   openCompanionTab: (tab: 'party' | 'bag' | 'dex' | null) => void;
   setSaveModalOpen: (open: boolean) => void;
   setShopOpen: (open: boolean) => void;
+  setStarterModalOpen: (open: boolean) => void;
+  switchMap: (mapId: string, tileX?: number, tileY?: number) => void;
+  defeatCurrentBattleEnemy: () => void;
   exportSaveJson: () => string;
   importSaveJson: (jsonText: string) => { ok: boolean; errors: string[] };
 }
@@ -99,6 +106,7 @@ async function bootstrap(): Promise<void> {
   new CompanionMenuView(uiLayer, session);
   new SaveModalView(uiLayer, session);
   new ShopModalView(uiLayer, session);
+  new StarterModalView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
@@ -110,6 +118,7 @@ async function bootstrap(): Promise<void> {
       !session.isSettingsOpen() &&
       !session.isSaveModalOpen() &&
       !session.isShopOpen() &&
+      !session.isStarterModalOpen() &&
       !session.sim.dialogue.isOpen()
     ) {
       ev.preventDefault();
@@ -124,6 +133,7 @@ async function bootstrap(): Promise<void> {
       !session.isSettingsOpen() &&
       !session.isSaveModalOpen() &&
       !session.isShopOpen() &&
+      !session.isStarterModalOpen() &&
       session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
   });
@@ -148,7 +158,8 @@ async function bootstrap(): Promise<void> {
           session.particles,
           session.transition,
           session.wind,
-          session.critters.getStates()
+          session.critters.getStates(),
+          session.mapTerrainVersion
         );
       }
     }
@@ -162,6 +173,7 @@ async function bootstrap(): Promise<void> {
       const dex = session.roster.getDexCounts();
       return {
         screen: session.getScreen(),
+        mapId: session.sim.map.id,
         locale: session.i18n.getLocale(),
         settingsOpen: session.isSettingsOpen(),
         companionTab: session.getCompanionTab(),
@@ -169,6 +181,8 @@ async function bootstrap(): Promise<void> {
         dialogueRevealing: session.sim.dialogue.isRevealing(),
         dialogueTextVisibleLength: session.sim.dialogue.getRevealedChars(),
         dialogueLineKey: session.sim.dialogue.getCurrentLineKey(),
+        flags: Array.from(session.sim.worldFlags),
+        defeatedTrainers: Array.from(session.defeatedTrainers),
         player: {
           x: session.sim.player.x,
           y: session.sim.player.y,
@@ -213,6 +227,7 @@ async function bootstrap(): Promise<void> {
       };
     },
     teleportTile: (tileX, tileY, facing) => {
+      session.setStarterModalOpen(false);
       const ts = session.sim.map.tileSize;
       session.sim.setPlayerPositionPx(tileX * ts + ts * 0.5, tileY * ts + ts * 0.5, facing);
       session.camera.snapTo(session.sim.player.x, session.sim.player.y);
@@ -231,6 +246,22 @@ async function bootstrap(): Promise<void> {
     },
     setShopOpen: (open) => {
       session.setShopOpen(open);
+    },
+    setStarterModalOpen: (open) => {
+      session.setStarterModalOpen(open);
+    },
+    switchMap: (mapId, tileX, tileY) => {
+      session.switchToMap(mapId, tileX, tileY);
+    },
+    defeatCurrentBattleEnemy: () => {
+      if (!session.battle) return;
+      session.battle.enemy.hp = 1;
+      if (session.battle.phase !== 'attack_timing') {
+        session.battle.phase = 'command_select';
+        session.battle.getActivePlayer().stamina = session.battle.getActivePlayer().maxStamina;
+        session.battle.chooseMove(0);
+      }
+      session.triggerBattleTiming();
     },
     exportSaveJson: () => session.exportSaveJson(),
     importSaveJson: (jsonText) => session.importSaveJson(jsonText)

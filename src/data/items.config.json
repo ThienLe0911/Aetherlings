@@ -169,6 +169,20 @@
         "type": "exp_boost",
         "multiplier": 1.25
       }
+    },
+    {
+      "id": "sylvan_seal",
+      "category": "key_item",
+      "nameKey": "item.sylvan_seal.name",
+      "descKey": "item.sylvan_seal.desc",
+      "iconFrame": "coin",
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "quest_key"
+      }
     }
   ]
 }

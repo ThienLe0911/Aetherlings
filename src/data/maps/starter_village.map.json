@@ -4529,6 +4529,7 @@
       "x": 19,
       "y": 10,
       "facing": "down",
+      "starterCeremony": true,
       "dialogueKeys": [
         "npc.prof_linh.line1",
         "npc.prof_linh.line2"

@@ -109,7 +109,13 @@ export interface MapNpcConfig {
   y: number;
   facing: Direction;
   dialogueKeys: string[];
+  defeatedDialogueKeys?: string[];
   shopId?: string;
+  starterCeremony?: boolean;
+  trainerTeam?: Array<{ speciesId: string; level: number }>;
+  rewardCoins?: number;
+  setsFlagOnWin?: string;
+  givesItemIdOnWin?: string;
 }
 
 export type DecorPropKind = 'campfire' | 'brazier' | 'barrel' | 'crate' | 'stump' | 'boulder';
@@ -179,10 +185,23 @@ export interface MapObjectReward {
   coins: number;
 }
 
+export interface MapUnlockTile {
+  x: number;
+  y: number;
+  newGroundTile: number;
+  newCollision: number;
+}
+
 export interface MapInteractiveObject {
   uid: string;
   mapId: string;
-  type: 'mystery_block' | 'signpost' | 'rest_bench' | 'rest_campfire';
+  type:
+    | 'mystery_block'
+    | 'signpost'
+    | 'rest_bench'
+    | 'rest_campfire'
+    | 'floor_switch'
+    | 'starter_altar';
   x: number;
   y: number;
   elevationZ?: number;
@@ -190,6 +209,26 @@ export interface MapInteractiveObject {
   persistent: boolean;
   dialogueKeys?: string[];
   reward?: MapObjectReward;
+  setsWorldFlag?: string;
+  unlockTiles?: MapUnlockTile[];
+}
+
+export interface QuestStepConfig {
+  id: string;
+  objectiveKey: string;
+  doneWhenFlag: string;
+}
+
+export interface QuestConfig {
+  id: string;
+  type: 'main' | 'side';
+  titleKey: string;
+  steps: QuestStepConfig[];
+}
+
+export interface QuestsConfigFile {
+  version: number;
+  quests: QuestConfig[];
 }
 
 export interface MapItemsConfigFile {

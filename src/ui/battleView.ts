@@ -66,9 +66,11 @@ export class BattleView {
     this.renderStatusCard(this.enemyCard, battle.enemy, false);
     this.renderStatusCard(this.playerCard, player, true);
 
-    // Banner feedback (Action grade or trainer capture block)
+    // Banner feedback (Action grade, trainer capture/run block)
     const bannerParts: string[] = [];
-    if (battle.captureFeedbackKey) {
+    if (battle.lastLog?.key === 'battle.run_blocked_trainer') {
+      bannerParts.push(i18n.t('battle.run_blocked_trainer'));
+    } else if (battle.captureFeedbackKey) {
       const enemySpec = this.findSpecies(battle.enemy.speciesId);
       bannerParts.push(
         i18n.t(battle.captureFeedbackKey, {
