@@ -1,6 +1,6 @@
 export type Locale = 'vi' | 'en';
 
-export type TimingMode = 'standard' | 'relaxed';
+export type TimingMode = 'standard' | 'relaxed' | 'chill';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -447,4 +447,38 @@ export interface CreatureInstance {
   moveIds: string[];
   heldItemId: string | null;
   status: 'none' | 'burn' | 'paralysis';
+}
+
+export interface GardenPlotState {
+  plotIndex: number;
+  seedId: string | null;
+  cropId: string | null;
+  growthPct: number;
+  watered: boolean;
+}
+
+export interface ReturnWaystoneState {
+  mapId: string;
+  x: number;
+  y: number;
+  facing: Direction;
+}
+
+export interface MealBuffState {
+  buffType: 'bond_boost' | 'guard_boost' | 'exp_boost' | 'stamina_regen';
+  remainingStepsOrBattles: number;
+}
+
+export type WorldWeatherState = 'clear' | 'breeze' | 'light_rain' | 'firefly_mist';
+
+export interface CaretakerStateV1 {
+  creatureBonds: Record<string, number>;
+  observedSpecies: string[];
+  gardenPlots: GardenPlotState[];
+  harvestBasket: Record<string, number>;
+  returnWaystone: ReturnWaystoneState | null;
+  discoveredMemories: string[];
+  activeMealBuff: MealBuffState | null;
+  worldTimeMinutes: number;
+  weatherState: WorldWeatherState;
 }

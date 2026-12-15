@@ -5,6 +5,8 @@ export const STARTER_VILLAGE_SHOP_ITEM_IDS = [
   'super_aether_orb',
   'dew_potion',
   'honey_berry',
+  'sun_nectar',
+  'star_biscuit',
   'revive_leaf',
   'stamina_tea',
   'charcoal_charm',

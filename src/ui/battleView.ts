@@ -161,10 +161,13 @@ export class BattleView {
       );
       prompt.appendChild(msg);
 
-      if (this.session.settings.timingMode === 'relaxed') {
+      if (this.session.settings.timingMode === 'relaxed' || this.session.settings.timingMode === 'chill') {
         const badge = document.createElement('span');
         badge.className = 'relaxed-badge';
-        badge.textContent = i18n.t('battle.timing_relaxed_badge');
+        badge.textContent =
+          this.session.settings.timingMode === 'chill'
+            ? i18n.t('battle.timing_chill_badge')
+            : i18n.t('battle.timing_relaxed_badge');
         prompt.appendChild(badge);
       }
 
@@ -183,6 +186,7 @@ export class BattleView {
 
     if (
       battle.phase === 'victory' ||
+      battle.phase === 'purified' ||
       battle.phase === 'captured' ||
       battle.phase === 'escaped' ||
       battle.phase === 'defeat_safe_retreat'
@@ -202,6 +206,30 @@ export class BattleView {
             exp
           })
         );
+        if (battle.lastExpResult?.evolvedFrom && battle.lastExpResult.evolvedTo) {
+          const fromSpec = this.findSpecies(battle.lastExpResult.evolvedFrom);
+          const toSpec = this.findSpecies(battle.lastExpResult.evolvedTo);
+          lines.push(
+            i18n.t('battle.evolved', {
+              from: i18n.t(fromSpec.nameKey),
+              to: i18n.t(toSpec.nameKey)
+            })
+          );
+        }
+      } else if (battle.phase === 'purified') {
+        lines.push(
+          i18n.t('battle.purified_summary', {
+            name: i18n.t(enemySpec.nameKey)
+          })
+        );
+        if (battle.lastExpResult?.expAwarded) {
+          lines.push(
+            i18n.t('battle.victory_exp', {
+              name: i18n.t(activeSpec.nameKey),
+              exp: battle.lastExpResult.expAwarded
+            })
+          );
+        }
         if (battle.lastExpResult?.evolvedFrom && battle.lastExpResult.evolvedTo) {
           const fromSpec = this.findSpecies(battle.lastExpResult.evolvedFrom);
           const toSpec = this.findSpecies(battle.lastExpResult.evolvedTo);
@@ -254,10 +282,14 @@ export class BattleView {
       const prompt = document.createElement('div');
       prompt.className = 'battle-prompt-text';
       const activeSpec = this.findSpecies(battle.getActivePlayer().speciesId);
-      prompt.textContent = i18n.t('battle.choose_action', { name: i18n.t(activeSpec.nameKey) });
+      prompt.textContent = battle.isCorrupted
+        ? `${i18n.t('battle.choose_action', { name: i18n.t(activeSpec.nameKey) })} · ${i18n.t('battle.purify_meter', { pct: battle.purifyProgress })}`
+        : i18n.t('battle.choose_action', { name: i18n.t(activeSpec.nameKey) });
 
       const grid = document.createElement('div');
-      grid.className = 'battle-action-grid';
+      grid.className = battle.isCorrupted
+        ? 'battle-action-grid battle-action-grid-5'
+        : 'battle-action-grid';
 
       const makeBtn = (labelKey: string, testId: string, cls: string, onClick: () => void) => {
         const b = document.createElement('button');
@@ -287,6 +319,13 @@ export class BattleView {
           this.renderCommandBar();
         })
       );
+      if (battle.isCorrupted) {
+        grid.appendChild(
+          makeBtn('battle.btn_purify', 'battle-btn-purify', 'wood-btn-primary', () => {
+            this.session.choosePurifyBattle();
+          })
+        );
+      }
       grid.appendChild(
         makeBtn('battle.btn_run', 'battle-btn-run', '', () => {
           this.session.runFromBattle();

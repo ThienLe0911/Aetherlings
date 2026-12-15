@@ -1,5 +1,12 @@
 import { AmbientCritterSystem } from '../domain/ambientCritters';
 import { BattleSession, type AttackTimingResult, type CaptureResult } from '../domain/battleEngine';
+import {
+  createInitialCaretakerState,
+  feedCreature,
+  observeSpecies,
+  type FeedCreatureResult,
+  type ObserveResult
+} from '../domain/befriendSystem';
 import { createCreatureInstance, RosterManager } from '../domain/creatureProgression';
 import {
   loadCreatureDataBundle,
@@ -24,12 +31,14 @@ import {
 } from '../domain/saveSystem';
 import { buyShopItem, sellShopItem, type ShopTransactionResult } from '../domain/shopSystem';
 import type {
+  CaretakerStateV1,
   Direction,
   ElementType,
   GameDataBundle,
   GameSettings,
   Locale,
   MapNpcConfig,
+  RoamingCreatureRuntime,
   TimingMode
 } from '../domain/types';
 import { AudioEngine, type BgmTrackId } from '../engine/audio';
@@ -65,6 +74,7 @@ export class GameSessionController {
   battle: BattleSession | null = null;
   lastHavenRespawn: { mapId: string; x: number; y: number };
   expansionHooks: ExpansionHooksV1 = createDefaultExpansionHooks();
+  caretakerState: CaretakerStateV1 = createInitialCaretakerState();
   playTimeSeconds = 0;
   playerName = 'Lữ Khách';
   mapTerrainVersion = 1;
@@ -79,6 +89,7 @@ export class GameSessionController {
   private shopOpen = false;
   private starterModalOpen = false;
   private victoryModalOpen = false;
+  private befriendTarget: RoamingCreatureRuntime | null = null;
   private companionTab: CompanionTab | null = null;
   private activeTrainerNpc: MapNpcConfig | null = null;
   private smokeTimer = 0;
@@ -190,8 +201,14 @@ export class GameSessionController {
     this.emitStateChange();
   }
 
-  startWildBattle(speciesId: string, level: number, rng?: () => number): BattleSession {
+  startWildBattle(
+    speciesId: string,
+    level: number,
+    rng?: () => number,
+    isCorrupted = false
+  ): BattleSession {
     this.companionTab = null;
+    this.befriendTarget = null;
     this.settingsOpen = false;
     this.sim.dialogue.close();
     this.battle = BattleSession.startWildBattle({
@@ -202,6 +219,7 @@ export class GameSessionController {
       enemySpeciesId: speciesId,
       enemyLevel: level,
       timingMode: this.settings.timingMode,
+      isCorrupted,
       rng
     });
     this.screen = 'battle';
@@ -254,7 +272,7 @@ export class GameSessionController {
       this.audio.playSfx('sfx_hit_impact');
     }
     const postPhase: string = this.battle.phase;
-    if (postPhase === 'victory' && this.battle.lastExpResult) {
+    if ((postPhase === 'victory' || postPhase === 'purified') && this.battle.lastExpResult) {
       if (
         this.battle.lastExpResult.evolvedTo ||
         this.battle.lastExpResult.leveledUpTo > prevLevel
@@ -328,6 +346,14 @@ export class GameSessionController {
   runFromBattle(): boolean {
     if (!this.battle) return false;
     const ok = this.battle.chooseRun();
+    this.audio.playSfx(ok ? 'sfx_ui_confirm' : 'sfx_qblock_empty');
+    this.emitStateChange();
+    return ok;
+  }
+
+  choosePurifyBattle(): boolean {
+    if (!this.battle) return false;
+    const ok = this.battle.choosePurify();
     this.audio.playSfx(ok ? 'sfx_ui_confirm' : 'sfx_qblock_empty');
     this.emitStateChange();
     return ok;
@@ -438,6 +464,13 @@ export class GameSessionController {
         })
       );
       this.saveToSlot('auto');
+    } else if (resolution === 'purified') {
+      const spId = this.battle.enemy.speciesId;
+      const curBond = this.caretakerState.creatureBonds[spId] ?? 0;
+      this.caretakerState.creatureBonds[spId] = Math.min(100, curBond + 40);
+      this.syncPartyElements();
+      this.saveToSlot('auto');
+      this.pushToast(this.i18n.t('battle.purified_toast'));
     }
     this.activeTrainerNpc = null;
     this.battle = null;
@@ -533,6 +566,92 @@ export class GameSessionController {
 
   isVictoryModalOpen(): boolean {
     return this.victoryModalOpen;
+  }
+
+  getBefriendTarget(): RoamingCreatureRuntime | null {
+    return this.befriendTarget;
+  }
+
+  closeBefriendModal(): void {
+    if (!this.befriendTarget) return;
+    this.befriendTarget = null;
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  observeActiveBefriendTarget(): ObserveResult | null {
+    if (!this.befriendTarget) return null;
+    const spec =
+      this.creatureBundle.creatures.creatures.find(
+        (c) => c.id === this.befriendTarget!.speciesId
+      ) ?? this.creatureBundle.creatures.creatures[0];
+    const primaryEl = spec.elements[0] ?? 'grass';
+    const res = observeSpecies(
+      this.befriendTarget.speciesId,
+      this.befriendTarget.behavior,
+      this.caretakerState,
+      primaryEl
+    );
+    this.roster.markSeen(this.befriendTarget.speciesId);
+    this.audio.playSfx('sfx_qblock_ding');
+    this.saveToSlot('auto');
+    this.emitStateChange();
+    return res;
+  }
+
+  feedActiveBefriendTarget(itemId: string): FeedCreatureResult {
+    if (!this.befriendTarget) {
+      return {
+        ok: false,
+        errorKey: 'befriend.no_food',
+        isFavorite: false,
+        bondDelta: 0,
+        bondAfter: 0,
+        befriended: false,
+        sentToBox: false
+      };
+    }
+    const spec =
+      this.creatureBundle.creatures.creatures.find(
+        (c) => c.id === this.befriendTarget!.speciesId
+      ) ?? this.creatureBundle.creatures.creatures[0];
+    const primaryEl = spec.elements[0] ?? 'grass';
+    const mult =
+      this.caretakerState.activeMealBuff?.buffType === 'bond_boost' &&
+      this.caretakerState.activeMealBuff.remainingStepsOrBattles > 0
+        ? 1.5
+        : 1.0;
+
+    const res = feedCreature({
+      speciesId: this.befriendTarget.speciesId,
+      level: this.befriendTarget.level,
+      primaryElement: primaryEl,
+      itemId,
+      inventory: this.sim.inventory,
+      state: this.caretakerState,
+      roster: this.roster,
+      speciesCatalog: this.creatureBundle.creatures.creatures,
+      movesCatalog: this.creatureBundle.moves.moves,
+      itemsCatalog: this.bundle.items.items,
+      bondMultiplier: mult
+    });
+
+    if (res.ok) {
+      this.audio.playSfx(res.befriended ? 'sfx_capture_success' : 'sfx_qblock_ding');
+      if (res.befriended) {
+        const name = this.i18n.t(spec.nameKey);
+        this.roaming.removeCreature(this.befriendTarget.uid);
+        this.sim.setRoamingCreatures(this.roaming.getStates());
+        this.syncPartyElements();
+        this.pushToast(this.i18n.t('befriend.recruited_toast', { name }));
+        this.befriendTarget = null;
+      }
+      this.saveToSlot('auto');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
   }
 
   setVictoryModalOpen(open: boolean): void {
@@ -699,7 +818,8 @@ export class GameSessionController {
         activeQuestIds: Array.from(this.activeQuestIds),
         completedQuestIds: Array.from(this.completedQuestIds)
       },
-      expansionHooks: structuredClone(this.expansionHooks)
+      expansionHooks: structuredClone(this.expansionHooks),
+      caretakerState: structuredClone(this.caretakerState)
     };
   }
 
@@ -747,6 +867,9 @@ export class GameSessionController {
     this.switchToMap(targetMapId, data.player.x, data.player.y, data.player.facing);
     this.lastHavenRespawn = structuredClone(data.player.lastHavenRespawn);
     this.expansionHooks = structuredClone(data.expansionHooks);
+    this.caretakerState = data.caretakerState
+      ? structuredClone(data.caretakerState)
+      : createInitialCaretakerState();
 
     this.roster.restoreSnapshotState(
       data.party,
@@ -764,6 +887,7 @@ export class GameSessionController {
     this.shopOpen = false;
     this.starterModalOpen = false;
     this.victoryModalOpen = false;
+    this.befriendTarget = null;
     this.companionTab = null;
     this.settingsOpen = false;
     this.sim.dialogue.close();
@@ -862,6 +986,8 @@ export class GameSessionController {
     if (input?.settingsPressed && !this.transition.isActive()) {
       if (this.victoryModalOpen) {
         this.setVictoryModalOpen(false);
+      } else if (this.befriendTarget) {
+        this.closeBefriendModal();
       } else if (this.starterModalOpen) {
         this.setStarterModalOpen(false);
       } else if (this.saveModalOpen) {
@@ -898,6 +1024,7 @@ export class GameSessionController {
       this.shopOpen ||
       this.starterModalOpen ||
       this.victoryModalOpen ||
+      this.befriendTarget !== null ||
       this.companionTab !== null ||
       this.transition.isActive()
     ) {
@@ -924,6 +1051,7 @@ export class GameSessionController {
       !this.shopOpen &&
       !this.starterModalOpen &&
       !this.victoryModalOpen &&
+      this.befriendTarget === null &&
       this.companionTab === null &&
       !this.sim.dialogue.isOpen()
     ) {
@@ -1022,12 +1150,9 @@ export class GameSessionController {
       } else if (ev.type === 'field_skill_missing_element') {
         this.audio.playSfx('sfx_qblock_empty');
       } else if (ev.type === 'roaming_creature_interacted') {
-        const sp = this.creatureBundle.creatures.creatures.find(
-          (c) => c.id === ev.creature.speciesId
-        );
-        const name = sp ? this.i18n.t(sp.nameKey) : ev.creature.speciesId;
-        this.audio.playSfx('sfx_dialogue_blip');
-        this.pushToast(this.i18n.t('roaming.gentle_wave', { name }));
+        this.roster.markSeen(ev.creature.speciesId);
+        this.befriendTarget = ev.creature;
+        this.audio.playSfx('sfx_ui_confirm');
         this.emitStateChange();
       } else if (ev.type === 'roaming_corrupted_encounter') {
         const sp = this.creatureBundle.creatures.creatures.find(
@@ -1037,7 +1162,7 @@ export class GameSessionController {
         this.roaming.removeCreature(ev.creature.uid);
         this.sim.setRoamingCreatures(this.roaming.getStates());
         this.pushToast(this.i18n.t('roaming.corrupted_encounter_toast', { name }));
-        this.startWildBattle(ev.creature.speciesId, ev.creature.level);
+        this.startWildBattle(ev.creature.speciesId, ev.creature.level, undefined, true);
         return events;
       } else if (ev.type === 'side_quest_completed') {
         this.audio.playSfx(ev.silentToast ? 'sfx_qblock_ding' : 'sfx_capture_success');

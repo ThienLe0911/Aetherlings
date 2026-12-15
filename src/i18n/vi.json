@@ -490,6 +490,35 @@
   "field_skill.missing_aether": "Cần Tinh Linh hệ Hư Không trong đội để xua tan màn sương cổ này!",
   "field_skill.used_toast": "Đã dùng kỹ năng nguyên tố mở lối thành công!",
 
-  "roaming.gentle_wave": "Bé {name} vẫy đuôi hiền hòa chào bạn! (Hệ thống Kết Bạn sẽ mở rộng tiếp ở Lát 8.)",
-  "roaming.corrupted_encounter_toast": "Gặp {name} đang bị Vẩn Đục! Hãy chuẩn bị Thanh Tẩy!"
+  "roaming.gentle_wave": "Bé {name} vẫy đuôi hiền hòa chào bạn!",
+  "roaming.corrupted_encounter_toast": "Gặp {name} đang bị Vẩn Đục! Hãy chuẩn bị Thanh Tẩy!",
+
+  "item.sun_nectar.name": "Mật Nắng Ấm",
+  "item.sun_nectar.desc": "Mật hoa vàng óng thơm dịu — món khoái khẩu của Tinh Linh hệ Hỏa & giúp hồi 25 HP.",
+  "item.star_biscuit.name": "Bánh Quy Ánh Sao",
+  "item.star_biscuit.desc": "Bánh giòn hương thảo mộc — món yêu thích của hệ Thổ & Hư Không, hồi 30 HP.",
+
+  "settings.timing_chill": "Thư Thái (Chill)",
+  "battle.timing_chill_badge": "CHẾ ĐỘ THƯ THÁI · NHỊP RỘNG",
+  "battle.btn_purify": "Thanh Tẩy",
+  "battle.purify_meter": "Thanh Tẩy: {pct}%",
+  "battle.log_purify_step": "Ánh sáng Thanh Tẩy xoa dịu Vẩn Đục ({pct}%)!",
+  "battle.purified_success": "Ánh sáng Thanh Tẩy đã hoàn tất! Tinh Linh được giải thoát!",
+  "battle.purified_summary": "Đã Thanh Tẩy thành công {name} khỏi Vẩn Đục!",
+  "battle.purified_toast": "Giải thoát Tinh Linh Vẩn Đục thành công (+40 Thân thiết)!",
+
+  "befriend.title": "Kết Bạn — {name}",
+  "befriend.bond_label": "Độ Thân Thiết: {bond}/100",
+  "befriend.observe_btn": "Quan Sát Thói Quen",
+  "befriend.observed_badge": "Đã Ghi Chép Sổ Quan Sát",
+  "befriend.unobserved_hint": "Hãy Quan Sát để biết thói quen và món ăn ưa thích của bé này!",
+  "befriend.fav_hint": "Món ưa thích: {food}",
+  "befriend.habit_resting": "Thói quen: Hay tìm chỗ cỏ êm nằm ngủ trưa",
+  "befriend.habit_foraging": "Thói quen: Thích đi nhặt quả mọng và lá thơm",
+  "befriend.habit_wandering": "Thói quen: Hiếu kỳ dạo quanh ngắm mây trời",
+  "befriend.feed_btn": "Tặng Ăn",
+  "befriend.no_food": "Trong túi không còn món quà này!",
+  "befriend.fed_favorite": "Đúng món khoái khẩu! Độ thân thiết +{delta}!",
+  "befriend.fed_normal": "Bé ăn ngon lành! Độ thân thiết +{delta}.",
+  "befriend.recruited_toast": "{name} đã mến bạn tuyệt đối và gia nhập đồng hành!"
 }

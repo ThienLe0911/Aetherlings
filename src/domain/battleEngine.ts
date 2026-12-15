@@ -20,6 +20,7 @@ export type BattlePhase =
   | 'attack_timing'
   | 'enemy_guard_timing'
   | 'victory'
+  | 'purified'
   | 'captured'
   | 'escaped'
   | 'defeat_safe_retreat';
@@ -48,7 +49,7 @@ export function evaluateActionTiming(
   timingMode: TimingMode,
   role: 'attack' | 'guard'
 ): TimingGrade {
-  const factor = timingMode === 'relaxed' ? 1.6 : 1.0;
+  const factor = timingMode === 'chill' ? 1.85 : timingMode === 'relaxed' ? 1.6 : 1.0;
   const perfectHalf = cmd.perfectWindowMs * 0.5 * factor;
   const goodHalf = cmd.goodWindowMs * 0.5 * factor;
   const abs = Math.abs(offsetMs);
@@ -60,7 +61,7 @@ export function evaluateActionTiming(
     grade = 'good';
   }
 
-  if (role === 'guard' && timingMode === 'relaxed' && grade === 'normal') {
+  if (role === 'guard' && (timingMode === 'relaxed' || timingMode === 'chill') && grade === 'normal') {
     return 'good';
   }
   return grade;
@@ -130,6 +131,7 @@ export interface StartWildBattleOptions {
   enemySpeciesId: string;
   enemyLevel: number;
   timingMode: TimingMode;
+  isCorrupted?: boolean;
   rng?: () => number;
 }
 
@@ -172,6 +174,7 @@ export class BattleSession {
   readonly movesCatalog: readonly MoveConfig[];
   readonly itemsCatalog: readonly ItemConfig[];
   readonly isTrainerBattle: boolean;
+  readonly isCorrupted: boolean;
   readonly trainerNameKey: string | null;
   timingMode: TimingMode;
   private readonly rng: () => number;
@@ -182,6 +185,8 @@ export class BattleSession {
   enemy: CreatureInstance;
   activePartyIndex: number;
   timingProgress01 = 0;
+  purifyProgress = 0;
+  private purifyActionPending = false;
   pendingPlayerMove: MoveConfig | null = null;
   pendingEnemyMove: MoveConfig | null = null;
   lastTimingGrade: TimingGrade | null = null;
@@ -198,6 +203,7 @@ export class BattleSession {
     movesCatalog: readonly MoveConfig[];
     itemsCatalog: readonly ItemConfig[];
     isTrainerBattle: boolean;
+    isCorrupted?: boolean;
     trainerNameKey: string | null;
     enemyParty: CreatureInstance[];
     timingMode: TimingMode;
@@ -208,6 +214,7 @@ export class BattleSession {
     this.movesCatalog = opts.movesCatalog;
     this.itemsCatalog = opts.itemsCatalog;
     this.isTrainerBattle = opts.isTrainerBattle;
+    this.isCorrupted = Boolean(opts.isCorrupted);
     this.trainerNameKey = opts.trainerNameKey;
     this.enemyParty = opts.enemyParty;
     this.enemy = opts.enemyParty[0];
@@ -226,6 +233,7 @@ export class BattleSession {
       movesCatalog: opts.movesCatalog,
       itemsCatalog: opts.itemsCatalog,
       isTrainerBattle: false,
+      isCorrupted: opts.isCorrupted,
       trainerNameKey: null,
       enemyParty: [enemy],
       timingMode: opts.timingMode,
@@ -277,6 +285,7 @@ export class BattleSession {
     if (!move || player.stamina < move.staminaCost) return false;
 
     player.stamina -= move.staminaCost;
+    this.purifyActionPending = false;
     this.pendingPlayerMove = move;
     this.timingProgress01 = 0;
     this.phase = 'attack_timing';
@@ -289,6 +298,20 @@ export class BattleSession {
     const player = this.getActivePlayer();
     if (!player || player.hp <= 0) return false;
 
+    this.purifyActionPending = false;
+    this.pendingPlayerMove = BASIC_STRIKE_MOVE;
+    this.timingProgress01 = 0;
+    this.phase = 'attack_timing';
+    this.captureFeedbackKey = null;
+    return true;
+  }
+
+  choosePurify(): boolean {
+    if (this.phase !== 'command_select' || !this.isCorrupted) return false;
+    const player = this.getActivePlayer();
+    if (!player || player.hp <= 0) return false;
+
+    this.purifyActionPending = true;
     this.pendingPlayerMove = BASIC_STRIKE_MOVE;
     this.timingProgress01 = 0;
     this.phase = 'attack_timing';
@@ -318,6 +341,27 @@ export class BattleSession {
       const grade = evaluateActionTiming(offsetMs, cmd, this.timingMode, 'attack');
       this.lastTimingGrade = grade;
       this.lastTimingRole = 'attack';
+
+      if (this.purifyActionPending) {
+        this.purifyActionPending = false;
+        this.pendingPlayerMove = null;
+        const hpRatio = this.enemy.hp / Math.max(1, this.enemy.maxHp);
+        const basePurify = hpRatio <= 0.6 ? 55 : 35;
+        const mult = grade === 'perfect' ? 1.4 : grade === 'good' ? 1.15 : 1.0;
+        this.purifyProgress = Math.min(100, Math.round(this.purifyProgress + basePurify * mult));
+        this.lastDamageDealt = 0;
+        this.lastTypeEffectiveness = 1.0;
+
+        if (this.purifyProgress >= 100) {
+          this.handleEnemyDefeated();
+          this.phase = 'purified';
+          this.lastLog = { key: 'battle.purified_success' };
+        } else {
+          this.lastLog = { key: 'battle.log_purify_step', params: { pct: this.purifyProgress } };
+          this.beginEnemyGuardPhase();
+        }
+        return { grade, damage: 0 };
+      }
 
       const player = this.getActivePlayer();
       const playerSpec = this.findSpec(player.speciesId);
@@ -530,6 +574,7 @@ export class BattleSession {
     }
     if (
       this.phase === 'victory' ||
+      this.phase === 'purified' ||
       this.phase === 'captured' ||
       this.phase === 'escaped' ||
       this.phase === 'defeat_safe_retreat'

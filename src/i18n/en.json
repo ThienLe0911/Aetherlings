@@ -490,6 +490,35 @@
   "field_skill.missing_aether": "You need an Aetherling of Aether element in your party to dispel this mist!",
   "field_skill.used_toast": "Elemental Field Skill cleared the path!",
 
-  "roaming.gentle_wave": "{name} tilts its head gently at you! (Befriending arrives in Slice 8.)",
-  "roaming.corrupted_encounter_toast": "Encountered a Corrupted {name}! Prepare to battle or Purify!"
+  "roaming.gentle_wave": "{name} tilts its head gently at you!",
+  "roaming.corrupted_encounter_toast": "Encountered a Corrupted {name}! Prepare to battle or Purify!",
+
+  "item.sun_nectar.name": "Sun Nectar",
+  "item.sun_nectar.desc": "Golden sweet blossom nectar — favorite treat of Fire Aetherlings (heals 25 HP).",
+  "item.star_biscuit.name": "Starlight Biscuit",
+  "item.star_biscuit.desc": "Crisp cosmic shortbread — prized by Earth & Aether companions (heals 30 HP).",
+
+  "settings.timing_chill": "Chill",
+  "battle.timing_chill_badge": "CHILL MODE · WIDE TIMING",
+  "battle.btn_purify": "Purify",
+  "battle.purify_meter": "Purify: {pct}%",
+  "battle.log_purify_step": "Purifying light calms the corruption ({pct}%)!",
+  "battle.purified_success": "Purification complete! The Aetherling breaks free in peace!",
+  "battle.purified_summary": "Successfully Purified {name} from corruption!",
+  "battle.purified_toast": "Corrupted Aetherling freed (+40 Bond)!",
+
+  "befriend.title": "Befriend — {name}",
+  "befriend.bond_label": "Bond Level: {bond}/100",
+  "befriend.observe_btn": "Observe Behavior",
+  "befriend.observed_badge": "Observed in Journal",
+  "befriend.unobserved_hint": "Observe gently first to learn its daily habit & favorite food!",
+  "befriend.fav_hint": "Favorite treat: {food}",
+  "befriend.habit_resting": "Habit: Loves napping on sunlit mossy grass",
+  "befriend.habit_foraging": "Habit: Happily forages sweet berries and herbs",
+  "befriend.habit_wandering": "Habit: Curiously strolls while watching drifting clouds",
+  "befriend.feed_btn": "Offer Treat",
+  "befriend.no_food": "You have none of this treat left in your bag!",
+  "befriend.fed_favorite": "A favorite treat! Bond +{delta}!",
+  "befriend.fed_normal": "Happily accepted! Bond +{delta}.",
+  "befriend.recruited_toast": "{name} trusts you completely and joined your journey!"
 }

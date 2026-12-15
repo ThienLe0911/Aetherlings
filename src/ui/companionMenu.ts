@@ -1,3 +1,4 @@
+import { getFavoriteFoodForElement } from '../domain/befriendSystem';
 import type { GameSessionController } from '../app/gameSession';
 
 export class CompanionMenuView {
@@ -301,6 +302,8 @@ export class CompanionMenuView {
 
     for (const spec of this.session.creatureBundle.creatures.creatures) {
       const entry = this.session.roster.getDexEntry(spec.id);
+      const isObserved = this.session.caretakerState.observedSpecies.includes(spec.id);
+      const bond = this.session.caretakerState.creatureBonds[spec.id] ?? 0;
       const tile = document.createElement('div');
       tile.className = `dex-tile ${entry.caught ? 'is-caught' : entry.seen ? 'is-seen' : 'is-unseen'}`;
       tile.dataset.testid = `dex-entry-${spec.id}`;
@@ -308,10 +311,24 @@ export class CompanionMenuView {
       const icon = this.createCreatureIcon(spec.dexNumber, entry.seen);
       const label = document.createElement('div');
       label.className = 'dex-label';
-      label.innerHTML = `
-        <strong>#${String(spec.dexNumber).padStart(3, '0')} ${entry.seen ? i18n.t(spec.nameKey) : '???'}</strong>
-        <span class="companion-meta">${entry.caught ? i18n.t(spec.loreKey) : i18n.t('menu.dex_unknown')}</span>
-      `;
+      const title = document.createElement('strong');
+      title.textContent = `#${String(spec.dexNumber).padStart(3, '0')} ${entry.seen ? i18n.t(spec.nameKey) : '???'}`;
+      const meta = document.createElement('span');
+      meta.className = 'companion-meta';
+      const primaryEl = spec.elements[0] ?? 'grass';
+      const favId = getFavoriteFoodForElement(primaryEl);
+      const favItem = this.session.bundle.items.items.find((i) => i.id === favId);
+      const favName = favItem ? i18n.t(favItem.nameKey) : favId;
+      if (entry.caught) {
+        meta.textContent = isObserved
+          ? `${i18n.t(spec.loreKey)} · ${i18n.t('befriend.fav_hint', { food: favName })} · ${i18n.t('befriend.bond_label', { bond })}`
+          : i18n.t(spec.loreKey);
+      } else if (isObserved) {
+        meta.textContent = `${i18n.t('befriend.observed_badge')} · ${i18n.t('befriend.fav_hint', { food: favName })} · ${i18n.t('befriend.bond_label', { bond })}`;
+      } else {
+        meta.textContent = i18n.t('menu.dex_unknown');
+      }
+      label.append(title, meta);
 
       tile.appendChild(icon);
       tile.appendChild(label);

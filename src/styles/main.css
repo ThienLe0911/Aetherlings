@@ -414,7 +414,8 @@ body,
 
 .seg-btn {
   flex: 1;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 8px 10px;
   border-radius: 8px;
   border: 2px solid var(--wood-mid);
@@ -1193,4 +1194,30 @@ body,
   align-self: center;
   min-width: 180px;
   min-height: 48px;
+}
+
+.battle-action-grid-5 {
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
+
+.befriend-modal {
+  width: min(640px, 95vw);
+  max-height: min(86vh, 660px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.befriend-bond-track {
+  height: 12px;
+}
+
+.befriend-note {
+  margin: 2px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4b2718;
 }

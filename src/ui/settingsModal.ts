@@ -13,6 +13,7 @@ export class SettingsModalView {
   private readonly timingLabelEl: HTMLElement;
   private readonly btnTimingStd: HTMLButtonElement;
   private readonly btnTimingRelax: HTMLButtonElement;
+  private readonly btnTimingChill: HTMLButtonElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly session: GameSessionController;
 
@@ -49,6 +50,7 @@ export class SettingsModalView {
           <div class="settings-segmented">
             <button type="button" class="seg-btn" data-testid="btn-timing-standard"></button>
             <button type="button" class="seg-btn" data-testid="btn-timing-relaxed"></button>
+            <button type="button" class="seg-btn" data-testid="btn-timing-chill"></button>
           </div>
         </div>
 
@@ -69,6 +71,7 @@ export class SettingsModalView {
     this.timingLabelEl = this.root.querySelector('[data-role="timing-label"]')!;
     this.btnTimingStd = this.root.querySelector('[data-testid="btn-timing-standard"]')!;
     this.btnTimingRelax = this.root.querySelector('[data-testid="btn-timing-relaxed"]')!;
+    this.btnTimingChill = this.root.querySelector('[data-testid="btn-timing-chill"]')!;
     this.closeBtn = this.root.querySelector('[data-testid="btn-close-settings"]')!;
 
     this.btnVi.addEventListener('click', () => this.session.setLocale('vi'));
@@ -83,6 +86,7 @@ export class SettingsModalView {
 
     this.btnTimingStd.addEventListener('click', () => this.session.setTimingMode('standard'));
     this.btnTimingRelax.addEventListener('click', () => this.session.setTimingMode('relaxed'));
+    this.btnTimingChill.addEventListener('click', () => this.session.setTimingMode('chill'));
 
     this.closeBtn.addEventListener('click', () => this.session.setSettingsOpen(false));
 
@@ -115,8 +119,10 @@ export class SettingsModalView {
     this.timingLabelEl.textContent = t('settings.timing_mode');
     this.btnTimingStd.textContent = t('settings.timing_standard');
     this.btnTimingRelax.textContent = t('settings.timing_relaxed');
+    this.btnTimingChill.textContent = t('settings.timing_chill');
     this.btnTimingStd.classList.toggle('is-active', s.timingMode === 'standard');
     this.btnTimingRelax.classList.toggle('is-active', s.timingMode === 'relaxed');
+    this.btnTimingChill.classList.toggle('is-active', s.timingMode === 'chill');
 
     this.closeBtn.textContent = t('settings.close_btn');
   }

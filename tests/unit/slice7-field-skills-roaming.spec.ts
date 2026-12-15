@@ -163,6 +163,7 @@ describe('Slice 7 — Field Skills & Visible Roaming Creatures', () => {
     const gentleEvents = session.tick(0.016, makeIdleInput({ interactPressed: true }));
     expect(gentleEvents.some((e) => e.type === 'roaming_creature_interacted')).toBe(true);
     expect(session.getScreen()).toBe('overworld');
+    session.closeBefriendModal();
     session.sim.dialogue.close();
 
     session.tick(0.4);

@@ -5,6 +5,7 @@ import { GameLoop } from './engine/loop';
 import { loadSpriteAssets, WorldRenderer } from './engine/renderer';
 import { DialogueBoxView } from './ui/dialogueBox';
 import { BattleView } from './ui/battleView';
+import { BefriendModalView } from './ui/befriendModal';
 import { CompanionMenuView } from './ui/companionMenu';
 import { HudView } from './ui/hud';
 import { SaveModalView } from './ui/saveModal';
@@ -47,6 +48,8 @@ export interface AetherlingsDebugApi {
     battle: {
       phase: string;
       isTrainerBattle: boolean;
+      isCorrupted: boolean;
+      purifyProgress: number;
       enemySpeciesId: string;
       enemyHp: number;
       enemyMaxHp: number;
@@ -56,6 +59,16 @@ export interface AetherlingsDebugApi {
       timingProgress01: number;
       lastTimingGrade: string | null;
     } | null;
+    befriendSpeciesId: string | null;
+    caretakerState: {
+      creatureBonds: Record<string, number>;
+      observedSpecies: string[];
+      harvestBasket: Record<string, number>;
+      discoveredMemories: string[];
+      worldTimeMinutes: number;
+      weatherState: string;
+    };
+    roamingList: Array<{ uid: string; speciesId: string; temperament: string; x: number; y: number }>;
     roster: {
       partyCount: number;
       boxCount: number;
@@ -71,7 +84,8 @@ export interface AetherlingsDebugApi {
     };
   };
   teleportTile: (tileX: number, tileY: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
-  startWildBattle: (speciesId: string, level: number) => void;
+  teleportPx: (x: number, y: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
+  startWildBattle: (speciesId: string, level: number, isCorrupted?: boolean) => void;
   giveItem: (itemId: string, quantity: number) => void;
   openCompanionTab: (tab: 'party' | 'bag' | 'dex' | null) => void;
   setSaveModalOpen: (open: boolean) => void;
@@ -117,6 +131,7 @@ async function bootstrap(): Promise<void> {
   new ShopModalView(uiLayer, session);
   new StarterModalView(uiLayer, session);
   new VictoryModalView(uiLayer, session);
+  new BefriendModalView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
@@ -130,6 +145,7 @@ async function bootstrap(): Promise<void> {
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
       !session.isVictoryModalOpen() &&
+      !session.getBefriendTarget() &&
       !session.sim.dialogue.isOpen()
     ) {
       ev.preventDefault();
@@ -146,6 +162,7 @@ async function bootstrap(): Promise<void> {
       !session.isShopOpen() &&
       !session.isStarterModalOpen() &&
       !session.isVictoryModalOpen() &&
+      !session.getBefriendTarget() &&
       session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
   });
@@ -222,6 +239,8 @@ async function bootstrap(): Promise<void> {
           ? {
               phase: b.phase,
               isTrainerBattle: b.isTrainerBattle,
+              isCorrupted: b.isCorrupted,
+              purifyProgress: b.purifyProgress,
               enemySpeciesId: b.enemy.speciesId,
               enemyHp: b.enemy.hp,
               enemyMaxHp: b.enemy.maxHp,
@@ -232,6 +251,22 @@ async function bootstrap(): Promise<void> {
               lastTimingGrade: b.lastTimingGrade
             }
           : null,
+        befriendSpeciesId: session.getBefriendTarget()?.speciesId ?? null,
+        caretakerState: {
+          creatureBonds: { ...session.caretakerState.creatureBonds },
+          observedSpecies: [...session.caretakerState.observedSpecies],
+          harvestBasket: { ...session.caretakerState.harvestBasket },
+          discoveredMemories: [...session.caretakerState.discoveredMemories],
+          worldTimeMinutes: session.caretakerState.worldTimeMinutes,
+          weatherState: session.caretakerState.weatherState
+        },
+        roamingList: session.roaming.getStates().map((r) => ({
+          uid: r.uid,
+          speciesId: r.speciesId,
+          temperament: r.temperament,
+          x: r.x,
+          y: r.y
+        })),
         roster: {
           partyCount: session.roster.party.length,
           boxCount: session.roster.box.length,
@@ -248,8 +283,13 @@ async function bootstrap(): Promise<void> {
       session.sim.setPlayerPositionPx(tileX * ts + ts * 0.5, tileY * ts + ts * 0.5, facing);
       session.camera.snapTo(session.sim.player.x, session.sim.player.y);
     },
-    startWildBattle: (speciesId, level) => {
-      session.startWildBattle(speciesId, level);
+    teleportPx: (x, y, facing) => {
+      session.setStarterModalOpen(false);
+      session.sim.setPlayerPositionPx(x, y, facing);
+      session.camera.snapTo(session.sim.player.x, session.sim.player.y);
+    },
+    startWildBattle: (speciesId, level, isCorrupted) => {
+      session.startWildBattle(speciesId, level, undefined, Boolean(isCorrupted));
     },
     giveItem: (itemId, quantity) => {
       session.sim.inventory[itemId] = (session.sim.inventory[itemId] ?? 0) + quantity;

@@ -1,4 +1,9 @@
-import type { CreatureInstance, Direction, GameSettings } from './types';
+import type {
+  CaretakerStateV1,
+  CreatureInstance,
+  Direction,
+  GameSettings
+} from './types';
 
 export type SaveSlotId = 'auto' | 'slot_1' | 'slot_2' | 'slot_3';
 
@@ -47,6 +52,7 @@ export interface SaveDataV1 {
   inventory: Record<string, number>;
   worldState: SaveWorldStateV1;
   expansionHooks: ExpansionHooksV1;
+  caretakerState?: CaretakerStateV1;
 }
 
 export type SaveValidationResult =
@@ -111,6 +117,66 @@ function isValidCreatureRecord(raw: unknown): raw is CreatureInstance {
   return true;
 }
 
+const VALID_WEATHER_STATES = new Set(['clear', 'breeze', 'light_rain', 'firefly_mist']);
+const VALID_MEAL_BUFF_TYPES = new Set(['bond_boost', 'guard_boost', 'exp_boost', 'stamina_regen']);
+
+function isValidCaretakerState(raw: unknown): boolean {
+  if (!isObjectRecord(raw)) return false;
+
+  if (!isObjectRecord(raw.creatureBonds)) return false;
+  for (const val of Object.values(raw.creatureBonds)) {
+    if (!isFiniteRange(val, 0, 100)) return false;
+  }
+  if (!isStringArray(raw.observedSpecies)) return false;
+  if (!isStringArray(raw.discoveredMemories)) return false;
+
+  if (!Array.isArray(raw.gardenPlots) || raw.gardenPlots.length > 16) return false;
+  for (const p of raw.gardenPlots) {
+    if (!isObjectRecord(p)) return false;
+    if (!isFiniteRange(p.plotIndex, 0, 15)) return false;
+    if (p.seedId !== null && typeof p.seedId !== 'string') return false;
+    if (p.cropId !== null && typeof p.cropId !== 'string') return false;
+    if (!isFiniteRange(p.growthPct, 0, 100)) return false;
+    if (typeof p.watered !== 'boolean') return false;
+  }
+
+  if (!isObjectRecord(raw.harvestBasket)) return false;
+  for (const qty of Object.values(raw.harvestBasket)) {
+    if (!isFiniteRange(qty, 0, Number.MAX_SAFE_INTEGER)) return false;
+  }
+
+  if (raw.returnWaystone !== null) {
+    const rw = raw.returnWaystone;
+    if (
+      !isObjectRecord(rw) ||
+      typeof rw.mapId !== 'string' ||
+      rw.mapId.length === 0 ||
+      !isFiniteRange(rw.x, 0, 1000) ||
+      !isFiniteRange(rw.y, 0, 1000) ||
+      !VALID_DIRECTIONS.has(rw.facing as Direction)
+    ) {
+      return false;
+    }
+  }
+
+  if (raw.activeMealBuff !== null) {
+    const mb = raw.activeMealBuff;
+    if (
+      !isObjectRecord(mb) ||
+      typeof mb.buffType !== 'string' ||
+      !VALID_MEAL_BUFF_TYPES.has(mb.buffType) ||
+      !isFiniteRange(mb.remainingStepsOrBattles, 0, 9999)
+    ) {
+      return false;
+    }
+  }
+
+  if (!isFiniteRange(raw.worldTimeMinutes, 0, 1440)) return false;
+  if (!VALID_WEATHER_STATES.has(raw.weatherState as string)) return false;
+
+  return true;
+}
+
 export function validateSaveDataV1(raw: unknown): SaveValidationResult {
   const errors: string[] = [];
   if (!isObjectRecord(raw)) {
@@ -133,7 +199,11 @@ export function validateSaveDataV1(raw: unknown): SaveValidationResult {
     if (raw.settings.locale !== 'vi' && raw.settings.locale !== 'en') {
       errors.push('Invalid settings.locale.');
     }
-    if (raw.settings.timingMode !== 'standard' && raw.settings.timingMode !== 'relaxed') {
+    if (
+      raw.settings.timingMode !== 'standard' &&
+      raw.settings.timingMode !== 'relaxed' &&
+      raw.settings.timingMode !== 'chill'
+    ) {
       errors.push('Invalid settings.timingMode.');
     }
     if (!isFiniteRange(raw.settings.bgmVolume, 0, 1) || !isFiniteRange(raw.settings.sfxVolume, 0, 1)) {
@@ -217,6 +287,10 @@ export function validateSaveDataV1(raw: unknown): SaveValidationResult {
     !isFiniteRange(raw.expansionHooks.reservedSanctuaryPlotLevel, 0, 99)
   ) {
     errors.push('Invalid expansionHooks object.');
+  }
+
+  if (raw.caretakerState !== undefined && !isValidCaretakerState(raw.caretakerState)) {
+    errors.push('Invalid caretakerState object.');
   }
 
   if (errors.length > 0) {
