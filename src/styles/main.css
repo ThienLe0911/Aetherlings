@@ -533,6 +533,13 @@ body,
   background: linear-gradient(180deg, #a9ee79 0%, #58a64d 100%);
 }
 
+.btn-skill {
+  grid-column: 1;
+  grid-row: 1;
+  background: linear-gradient(180deg, #f9b5e4 0%, #9b59b6 100%);
+  color: #fffdf6;
+}
+
 .btn-interact.is-highlighted {
   box-shadow: 0 0 18px rgba(169, 238, 121, 0.95);
 }

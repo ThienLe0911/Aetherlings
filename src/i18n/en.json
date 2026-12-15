@@ -465,5 +465,31 @@
   "victory.title": "🏆 Hall of Fame — Part 1 Complete! 🏆",
   "victory.subtitle": "You united all 3 Shrine Seals and conquered Void Warden Aetherion!",
   "victory.postgame_hint": "Post-Game unlocked: Enter Northern Astral Gate to catch #024 Aetherion & stamp your Part 2 Save!",
-  "victory.continue_btn": "Continue Post-Game"
+  "victory.continue_btn": "Continue Post-Game",
+
+  "touch.skill": "SKILL",
+
+  "field_skill.fire.name": "Ember Clear (Fire)",
+  "field_skill.fire.cleared": "Your Fire Aetherling burned away the dense thorns, revealing a reward!",
+  "field_skill.water.name": "Tide Flow (Water)",
+  "field_skill.water.cleared": "Your Water Aetherling calmed the surge, clearing the coastal barrier!",
+  "field_skill.grass.name": "Vine Weaver (Grass)",
+  "field_skill.grass.cleared": "Your Grass Aetherling wove living vines into a sturdy bridge!",
+  "field_skill.electric.name": "Spark Relay (Electric)",
+  "field_skill.electric.cleared": "Your Electric Aetherling energized the ancient relay pedestal!",
+  "field_skill.earth.name": "Terra Dig (Earth)",
+  "field_skill.earth.cleared": "Your Earth Aetherling unearthed a hidden treasure cache!",
+  "field_skill.aether.name": "Astral Dispel (Aether)",
+  "field_skill.aether.cleared": "Your Aether companion dispelled the shimmering void mist!",
+
+  "field_skill.missing_fire": "You need a Fire Aetherling in your party to clear this (press F or SKILL).",
+  "field_skill.missing_water": "You need a Water Aetherling in your party to clear this water barrier!",
+  "field_skill.missing_grass": "You need a Grass Aetherling in your party to grow a vine bridge here!",
+  "field_skill.missing_electric": "You need an Electric Aetherling in your party to charge this relay!",
+  "field_skill.missing_earth": "You need an Earth Aetherling in your party to dig up this ancient mound!",
+  "field_skill.missing_aether": "You need an Aetherling of Aether element in your party to dispel this mist!",
+  "field_skill.used_toast": "Elemental Field Skill cleared the path!",
+
+  "roaming.gentle_wave": "{name} tilts its head gently at you! (Befriending arrives in Slice 8.)",
+  "roaming.corrupted_encounter_toast": "Encountered a Corrupted {name}! Prepare to battle or Purify!"
 }

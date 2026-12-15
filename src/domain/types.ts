@@ -211,6 +211,37 @@ export interface MapUnlockTile {
   newCollision: number;
 }
 
+export type FieldObstacleKind =
+  | 'thorn_bush'
+  | 'ancient_brazier'
+  | 'tide_barrier'
+  | 'dry_sprout'
+  | 'vine_gap'
+  | 'volt_relay'
+  | 'buried_mound'
+  | 'mist_veil';
+
+export type RoamingBehavior = 'wandering' | 'resting' | 'foraging';
+export type RoamingTemperament = 'gentle' | 'corrupted';
+
+export interface RoamingCreatureRuntime {
+  uid: string;
+  speciesId: string;
+  level: number;
+  x: number;
+  y: number;
+  homeX: number;
+  homeY: number;
+  facing: Direction;
+  behavior: RoamingBehavior;
+  temperament: RoamingTemperament;
+  moveTimer: number;
+  pauseTimer: number;
+  vx: number;
+  vy: number;
+  bobPhase: number;
+}
+
 export interface MapInteractiveObject {
   uid: string;
   mapId: string;
@@ -223,6 +254,7 @@ export interface MapInteractiveObject {
     | 'puzzle_gate'
     | 'crystal_altar'
     | 'astral_monument'
+    | 'field_obstacle'
     | 'starter_altar';
   x: number;
   y: number;
@@ -234,6 +266,8 @@ export interface MapInteractiveObject {
   setsWorldFlag?: string;
   unlockWhenAllFlags?: string[];
   unlockTiles?: MapUnlockTile[];
+  obstacleKind?: FieldObstacleKind;
+  requiredElement?: ElementType;
   summonWild?: {
     speciesId: string;
     level: number;

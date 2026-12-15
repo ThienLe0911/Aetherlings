@@ -1,4 +1,4 @@
-export type TouchActionButton = 'jump' | 'dash' | 'interact';
+export type TouchActionButton = 'jump' | 'dash' | 'interact' | 'skill';
 
 export interface InputSnapshot {
   moveX: number;
@@ -6,6 +6,7 @@ export interface InputSnapshot {
   dash: boolean;
   jumpPressed: boolean;
   interactPressed: boolean;
+  fieldSkillPressed?: boolean;
   settingsPressed: boolean;
 }
 
@@ -13,6 +14,7 @@ export class UnifiedInputController {
   private readonly heldKeys = new Set<string>();
   private jumpPressQueue = 0;
   private interactPressQueue = 0;
+  private fieldSkillPressQueue = 0;
   private settingsPressQueue = 0;
 
   private dpadPointerId: number | null = null;
@@ -22,7 +24,8 @@ export class UnifiedInputController {
   private readonly touchPointers: Record<TouchActionButton, Set<number>> = {
     jump: new Set<number>(),
     dash: new Set<number>(),
-    interact: new Set<number>()
+    interact: new Set<number>(),
+    skill: new Set<number>()
   };
 
   attachKeyboard(target: Window): () => void {
@@ -65,6 +68,8 @@ export class UnifiedInputController {
         this.jumpPressQueue += 1;
       } else if (code === 'KeyE' || code === 'Enter') {
         this.interactPressQueue += 1;
+      } else if (code === 'KeyF') {
+        this.fieldSkillPressQueue += 1;
       } else if (code === 'Escape' || code === 'KeyM') {
         this.settingsPressQueue += 1;
       }
@@ -104,6 +109,7 @@ export class UnifiedInputController {
     if (wasEmpty) {
       if (button === 'jump') this.jumpPressQueue += 1;
       if (button === 'interact') this.interactPressQueue += 1;
+      if (button === 'skill') this.fieldSkillPressQueue += 1;
     }
   }
 
@@ -134,11 +140,13 @@ export class UnifiedInputController {
       dash,
       jumpPressed: this.jumpPressQueue > 0,
       interactPressed: this.interactPressQueue > 0,
+      fieldSkillPressed: this.fieldSkillPressQueue > 0,
       settingsPressed: this.settingsPressQueue > 0
     };
 
     if (this.jumpPressQueue > 0) this.jumpPressQueue -= 1;
     if (this.interactPressQueue > 0) this.interactPressQueue -= 1;
+    if (this.fieldSkillPressQueue > 0) this.fieldSkillPressQueue -= 1;
     if (this.settingsPressQueue > 0) this.settingsPressQueue -= 1;
     return snap;
   }
@@ -151,6 +159,7 @@ export class UnifiedInputController {
     this.heldKeys.clear();
     this.jumpPressQueue = 0;
     this.interactPressQueue = 0;
+    this.fieldSkillPressQueue = 0;
     this.settingsPressQueue = 0;
     this.dpadPointerId = null;
     this.touchMoveX = 0;
@@ -158,5 +167,6 @@ export class UnifiedInputController {
     this.touchPointers.jump.clear();
     this.touchPointers.dash.clear();
     this.touchPointers.interact.clear();
+    this.touchPointers.skill.clear();
   }
 }

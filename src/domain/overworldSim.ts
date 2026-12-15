@@ -1,14 +1,23 @@
 import { moveWithCornerSlide, nudgeToNearestSafeGround } from './collision';
 import { DialogueController } from './dialogueController';
 import {
+  canUseFieldSkillOnObstacle,
+  ELEMENT_FIELD_SKILL_MAP,
+  getMissingElementHintKey,
+  resolveObstacleRequiredElement
+} from './fieldSkills';
+import {
   CollisionType,
   type Direction,
+  type ElementType,
+  type FieldObstacleKind,
   type MapConfig,
   type MapInteractiveObject,
   type MapNpcConfig,
   type MapObjectReward,
   type MapPortal,
-  type MapUnlockTile
+  type MapUnlockTile,
+  type RoamingCreatureRuntime
 } from './types';
 
 export interface SimInputFrame {
@@ -17,6 +26,7 @@ export interface SimInputFrame {
   dash: boolean;
   jumpPressed: boolean;
   interactPressed: boolean;
+  fieldSkillPressed?: boolean;
 }
 
 export type SimEvent =
@@ -50,6 +60,26 @@ export type SimEvent =
       shardId?: string;
       setsFlag?: string;
       setsExpansionHook?: 'northernAstralGateInspected';
+    }
+  | {
+      type: 'field_skill_used';
+      uid: string;
+      element: ElementType;
+      obstacleKind?: FieldObstacleKind;
+      reward?: MapObjectReward;
+    }
+  | {
+      type: 'field_skill_missing_element';
+      uid: string;
+      requiredElement: ElementType;
+    }
+  | {
+      type: 'roaming_creature_interacted';
+      creature: RoamingCreatureRuntime;
+    }
+  | {
+      type: 'roaming_corrupted_encounter';
+      creature: RoamingCreatureRuntime;
     };
 
 export interface InteractiveObjectRuntime {
@@ -92,9 +122,28 @@ export class OverworldSimulation {
   private pendingStarterOnDialogueClose = false;
   private starterOfferedOnce = false;
   private dexCount = 1;
+  private readonly partyElements = new Set<ElementType>();
+  private roamingActive = false;
+  private roamingCreatures: readonly RoamingCreatureRuntime[] = [];
 
   setDexCount(count: number): void {
     this.dexCount = Math.max(0, Math.floor(count));
+  }
+
+  setPartyElements(elements: Iterable<ElementType>): void {
+    this.partyElements.clear();
+    for (const el of elements) {
+      this.partyElements.add(el);
+    }
+  }
+
+  setRoamingActive(active: boolean): void {
+    this.roamingActive = active;
+  }
+
+  setRoamingCreatures(creatures: readonly RoamingCreatureRuntime[]): void {
+    this.roamingCreatures = creatures;
+    this.roamingActive = creatures.length > 0;
   }
 
   constructor(map: MapConfig, mapObjects: MapInteractiveObject[]) {
@@ -107,6 +156,15 @@ export class OverworldSimulation {
         bounceOffsetZ: 0,
         bounceVelocity: 0
       }));
+
+    for (const obj of this.objects) {
+      if (obj.config.type === 'field_obstacle' && !obj.opened) {
+        const idx = obj.config.y * this.map.width + obj.config.x;
+        if (idx >= 0 && idx < this.map.layers.collision.length) {
+          this.map.layers.collision[idx] = CollisionType.SOLID;
+        }
+      }
+    }
 
     const ts = map.tileSize;
     this.player = {
@@ -162,11 +220,18 @@ export class OverworldSimulation {
 
     for (const obj of this.objects) {
       if (
-        (obj.config.type === 'floor_switch' || obj.config.type === 'puzzle_gate') &&
+        (obj.config.type === 'floor_switch' ||
+          obj.config.type === 'puzzle_gate' ||
+          obj.config.type === 'field_obstacle') &&
         obj.opened &&
         obj.config.unlockTiles
       ) {
         this.applyUnlockTiles(obj.config.unlockTiles);
+      } else if (obj.config.type === 'field_obstacle' && !obj.opened) {
+        const idx = obj.config.y * this.map.width + obj.config.x;
+        if (idx >= 0 && idx < this.map.layers.collision.length) {
+          this.map.layers.collision[idx] = CollisionType.SOLID;
+        }
       }
     }
 
@@ -195,7 +260,15 @@ export class OverworldSimulation {
 
   getNearbyInteractableHint(): boolean {
     if (this.dialogue.isOpen()) return false;
-    return this.findFacingTarget() !== null;
+    if (this.findFacingTarget() !== null) return true;
+    if (this.findNearbyGentleCreature() !== null) return true;
+    const ts = this.map.tileSize;
+    return this.objects.some(
+      (obj) =>
+        obj.config.type === 'field_obstacle' &&
+        !obj.opened &&
+        Math.hypot(this.player.x - (obj.config.x * ts + ts * 0.5), this.player.y - (obj.config.y * ts + ts * 0.5)) <= 22
+    );
   }
 
   step(dtSeconds: number, input: SimInputFrame): SimEvent[] {
@@ -229,9 +302,33 @@ export class OverworldSimulation {
       return events;
     }
 
-    // 1. Trigger NPC / Signpost / Bench / Campfire / Shop / Trainer / Starter Altar interaction
+    // 0. Check Field Skill key (F) or Interact before unopened field_obstacle
+    if (input.fieldSkillPressed) {
+      const triggered = this.tryUseFieldSkill(events);
+      if (triggered) {
+        this.player.isMoving = false;
+        this.player.isDashing = false;
+        return events;
+      }
+    }
+
+    // 1. Trigger NPC / Signpost / Bench / Campfire / Shop / Trainer / Field Obstacle / Gentle Roaming interaction
     if (input.interactPressed || (input.jumpPressed && this.player.z === 0)) {
+      if (input.interactPressed && this.tryUseFieldSkill(events)) {
+        this.player.isMoving = false;
+        this.player.isDashing = false;
+        return events;
+      }
       const target = this.findFacingTarget(!input.interactPressed);
+      if (!target && input.interactPressed) {
+        const gentleTarget = this.findNearbyGentleCreature();
+        if (gentleTarget) {
+          this.player.isMoving = false;
+          this.player.isDashing = false;
+          events.push({ type: 'roaming_creature_interacted', creature: gentleTarget });
+          return events;
+        }
+      }
       if (target) {
         this.player.isMoving = false;
         this.player.isDashing = false;
@@ -394,11 +491,103 @@ export class OverworldSimulation {
       this.player.isDashing = false;
     }
 
-    // 5. Check Floor Switches & Map Portals (BR-S1-03: safe guard when requiredFlag is missing)
+    // 5. Check Floor Switches, Corrupted Roaming Contact & Map Portals (BR-S1-03)
     this.checkFloorSwitches(events);
+    this.checkCorruptedRoamingContact(events);
     this.checkPortals(events);
 
     return events;
+  }
+
+  private tryUseFieldSkill(events: SimEvent[]): boolean {
+    const ts = this.map.tileSize;
+    const reach = 16;
+    const fx =
+      this.player.x +
+      (this.player.facing === 'right' ? reach : this.player.facing === 'left' ? -reach : 0);
+    const fy =
+      this.player.y +
+      (this.player.facing === 'down' ? reach : this.player.facing === 'up' ? -reach : 0);
+
+    for (const obj of this.objects) {
+      if (obj.config.type !== 'field_obstacle' || obj.opened) continue;
+      const ox = obj.config.x * ts + ts * 0.5;
+      const oy = obj.config.y * ts + ts * 0.5;
+      const inFront = Math.hypot(fx - ox, fy - oy) <= 14;
+      const nearby = Math.hypot(this.player.x - ox, this.player.y - oy) <= 22;
+      if (!inFront && !nearby) continue;
+
+      const req = resolveObstacleRequiredElement(obj.config);
+      if (!canUseFieldSkillOnObstacle(this.partyElements, obj.config)) {
+        const hintKey = getMissingElementHintKey(req);
+        this.dialogue.open(null, [hintKey]);
+        events.push({
+          type: 'field_skill_missing_element',
+          uid: obj.config.uid,
+          requiredElement: req
+        });
+        return true;
+      }
+
+      obj.opened = true;
+      this.globalOpenedObjects.add(obj.config.uid);
+      if (obj.config.setsWorldFlag) {
+        this.worldFlags.add(obj.config.setsWorldFlag);
+      }
+      if (obj.config.unlockTiles && obj.config.unlockTiles.length > 0) {
+        this.applyUnlockTiles(obj.config.unlockTiles);
+      }
+      if (obj.config.reward) {
+        this.coins += obj.config.reward.coins;
+        this.inventory[obj.config.reward.itemId] =
+          (this.inventory[obj.config.reward.itemId] ?? 0) + obj.config.reward.quantity;
+      }
+      const successKey =
+        obj.config.dialogueKeys?.[0] ?? ELEMENT_FIELD_SKILL_MAP[req].successDialogueKey;
+      this.dialogue.open(null, [successKey]);
+      events.push({
+        type: 'field_skill_used',
+        uid: obj.config.uid,
+        element: req,
+        obstacleKind: obj.config.obstacleKind,
+        reward: obj.config.reward
+      });
+      this.evaluatePuzzleGates(events);
+      return true;
+    }
+    return false;
+  }
+
+  private findNearbyGentleCreature(): RoamingCreatureRuntime | null {
+    const ts = this.map.tileSize;
+    const fx =
+      this.player.x +
+      (this.player.facing === 'right' ? ts : this.player.facing === 'left' ? -ts : 0);
+    const fy =
+      this.player.y +
+      (this.player.facing === 'down' ? ts : this.player.facing === 'up' ? -ts : 0);
+
+    for (const c of this.roamingCreatures) {
+      if (c.temperament !== 'gentle') continue;
+      if (Math.hypot(fx - c.x, fy - c.y) <= 15 || Math.hypot(this.player.x - c.x, this.player.y - c.y) <= 20) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  private checkCorruptedRoamingContact(events: SimEvent[]): void {
+    if (this.player.z > 0 || this.encounterCooldown > 0) return;
+    for (const c of this.roamingCreatures) {
+      if (c.temperament !== 'corrupted') continue;
+      if (Math.hypot(this.player.x - c.x, this.player.y - c.y) <= 12) {
+        this.encounterCooldown = 1.6;
+        this.player.isMoving = false;
+        this.player.isDashing = false;
+        events.push({ type: 'roaming_corrupted_encounter', creature: c });
+        return;
+      }
+    }
   }
 
   private checkFloorSwitches(events: SimEvent[]): void {
@@ -461,7 +650,7 @@ export class OverworldSimulation {
   }
 
   private checkTallGrassEncounter(distMoved: number, events: SimEvent[]): void {
-    if (this.player.z > 0 || this.encounterCooldown > 0) return;
+    if (this.roamingActive || this.player.z > 0 || this.encounterCooldown > 0) return;
     const table = this.map.encounterTable;
     if (!table || table.length === 0) return;
 

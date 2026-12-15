@@ -42,6 +42,7 @@ export interface AetherlingsDebugApi {
     lightingPassSmoothing: boolean;
     activeLightCount: number;
     critterCount: number;
+    roamingCount: number;
     windTime: number;
     battle: {
       phase: string;
@@ -170,7 +171,8 @@ async function bootstrap(): Promise<void> {
           session.transition,
           session.wind,
           session.critters.getStates(),
-          session.mapTerrainVersion
+          session.mapTerrainVersion,
+          session.roaming.getStates()
         );
       }
     }
@@ -214,6 +216,7 @@ async function bootstrap(): Promise<void> {
         lightingPassSmoothing: tel.lightingPassSmoothing,
         activeLightCount: tel.activeLightCount,
         critterCount: session.critters.getStates().length,
+        roamingCount: session.roaming.getStates().length,
         windTime: session.wind.getTime(),
         battle: b
           ? {

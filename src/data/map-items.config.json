@@ -477,6 +477,150 @@
         "obj.astral_monument.line1",
         "obj.astral_monument.line2"
       ]
+    },
+    {
+      "uid": "meadow_thorn_bush",
+      "mapId": "emerald_meadow",
+      "type": "field_obstacle",
+      "obstacleKind": "thorn_bush",
+      "requiredElement": "fire",
+      "x": 18,
+      "y": 4,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_meadow_thorn",
+      "reward": {
+        "itemId": "honey_berry",
+        "quantity": 2,
+        "coins": 40
+      },
+      "unlockTiles": [
+        {
+          "x": 18,
+          "y": 4,
+          "newGroundTile": 2,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "glowwood_vine_gap",
+      "mapId": "glowshroom_woods",
+      "type": "field_obstacle",
+      "obstacleKind": "vine_gap",
+      "requiredElement": "grass",
+      "x": 7,
+      "y": 16,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_glowwood_vine",
+      "reward": {
+        "itemId": "stamina_tea",
+        "quantity": 2,
+        "coins": 50
+      },
+      "unlockTiles": [
+        {
+          "x": 7,
+          "y": 16,
+          "newGroundTile": 3,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "coast_tide_barrier",
+      "mapId": "cliffside_coast",
+      "type": "field_obstacle",
+      "obstacleKind": "tide_barrier",
+      "requiredElement": "water",
+      "x": 24,
+      "y": 5,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_coast_tide",
+      "reward": {
+        "itemId": "dew_potion",
+        "quantity": 2,
+        "coins": 60
+      },
+      "unlockTiles": [
+        {
+          "x": 24,
+          "y": 5,
+          "newGroundTile": 2,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "coast_buried_mound",
+      "mapId": "cliffside_coast",
+      "type": "field_obstacle",
+      "obstacleKind": "buried_mound",
+      "requiredElement": "earth",
+      "x": 9,
+      "y": 15,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_coast_mound",
+      "reward": {
+        "itemId": "super_aether_orb",
+        "quantity": 1,
+        "coins": 80
+      },
+      "unlockTiles": [
+        {
+          "x": 9,
+          "y": 15,
+          "newGroundTile": 2,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "tidal_volt_relay",
+      "mapId": "tidal_grotto_shrine",
+      "type": "field_obstacle",
+      "obstacleKind": "volt_relay",
+      "requiredElement": "electric",
+      "x": 18,
+      "y": 6,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_tidal_volt",
+      "reward": {
+        "itemId": "revive_leaf",
+        "quantity": 1,
+        "coins": 90
+      },
+      "unlockTiles": [
+        {
+          "x": 18,
+          "y": 6,
+          "newGroundTile": 8,
+          "newCollision": 0
+        }
+      ]
+    },
+    {
+      "uid": "summit_mist_veil",
+      "mapId": "storm_summit_sanctum",
+      "type": "field_obstacle",
+      "obstacleKind": "mist_veil",
+      "requiredElement": "aether",
+      "x": 20,
+      "y": 17,
+      "persistent": true,
+      "setsWorldFlag": "flag_obstacle_summit_mist",
+      "reward": {
+        "itemId": "super_aether_orb",
+        "quantity": 2,
+        "coins": 120
+      },
+      "unlockTiles": [
+        {
+          "x": 20,
+          "y": 17,
+          "newGroundTile": 8,
+          "newCollision": 0
+        }
+      ]
     }
   ]
 }

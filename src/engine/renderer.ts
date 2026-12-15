@@ -1,3 +1,4 @@
+import creaturesData from '../data/creatures.config.json';
 import { loadCharactersConfig, resolveSafeCharacterRenderFrame } from '../domain/characterSpriteSpec';
 import { SWEET_SPOT_PROGRESS, type BattleSession } from '../domain/battleEngine';
 import {
@@ -6,9 +7,11 @@ import {
   type CharacterAnimState,
   type CharactersConfigFile,
   type Direction,
+  type FieldObstacleKind,
   type MapConfig,
   type MapDecorProp,
-  type MapInteractiveObject
+  type MapInteractiveObject,
+  type RoamingCreatureRuntime
 } from '../domain/types';
 import type { AmbientCritterState } from '../domain/ambientCritters';
 import type { Camera2D } from './camera';
@@ -135,6 +138,8 @@ type EntityKind =
   | 'player'
   | 'npc'
   | 'critter'
+  | 'roaming_creature'
+  | 'field_obstacle'
   | 'tree'
   | 'boulder'
   | 'fence'
@@ -147,6 +152,32 @@ type EntityKind =
   | 'lab'
   | 'arch'
   | 'decorProp';
+
+const OBSTACLE_KIND_INDEX: Record<FieldObstacleKind, number> = {
+  thorn_bush: 0,
+  ancient_brazier: 1,
+  tide_barrier: 2,
+  dry_sprout: 3,
+  vine_gap: 4,
+  volt_relay: 5,
+  buried_mound: 6,
+  mist_veil: 7
+};
+
+const OBSTACLE_COLORS: ReadonlyArray<readonly [string, string]> = [
+  ['#3d6c3c', '#82c85d'],
+  ['#6a4a3a', '#f29f4b'],
+  ['#2a699e', '#7fe0f5'],
+  ['#7a6842', '#70c476'],
+  ['#4f3d2f', '#89ce5c'],
+  ['#525c73', '#f9db4f'],
+  ['#7a5436', '#c69363'],
+  ['#533673', '#c89bff']
+];
+
+const SPECIES_DEX_INDEX = new Map<string, number>(
+  creaturesData.creatures.map((c) => [c.id, Math.max(0, c.dexNumber - 1)])
+);
 
 interface EntitySlot {
   active: boolean;
@@ -163,6 +194,7 @@ interface EntitySlot {
   isDashing: boolean;
   spriteId: string;
   propKind: MapDecorProp['kind'];
+  behaviorIdx: number;
 }
 
 interface GrassTuft {
@@ -270,7 +302,8 @@ export class WorldRenderer {
     isMoving: false,
     isDashing: false,
     spriteId: '',
-    propKind: 'barrel'
+    propKind: 'barrel',
+    behaviorIdx: 0
   }));
 
   private readonly warmLightPool: WarmLightSlot[] = Array.from({ length: 48 }, () => ({
@@ -693,7 +726,8 @@ export class WorldRenderer {
     transition: TransitionController,
     wind: WindField,
     critters: readonly AmbientCritterState[] = [],
-    mapVersion = 1
+    mapVersion = 1,
+    roamingCreatures: readonly RoamingCreatureRuntime[] = []
   ): void {
     this.elapsedSec += realDeltaSec;
     this.ensureMapCache(map, mapVersion);
@@ -850,6 +884,27 @@ export class WorldRenderer {
         activeCount = this.pushEntity(activeCount, 'floor_switch', wy - 12, wx, wy, 0, 0, obj.opened, 'down', 0, false, false, obj.config.uid);
         continue;
       }
+      if (obj.config.type === 'field_obstacle') {
+        if (!obj.opened) {
+          const kindIdx = OBSTACLE_KIND_INDEX[obj.config.obstacleKind ?? 'thorn_bush'] ?? 0;
+          activeCount = this.pushEntity(
+            activeCount,
+            'field_obstacle',
+            wy,
+            wx,
+            wy,
+            0,
+            kindIdx,
+            false,
+            'down',
+            0,
+            false,
+            false,
+            obj.config.uid
+          );
+        }
+        continue;
+      }
       const kind: EntityKind = obj.config.type === 'signpost' ? 'signpost' : 'relic';
       activeCount = this.pushEntity(activeCount, kind, wy, wx, wy, obj.bounceOffsetZ, 0, obj.opened, 'down', 0, false, false, obj.config.uid);
     }
@@ -870,6 +925,37 @@ export class WorldRenderer {
         true,
         false,
         cr.id
+      );
+    }
+
+    for (let i = 0; i < roamingCreatures.length; i++) {
+      const rc = roamingCreatures[i];
+      if (
+        rc.x < camX - 24 ||
+        rc.y < camY - 24 ||
+        rc.x > camX + WORLD_VIEW_W + 24 ||
+        rc.y > camY + WORLD_VIEW_H + 24
+      ) {
+        continue;
+      }
+      const dexIdx = SPECIES_DEX_INDEX.get(rc.speciesId) ?? 0;
+      const bIdx = rc.behavior === 'resting' ? 1 : rc.behavior === 'foraging' ? 2 : 0;
+      activeCount = this.pushEntity(
+        activeCount,
+        'roaming_creature',
+        rc.y + 4,
+        rc.x,
+        rc.y + 4,
+        0,
+        dexIdx,
+        rc.temperament === 'corrupted',
+        rc.facing,
+        rc.bobPhase,
+        rc.behavior !== 'resting',
+        false,
+        rc.uid,
+        'barrel',
+        bIdx
       );
     }
 
@@ -1200,7 +1286,8 @@ export class WorldRenderer {
     isMoving: boolean,
     isDashing: boolean,
     spriteId: string,
-    propKind: MapDecorProp['kind'] = 'barrel'
+    propKind: MapDecorProp['kind'] = 'barrel',
+    behaviorIdx = 0
   ): number {
     if (activeCount >= this.entityPool.length) return activeCount;
     const slot = this.entityPool[activeCount];
@@ -1218,6 +1305,7 @@ export class WorldRenderer {
     slot.isDashing = isDashing;
     slot.spriteId = spriteId;
     slot.propKind = propKind;
+    slot.behaviorIdx = behaviorIdx;
     return activeCount + 1;
   }
 
@@ -1286,6 +1374,69 @@ export class WorldRenderer {
       pctx.fillRect(sx - 5, sy - 8, 10, 6);
       pctx.fillStyle = slot.flag ? '#9df0ab' : '#fff09c';
       pctx.fillRect(sx - 3, sy - 7, 6, 3);
+      return;
+    }
+
+    if (slot.kind === 'field_obstacle') {
+      pctx.fillStyle = 'rgba(28, 25, 40, 0.36)';
+      pctx.fillRect(sx - 7, sy - 2, 14, 3);
+      pctx.fillStyle = '#262335';
+      pctx.fillRect(sx - 7, sy - 14, 14, 13);
+      const pair = OBSTACLE_COLORS[slot.variant] ?? OBSTACLE_COLORS[0];
+      pctx.fillStyle = pair[0];
+      pctx.fillRect(sx - 6, sy - 13, 12, 11);
+      const pulse = Math.floor(this.elapsedSec * 4) % 2;
+      pctx.fillStyle = pair[1];
+      pctx.fillRect(sx - 3 + pulse, sy - 10, 5, 4);
+      pctx.fillRect(sx - 1, sy - 12 - pulse, 3, 2);
+      return;
+    }
+
+    if (slot.kind === 'roaming_creature') {
+      const animFrame = Math.floor(this.elapsedSec * 2.4 + slot.animTimer) % 2;
+      const idx = slot.variant;
+      const col = idx % 8;
+      const row = Math.floor(idx / 8);
+      const srcX = col * 64 + animFrame * 32;
+      const srcY = row * 32;
+      const bob = slot.isMoving ? Math.round(Math.sin(slot.animTimer * 1.4)) : 0;
+
+      // Shadow
+      pctx.fillStyle = slot.flag ? 'rgba(104, 32, 142, 0.52)' : 'rgba(28, 25, 40, 0.34)';
+      pctx.fillRect(sx - 8, sy - 2, 16, 3);
+
+      // Integer 1:1 32x32 crisp pixel blit
+      if (slot.facing === 'left') {
+        pctx.save();
+        pctx.translate(sx, 0);
+        pctx.scale(-1, 1);
+        pctx.drawImage(this.assets.creatures, srcX, srcY, 32, 32, -16, sy - 30 + bob, 32, 32);
+        pctx.restore();
+      } else {
+        pctx.drawImage(this.assets.creatures, srcX, srcY, 32, 32, sx - 16, sy - 30 + bob, 32, 32);
+      }
+
+      if (slot.flag) {
+        pctx.fillStyle = '#c464ff';
+        pctx.fillRect(sx - 8, sy - 28 + bob, 2, 2);
+        pctx.fillRect(sx + 7, sy - 25 + bob, 2, 2);
+      } else {
+        const floatY = sy - 32 + (Math.floor(this.elapsedSec * 2 + slot.animTimer) % 2);
+        if (slot.behaviorIdx === 1) {
+          pctx.fillStyle = '#b9f3ff';
+          pctx.fillRect(sx + 3, floatY, 3, 1);
+          pctx.fillRect(sx + 4, floatY + 1, 1, 1);
+          pctx.fillRect(sx + 3, floatY + 2, 3, 1);
+        } else if (slot.behaviorIdx === 2) {
+          pctx.fillStyle = '#ffe97f';
+          pctx.fillRect(sx + 3, floatY, 3, 1);
+          pctx.fillRect(sx + 5, floatY + 1, 1, 3);
+          pctx.fillRect(sx + 3, floatY + 3, 2, 2);
+        } else {
+          pctx.fillStyle = '#9ff7a3';
+          pctx.fillRect(sx + 4, floatY + 1, 2, 2);
+        }
+      }
       return;
     }
 

@@ -13,6 +13,7 @@ import {
 } from '../domain/mapRegistry';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
 import { QuestTracker } from '../domain/questEngine';
+import { RoamingCreatureSystem } from '../domain/roamingCreatures';
 import {
   createDefaultExpansionHooks,
   parseAndValidateSaveJson,
@@ -24,6 +25,7 @@ import {
 import { buyShopItem, sellShopItem, type ShopTransactionResult } from '../domain/shopSystem';
 import type {
   Direction,
+  ElementType,
   GameDataBundle,
   GameSettings,
   Locale,
@@ -54,6 +56,7 @@ export class GameSessionController {
   readonly particles = new ParticlePool(180);
   readonly wind = new WindField();
   critters: AmbientCritterSystem;
+  roaming: RoamingCreatureSystem;
   readonly transition = new TransitionController();
   readonly audio: AudioEngine;
   readonly settings: GameSettings;
@@ -113,6 +116,9 @@ export class GameSessionController {
       y: this.bundle.map.spawn.y
     };
     this.critters = new AmbientCritterSystem(this.bundle.map);
+    this.roaming = new RoamingCreatureSystem(this.sim.map, this.worldBundle.mapItems.mapObjects);
+    this.sim.setRoamingCreatures(this.roaming.getStates());
+    this.syncPartyElements();
     this.camera = new Camera2D(
       480,
       270,
@@ -568,6 +574,7 @@ export class GameSessionController {
     }
     this.sim.worldFlags.add('flag_chosen_starter');
     this.sim.dialogue.close();
+    this.syncPartyElements();
     this.syncQuestsFromFlags();
     this.starterModalOpen = false;
     this.audio.playSfx('sfx_capture_success');
@@ -588,6 +595,8 @@ export class GameSessionController {
     const nextMap = getMapConfig(this.worldBundle, mapId);
     this.sim.loadMap(nextMap, this.worldBundle.mapItems.mapObjects, tileX, tileY, facing);
     this.critters = new AmbientCritterSystem(this.sim.map);
+    this.roaming = new RoamingCreatureSystem(this.sim.map, this.worldBundle.mapItems.mapObjects);
+    this.sim.setRoamingCreatures(this.roaming.getStates());
     this.camera.setMapBounds(
       this.sim.map.width * this.sim.map.tileSize,
       this.sim.map.height * this.sim.map.tileSize
@@ -598,6 +607,18 @@ export class GameSessionController {
       this.audio.startBgm((this.sim.map.bgmId as BgmTrackId) || 'bgm_village_breeze');
     }
     this.emitStateChange();
+  }
+
+  private syncPartyElements(): void {
+    const els = new Set<ElementType>();
+    for (const member of this.roster.party) {
+      const spec = this.creatureBundle.creatures.creatures.find((c) => c.id === member.speciesId);
+      if (!spec) continue;
+      for (const el of spec.elements) {
+        els.add(el);
+      }
+    }
+    this.sim.setPartyElements(els);
   }
 
   private syncQuestsFromFlags(): void {
@@ -734,6 +755,7 @@ export class GameSessionController {
       data.dex.caughtIds
     );
     this.sim.setDexCount(this.roster.getDexCounts().seen);
+    this.syncPartyElements();
     this.syncQuestsFromFlags();
 
     this.battle = null;
@@ -895,7 +917,21 @@ export class GameSessionController {
     const prevLine = this.sim.dialogue.getCurrentLineKey();
     const wasRevealing = this.sim.dialogue.isRevealing();
 
+    if (
+      this.screen === 'overworld' &&
+      !this.settingsOpen &&
+      !this.saveModalOpen &&
+      !this.shopOpen &&
+      !this.starterModalOpen &&
+      !this.victoryModalOpen &&
+      this.companionTab === null &&
+      !this.sim.dialogue.isOpen()
+    ) {
+      this.roaming.step(dtSeconds);
+      this.sim.setRoamingCreatures(this.roaming.getStates());
+    }
     this.sim.setDexCount(this.roster.getDexCounts().seen);
+    this.syncPartyElements();
     const events = this.sim.step(dtSeconds, activeInput);
     this.camera.follow(this.sim.player.x, this.sim.player.y, dtSeconds);
 
@@ -975,6 +1011,34 @@ export class GameSessionController {
         this.saveToSlot('auto');
         this.pushToast(this.i18n.t('astral.monument_toast'));
         this.emitStateChange();
+      } else if (ev.type === 'field_skill_used') {
+        this.mapTerrainVersion += 1;
+        this.audio.playSfx('sfx_qblock_ding');
+        this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+        this.syncQuestsFromFlags();
+        this.saveToSlot('auto');
+        this.pushToast(this.i18n.t('field_skill.used_toast'));
+        this.emitStateChange();
+      } else if (ev.type === 'field_skill_missing_element') {
+        this.audio.playSfx('sfx_qblock_empty');
+      } else if (ev.type === 'roaming_creature_interacted') {
+        const sp = this.creatureBundle.creatures.creatures.find(
+          (c) => c.id === ev.creature.speciesId
+        );
+        const name = sp ? this.i18n.t(sp.nameKey) : ev.creature.speciesId;
+        this.audio.playSfx('sfx_dialogue_blip');
+        this.pushToast(this.i18n.t('roaming.gentle_wave', { name }));
+        this.emitStateChange();
+      } else if (ev.type === 'roaming_corrupted_encounter') {
+        const sp = this.creatureBundle.creatures.creatures.find(
+          (c) => c.id === ev.creature.speciesId
+        );
+        const name = sp ? this.i18n.t(sp.nameKey) : ev.creature.speciesId;
+        this.roaming.removeCreature(ev.creature.uid);
+        this.sim.setRoamingCreatures(this.roaming.getStates());
+        this.pushToast(this.i18n.t('roaming.corrupted_encounter_toast', { name }));
+        this.startWildBattle(ev.creature.speciesId, ev.creature.level);
+        return events;
       } else if (ev.type === 'side_quest_completed') {
         this.audio.playSfx(ev.silentToast ? 'sfx_qblock_ding' : 'sfx_capture_success');
         this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);

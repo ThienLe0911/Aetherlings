@@ -5,6 +5,7 @@ export class VirtualTouchPad {
   readonly root: HTMLElement;
   private readonly dpadBase: HTMLElement;
   private readonly dpadKnob: HTMLElement;
+  private readonly skillBtn: HTMLButtonElement;
   private readonly jumpBtn: HTMLButtonElement;
   private readonly dashBtn: HTMLButtonElement;
   private readonly interactBtn: HTMLButtonElement;
@@ -37,11 +38,12 @@ export class VirtualTouchPad {
     const actionCluster = document.createElement('div');
     actionCluster.className = 'virtual-actions';
 
+    this.skillBtn = this.createActionBtn('skill', 'touch-btn-skill', 'btn-skill');
     this.interactBtn = this.createActionBtn('interact', 'touch-btn-interact', 'btn-interact');
     this.dashBtn = this.createActionBtn('dash', 'touch-btn-dash', 'btn-dash');
     this.jumpBtn = this.createActionBtn('jump', 'touch-btn-jump', 'btn-jump');
 
-    actionCluster.append(this.interactBtn, this.dashBtn, this.jumpBtn);
+    actionCluster.append(this.skillBtn, this.interactBtn, this.dashBtn, this.jumpBtn);
     this.root.append(this.dpadBase, actionCluster);
     container.appendChild(this.root);
 
@@ -75,6 +77,7 @@ export class VirtualTouchPad {
   }
 
   refreshLabels(): void {
+    this.skillBtn.textContent = this.i18n.t('touch.skill');
     this.jumpBtn.textContent = this.i18n.t('touch.jump');
     this.dashBtn.textContent = this.i18n.t('touch.dash');
     this.interactBtn.textContent = this.i18n.t('touch.interact');

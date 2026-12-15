@@ -1,6 +1,7 @@
 import charactersData from '../data/characters.config.json';
 import creaturesData from '../data/creatures.config.json';
 import itemsData from '../data/items.config.json';
+import { ELEMENT_FIELD_SKILL_MAP, resolveObstacleRequiredElement } from './fieldSkills';
 import cliffsideCoastData from '../data/maps/cliffside_coast.map.json';
 import emeraldMeadowData from '../data/maps/emerald_meadow.map.json';
 import glowshroomWoodsData from '../data/maps/glowshroom_woods.map.json';
@@ -211,6 +212,17 @@ export function validateWorldMapsBundle(
     }
     if (obj.summonWild && !creaturesData.creatures.some((c) => c.id === obj.summonWild!.speciesId)) {
       errors.push(`MapObject '${obj.uid}' summonWild references unknown species '${obj.summonWild.speciesId}'.`);
+    }
+    if (obj.type === 'field_obstacle') {
+      const reqEl = resolveObstacleRequiredElement(obj);
+      const def = ELEMENT_FIELD_SKILL_MAP[reqEl];
+      if (!def) {
+        errors.push(`MapObject '${obj.uid}' field_obstacle has invalid requiredElement '${reqEl}'.`);
+      } else if (obj.obstacleKind && !def.supportedObstacles.includes(obj.obstacleKind)) {
+        errors.push(
+          `MapObject '${obj.uid}' obstacleKind '${obj.obstacleKind}' does not match requiredElement '${reqEl}'.`
+        );
+      }
     }
   }
 

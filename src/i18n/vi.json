@@ -465,5 +465,31 @@
   "victory.title": "🏆 Đại Sảnh Vinh Danh — Hoàn Thành Phần 1 🏆",
   "victory.subtitle": "Bạn đã quy tụ đủ 3 Ấn Nguyên Tố và đánh bại Hộ Pháp Hư Không Aetherion!",
   "victory.postgame_hint": "Hậu truyện đã mở khóa: Tiến sang Cổng Cổ Đại Phương Bắc để bắt #024 Aetherion & lưu hook Phần 2!",
-  "victory.continue_btn": "Tiếp Tục Hậu Truyện"
+  "victory.continue_btn": "Tiếp Tục Hậu Truyện",
+
+  "touch.skill": "CHIÊU",
+
+  "field_skill.fire.name": "Ngọn Lửa Khai Quang (Hỏa)",
+  "field_skill.fire.cleared": "Tinh Linh hệ Hỏa thiêu rụi bụi gai rậm, mở ra lối đi và kho báu!",
+  "field_skill.water.name": "Sóng Dẫn Thủy (Thủy)",
+  "field_skill.water.cleared": "Tinh Linh hệ Thủy điều tiết dòng nước, mở thông lối ven biển!",
+  "field_skill.grass.name": "Dây Leo Kết Cầu (Thảo)",
+  "field_skill.grass.cleared": "Tinh Linh hệ Thảo bện dây leo thành cầu chắc chắn qua khe suối!",
+  "field_skill.electric.name": "Xung Điện Kích Hoạt (Lôi)",
+  "field_skill.electric.cleared": "Tinh Linh hệ Lôi phóng tia điện kích hoạt trụ cơ quan cổ!",
+  "field_skill.earth.name": "Đào Đất Tìm Kho Báu (Thổ)",
+  "field_skill.earth.cleared": "Tinh Linh hệ Thổ đào tung ụ đất cổ, tìm thấy vật phẩm cất giấu!",
+  "field_skill.aether.name": "Hào Quang Xua Sương (Hư Không)",
+  "field_skill.aether.cleared": "Tinh Linh hệ Hư Không hóa giải màn sương tím chắn đường!",
+
+  "field_skill.missing_fire": "Vật cản này cần Tinh Linh hệ Hỏa trong đội (bấm F hoặc nút CHIÊU khi có hệ Hỏa).",
+  "field_skill.missing_water": "Cần Tinh Linh hệ Thủy trong đội để hóa giải rào cản nước này!",
+  "field_skill.missing_grass": "Cần Tinh Linh hệ Thảo trong đội để mọc dây leo bắc cầu qua đây!",
+  "field_skill.missing_electric": "Cần Tinh Linh hệ Lôi trong đội để nạp năng lượng cho cơ quan này!",
+  "field_skill.missing_earth": "Cần Tinh Linh hệ Thổ trong đội để đào ụ đất cổ này!",
+  "field_skill.missing_aether": "Cần Tinh Linh hệ Hư Không trong đội để xua tan màn sương cổ này!",
+  "field_skill.used_toast": "Đã dùng kỹ năng nguyên tố mở lối thành công!",
+
+  "roaming.gentle_wave": "Bé {name} vẫy đuôi hiền hòa chào bạn! (Hệ thống Kết Bạn sẽ mở rộng tiếp ở Lát 8.)",
+  "roaming.corrupted_encounter_toast": "Gặp {name} đang bị Vẩn Đục! Hãy chuẩn bị Thanh Tẩy!"
 }
