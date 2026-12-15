@@ -1,3 +1,8 @@
+export function clampRenderDeltaSeconds(rawDeltaMs: number): number {
+  if (rawDeltaMs <= 0 || Number.isNaN(rawDeltaMs)) return 0;
+  return Math.min(0.05, rawDeltaMs / 1000);
+}
+
 export class FixedTimestepAccumulator {
   private readonly stepMs: number;
   private readonly maxAccumulatedMs: number;
@@ -34,9 +39,12 @@ export class GameLoop {
   private rafId: number | null = null;
   private lastTimestamp = 0;
   private readonly onFixedUpdate: (dtSeconds: number) => void;
-  private readonly onRender: () => void;
+  private readonly onRender: (realDeltaSeconds: number) => void;
 
-  constructor(onFixedUpdate: (dtSeconds: number) => void, onRender: () => void) {
+  constructor(
+    onFixedUpdate: (dtSeconds: number) => void,
+    onRender: (realDeltaSeconds: number) => void
+  ) {
     this.onFixedUpdate = onFixedUpdate;
     this.onRender = onRender;
   }
@@ -52,7 +60,7 @@ export class GameLoop {
       for (let i = 0; i < steps; i++) {
         this.onFixedUpdate(dtSec);
       }
-      this.onRender();
+      this.onRender(clampRenderDeltaSeconds(delta));
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);

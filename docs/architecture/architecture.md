@@ -1,7 +1,7 @@
-# Kiến trúc Hệ thống — Aetherlings Custom 2D Pixel Engine
+# Kiến trúc Hệ thống — Aetherlings Cozy HD-2D Nature Engine
 
 ## 1. Tổng quan Kiến trúc Phân tầng
-Hệ thống được thiết kế theo mô hình **Clean Modular Game Architecture**, tách biệt hoàn toàn **Domain Logic (thuần TypeScript, không phụ thuộc DOM/Canvas)** khỏi **Presentation & Platform Adapters (Canvas2D, WebAudio, Input, LocalStorage)**. Nhờ đó 100% cơ chế gameplay chạy được kiểm thử tự động tốc độ cao bằng `Vitest`, đồng thời render mượt 60fps trên trình duyệt máy tính và điện thoại.
+Hệ thống được thiết kế theo mô hình **Clean Modular Game Architecture**, tách biệt hoàn toàn **Domain Logic (`src/domain` — thuần TypeScript 100%, không phụ thuộc DOM/Engine)**, **App Session Coordinator (`src/app`)** và **Engine & Presentation (`src/engine`, `src/ui`)**. Nhờ đó 100% cơ chế gameplay chạy kiểm thử tự động tốc độ cao bằng `Vitest`, đồng thời render **Retina HD-2D 60fps** mượt mà trên trình duyệt máy tính và điện thoại.
 
 ```mermaid
 flowchart TD
@@ -21,20 +21,27 @@ flowchart TD
         SaveManager["Save/Load, Checksum & Schema Migrator"]
     end
 
+    subgraph AppLayer["Tầng Điều Phối Phiên (src/app)"]
+        Session["GameSessionController"]
+    end
+
     subgraph EngineLayer["Tầng Engine & Thiết bị (src/engine & src/ui)"]
-        Loop["Fixed-Timestep 60Hz Loop"]
-        Renderer["Crisp Pixel Canvas Renderer (480x270) + Lighting"]
+        Loop["Fixed-Timestep 60Hz Loop + Real-Delta Render"]
+        Wind["WindField & Botanical Physics"]
+        Renderer["Retina HD-2D Nature Renderer (1280x720 x DPR)"]
         HUD["Crisp HD UI Overlay & Virtual Touch Controls"]
-        Audio["WebAudio Procedural Synth & SFX Mixer"]
+        Audio["WebAudio Nature Soundscape (Wind/Brook) + Kalimba/SFX"]
         Input["Unified Input Mapper (Keyboard / Mouse / Touch)"]
     end
 
     DataLayer --> DomainLayer
-    Input --> Loop
-    Loop --> DomainLayer
-    DomainLayer --> Renderer
-    DomainLayer --> HUD
-    DomainLayer --> Audio
+    Input --> Session
+    Loop --> Session
+    Session --> DomainLayer
+    Session --> Wind
+    Session --> Renderer
+    Session --> HUD
+    Session --> Audio
     SaveManager <--> Storage["LocalStorage + JSON File Export/Import"]
 ```
 
@@ -43,22 +50,25 @@ flowchart TD
 ## 2. Vòng lặp Game & Độ mượt 60fps (Fixed-Timestep Loop)
 - Sử dụng `requestAnimationFrame` kết hợp **Fixed-Timestep Accumulator (`dt = 1000 / 60 ≈ 16.6667ms`)** có trần chống xoắn ốc (`maxFrameTime = 100ms` khi tab ẩn rồi mở lại).
 - **Zero-GC Hot Path:** Trong hàm `update()` và `render()` chạy 60 lần/giây, tái sử dụng object pool cho hạt hiệu ứng (particles), số sát thương bay lên (floating combat text) và vector tọa độ nhằm tránh giật khung hình do Garbage Collection trên điện thoại.
-- **Render nội suy & Pixel Snapping:** Vị trí logic của thực thể lưu dạng số thực (`float`), nhưng khi đưa vào `ctx.drawImage`, tọa độ màn hình được chốt nguyên (`Math.round(worldPos - cameraPos)`) trên buffer gốc `480×270` để không bao giờ xảy ra hiện tượng rách mép tile (tile bleeding) hay nhòe pixel.
+- **Render Nội suy & Độc lập Tần số Quét (60Hz / 120Hz / 144Hz):** Vòng lặp cập nhật logic chạy cố định `60Hz`, đồng thời truyền `realDeltaSeconds` (kẹp an toàn `<= 0.05s`) cho thời gian hoạt ảnh thiên nhiên (`WindField`, sóng nước, lá bay) để tốc độ đung đưa hoàn toàn đồng nhất trên màn hình 60Hz, 120Hz ProMotion lẫn 144Hz.
+- **Pre-baked Static Terrain Cache + Zero-GC Hot Path:** Địa hình tĩnh (thảm cỏ pha sắc độ hữu cơ, lối mòn đá cuội tự nhiên, nền quảng trường đá phiến) được vẽ trước 1 lần lên offscreen buffer độ phân giải cao khi nạp map; mỗi khung hình chỉ blit vùng nhìn thấy từ cache + vẽ các lớp thiên nhiên động bằng mảng tái sử dụng không cấp phát closure mới.
 
 ---
 
-## 3. Pipeline Hiển thị "Modern Crisp Retro"
-1. **Offscreen World Buffer (`480×270`):**
-   - Lớp 1: Mặt đất & Nước động (animated water/flower tiles).
-   - Lớp 2: Bóng đổ động (co nhỏ và mờ dần theo độ cao nhảy `z` của nhân vật), vật phẩm trên mặt đất.
-   - Lớp 3: Thực thể sắp xếp theo trục Y (`Y-sorted`: Nhân vật, NPC, Tinh Linh đi theo, Khối Bí Ẩn `?`, Bụi cỏ cao, Cây cối).
-   - Lớp 4: Tán cây cao / Mái vòm (Overhead layer) & Hạt thời tiết pixel (lá bay, đom đóm, tia chớp, bụi lướt).
-   - Lớp 5: Ánh sáng môi trường mềm (composite `screen`/`multiply` nhẹ cho hoàng hôn, hang pha lê phát sáng, lửa trại ấm áp).
-2. **Display Viewport Scaling:**
-   - Tự động co giãn lấp đầy màn hình máy tính hoặc điện thoại theo tỉ lệ 16:9 với `image-rendering: pixelated` / `crisp-edges`.
-3. **Crisp HD UI & Transition Layer:**
-   - Hộp thoại, thanh máu/EXP trượt mượt (`cubic-bezier` / exponential decay), vòng căn nhịp Action Command, Menu Đội hình/Túi đồ/AetherDex/Cài đặt và cụm phím ảo Mobile render ở độ phân giải gốc của thiết bị (`devicePixelRatio`), đảm bảo chữ Tiếng Việt có dấu sắc nét tuyệt đối.
-   - Bộ chuyển cảnh (`TransitionController`): hỗ trợ **Iris Circle Wipe** (khi vào trận đấu/hang động), **Horizontal Slide / Cross-Fade** (khi qua cổng bản đồ) ở tốc độ 60fps không khựng.
+## 3. Pipeline Hiển thị "Cozy Illustrated HD-2D Nature" (Theo ADR-003)
+1. **High-DPI Retina Canvas (`1280×720` logic × `Math.min(devicePixelRatio, 2)`):**
+   - `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`, thế giới logic `480×270` được ánh xạ mượt bằng ma trận phóng đại vector/HD (`worldScale = 1280 / 480 ≈ 2.667x`) nên mọi đường cong lá cây, thân gỗ, đá cuội, bóng đổ mềm và nét vẽ nhân vật đều sắc nét từng điểm ảnh vật lý trên màn hình Retina & OLED.
+   - **Lớp 1 — Địa hình Tĩnh Hữu cơ (Pre-baked HD Terrain Cache):** Thảm cỏ pha nhiều sắc độ tự nhiên (không lộ lưới ô vuông), lối mòn đá cuội viền cỏ mềm, quảng trường đá phiến có rêu kẽ, bờ suối cong mềm mại lót sỏi cuội.
+   - **Lớp 2 — Dòng Suối Trong Suốt & Gợn Caustic:** Sỏi đáy mờ nhẹ dưới làn nước xanh ngọc, sóng gợn sáng phản chiếu nắng, bọt trắng lăn tăn quanh mố cầu gỗ & đá nhảy suối, lá bèo & cụm lau sậy đung đưa theo dòng chảy.
+   - **Lớp 3 — Thảm Cỏ & Hoa Dại Uốn Lượn Theo Trường Gió (`WindField`):** Hàng trăm cụm cỏ nhọn nhiều lá & hoa dại đung đưa theo sóng gió đa tần đồng thời **uốn cong dạt ra khỏi chân nhân vật** khi đi hoặc lướt ngang qua.
+   - **Lớp 4 — Thực thể Sắp xếp Chiều sâu (`Y-sorted` Zero-GC):**
+     - Nhân vật chính & NPC vẽ theo tỷ lệ minh họa 2D mềm mại (tóc đổ bóng mượt, mắt chớp tự nhiên, **khăn choàng bay phấp phới theo gió & vận tốc di chuyển**, bóng tiếp xúc mềm co giãn theo `z`).
+     - Nhà gỗ ấm cúng có mái ngói xếp lớp, cửa sổ tỏa nắng vàng, ống khói thả khói trắng bay lên nhẹ nhàng; Viện Nghiên Cứu mái vòm pha lê; hàng rào gỗ mộc có bụi hoa leo.
+     - **Đá Cổ Ngữ / Quả Tinh Linh Treo Cành (`mystery_block`):** Trụ đá cổ rêu phong khắc ký tự phát sáng ấm hoặc quả tinh linh tỏa hào quang dịu; khi bật nhảy chạm vào sẽ nảy lên, bừng sáng hạt nắng vàng và chuyển sang trạng thái đá tĩnh đã khai mở.
+     - Cây cổ thụ nhiều lớp: thân vỏ gỗ nổi vân, bóng tán lá loang lổ đung đưa trên cỏ, cụm tán lá xếp tầng rung rinh theo gió.
+   - **Lớp 5 — Tán cây / Mái nhà Phía trên (`Overhead` mờ dịu khi đi khuất) & Khí quyển Chill:** Cánh hoa/lá nắng rơi theo gió, bụi phấn sáng bay lơ lửng, **tia nắng xiên ấm áp (Diagonal Sunbeams)** trôi chầm chậm trên thung lũng, ánh đèn lồng tỏa hào quang mềm.
+2. **Crisp HD UI & Transition Layer:**
+   - Hộp thoại sắc nét hỗ trợ **chạy chữ mượt 2 nhịp bấm** (bấm lần 1 hiện nhanh hết câu, bấm lần 2 chuyển câu/đóng), thanh HUD gọn, chuyển cảnh **Iris Wipe / Smooth Fade** 60fps.
 
 ---
 
@@ -68,7 +78,7 @@ Mỗi thực thể động trên bản đồ có tọa độ `(x, y, z)` và v�
 - **Nhảy trục Z (`z > 0`):**
   - Bấm nút Nhảy giúp nhân vật bật lên theo quỹ đạo parabol (`vz0`, trọng lực `g`).
   - Khi `z` vượt ngưỡng chiều cao gờ đá một chiều (`ledge`) hoặc khe nước hẹp (`gap` rộng 1 ô), nhân vật bay qua mượt mà; bóng tròn dưới mặt đất vẫn bám ở `(x, y)` tạo cảm giác 3D giả lập cực kỳ trực quan như *Mario & Luigi Superstar Saga*.
-  - Khi nhảy ngay dưới hoặc cạnh **Khối Bí Ẩn (`?` Block)**, khối nảy lên (`bounce tween`) và văng vật phẩm/hồi năng lượng kèm âm thanh leng keng đặc trưng.
+  - Khi nhảy gần **Đá Cổ Ngữ / Quả Tinh Linh Treo Cành (`mystery_block`)**, cổ ngữ bừng sáng và nảy lên (`bounce tween`), văng vật phẩm/hồi năng lượng kèm âm thanh chuông pha lê ngân vang.
 
 ---
 

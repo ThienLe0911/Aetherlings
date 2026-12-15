@@ -115,14 +115,14 @@ export class OverworldSimulation {
       this.player.isMoving = false;
       this.player.isDashing = false;
       if (input.interactPressed || input.jumpPressed) {
-        this.dialogue.advanceOrClose();
+        this.dialogue.confirmOrAdvance();
       }
       return events;
     }
 
-    // 1. Trigger NPC / Signpost / Bench interaction
-    if (input.interactPressed) {
-      const target = this.findFacingTarget();
+    // 1. Trigger NPC / Signpost / Bench interaction (also prioritize Space when strictly facing target at z===0)
+    if (input.interactPressed || (input.jumpPressed && this.player.z === 0)) {
+      const target = this.findFacingTarget(!input.interactPressed);
       if (target) {
         this.dialogue.open(target.speakerKey, target.dialogueKeys);
         events.push({ type: 'dialogue_opened', speakerKey: target.speakerKey });
@@ -247,7 +247,7 @@ export class OverworldSimulation {
     }
   }
 
-  private findFacingTarget(): { speakerKey: string | null; dialogueKeys: string[] } | null {
+  private findFacingTarget(strictFacing = false): { speakerKey: string | null; dialogueKeys: string[] } | null {
     const ts = this.map.tileSize;
     const reach = 16;
     const fx =
@@ -260,7 +260,9 @@ export class OverworldSimulation {
     for (const npc of this.map.npcs) {
       const nx = npc.x * ts + ts * 0.5;
       const ny = npc.y * ts + ts * 0.5;
-      if (Math.hypot(fx - nx, fy - ny) <= 14 || Math.hypot(this.player.x - nx, this.player.y - ny) <= 19) {
+      const inFront = Math.hypot(fx - nx, fy - ny) <= 13;
+      const nearby = !strictFacing && Math.hypot(this.player.x - nx, this.player.y - ny) <= 19;
+      if (inFront || nearby) {
         return {
           speakerKey: npc.nameKey,
           dialogueKeys: npc.dialogueKeys
@@ -272,10 +274,9 @@ export class OverworldSimulation {
       if (obj.config.type === 'signpost' || obj.config.type === 'rest_bench') {
         const ox = obj.config.x * ts + ts * 0.5;
         const oy = obj.config.y * ts + ts * 0.5;
-        if (
-          obj.config.dialogueKeys &&
-          (Math.hypot(fx - ox, fy - oy) <= 14 || Math.hypot(this.player.x - ox, this.player.y - oy) <= 18)
-        ) {
+        const inFront = Math.hypot(fx - ox, fy - oy) <= 13;
+        const nearby = !strictFacing && Math.hypot(this.player.x - ox, this.player.y - oy) <= 18;
+        if (obj.config.dialogueKeys && (inFront || nearby)) {
           return {
             speakerKey: null,
             dialogueKeys: obj.config.dialogueKeys

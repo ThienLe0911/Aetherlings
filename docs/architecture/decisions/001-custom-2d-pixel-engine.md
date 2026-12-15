@@ -1,6 +1,6 @@
 # ADR 001: Chọn TypeScript + Vite + Custom 2D Pixel Engine (Canvas2D + WebAudio) + Vitest + Playwright
 
-- Status: Accepted
+- Status: Superseded by 003
 - Date: 2026-12-14
 - Người đề xuất: PM / Agent (dựa trên trao đổi Discovery với Owner)
 

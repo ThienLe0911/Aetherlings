@@ -1,4 +1,4 @@
-import type { GameSessionController } from '../domain/gameSession';
+import type { GameSessionController } from '../app/gameSession';
 
 export class DialogueBoxView {
   readonly root: HTMLElement;
@@ -26,8 +26,15 @@ export class DialogueBoxView {
     this.root.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (this.session.sim.dialogue.isOpen()) {
-        this.session.sim.dialogue.advanceOrClose();
+      const dlg = this.session.sim.dialogue;
+      if (dlg.isOpen()) {
+        const outcome = dlg.confirmOrAdvance();
+        if (outcome === 'advanced') {
+          const nextKey = dlg.getCurrentLineKey();
+          if (nextKey) {
+            dlg.beginLineReveal(this.session.i18n.t(nextKey).length, 48);
+          }
+        }
         this.session.audio.playSfx('sfx_dialogue_blip');
         this.render();
       }
@@ -55,9 +62,9 @@ export class DialogueBoxView {
     }
 
     const lineKey = dlg.getCurrentLineKey();
-    this.textEl.textContent = lineKey ? t(lineKey) : '';
-    this.hintEl.textContent = dlg.isLastLine()
-      ? t('dialogue.close_hint')
-      : t('dialogue.next_hint');
+    const fullText = lineKey ? t(lineKey) : '';
+    this.textEl.textContent = fullText.slice(0, dlg.getRevealedChars());
+    this.hintEl.textContent =
+      dlg.isRevealing() || !dlg.isLastLine() ? t('dialogue.next_hint') : t('dialogue.close_hint');
   }
 }

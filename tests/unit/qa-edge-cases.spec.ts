@@ -9,7 +9,7 @@ import {
   validateGameDataBundle
 } from '../../src/domain/dataLoader';
 import { DialogueController } from '../../src/domain/dialogueController';
-import { GameSessionController } from '../../src/domain/gameSession';
+import { GameSessionController } from '../../src/app/gameSession';
 import { OverworldSimulation } from '../../src/domain/overworldSim';
 import { CollisionType, type Locale, type MapConfig } from '../../src/domain/types';
 import { AudioEngine } from '../../src/engine/audio';

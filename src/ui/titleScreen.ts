@@ -1,4 +1,4 @@
-import type { GameSessionController } from '../domain/gameSession';
+import type { GameSessionController } from '../app/gameSession';
 
 export class TitleScreenView {
   readonly root: HTMLElement;

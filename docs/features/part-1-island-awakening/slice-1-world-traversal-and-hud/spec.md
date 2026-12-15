@@ -1,5 +1,7 @@
 > Status: Implemented
 
+*(Cập nhật CHG-01 ngày 2026-12-15: chuyển phong cách mỹ thuật sang Cozy Illustrated HD-2D Nature theo ADR-003 và xử lý toàn bộ phát hiện `HIGH-01` + `MEDIUM-01..04` từ đợt `/validate` — chờ Owner duyệt lại).*
+
 # Spec Lát 1 — Khởi động, Di chuyển Overworld 2.5D & Giao diện Đa thiết bị (`slice-1-world-traversal-and-hud`)
 
 - **Spec mẹ dẫn chiếu:** [spec.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/features/part-1-island-awakening/spec.md) *(áp dụng các quy tắc dùng chung `BR-01`, `BR-07`)*
@@ -94,3 +96,37 @@ Lát 1 đặt nền móng cho toàn bộ dự án: chốt chất lượng thẩm
 - Chọn Tinh Linh khởi đầu vào đội hình thực tế, chạm bụi cỏ vào trận đấu, Action Command, thu phục và tiến hóa (thuộc **Lát 2** & **Lát 4**).
 - Lưu `LocalStorage` đa slot, Xuất/Nhập file Save JSON và Cửa hàng mua bán (thuộc **Lát 3**).
 - 9 bản đồ ngoài Làng Khởi Nguyên (thuộc **Lát 4, 5, 6**).
+
+---
+
+## 11. Nhật ký Thay đổi — `CHG-01` (2026-12-15): Chuyển Phong cách Cozy Illustrated HD-2D Nature & Khắc phục Phát hiện `/validate`
+
+- **Mục tiêu `CHG-01`:**
+  1. Thay đổi toàn bộ pipeline dựng hình từ pixel `480×270` sang **Cozy Illustrated HD-2D Nature (`1280×720 × Math.min(devicePixelRatio, 2)`)** theo [ADR-003](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/architecture/decisions/003-hd-2d-illustrated-nature-pipeline.md) để đạt độ sắc nét Retina chân thật và cảm giác thiên nhiên chill.
+  2. Đổi tạo hình **Khối Bí Ẩn `[?]`** sang **Đá Cổ Ngữ / Quả Tinh Linh Treo Cành (Ancient Runic Relic)** phát sáng tự nhiên (giữ nguyên mã dữ liệu `mystery_block` trong `map-items.config.json` để tương thích ngược).
+  3. Khắc phục triệt để **`HIGH-01`** và **`MEDIUM-01`..`MEDIUM-04`** được ghi nhận trong đợt `/validate` Lát 1.
+
+- **Cập nhật Yêu cầu Chức năng (`FR`) & Kiến trúc:**
+  - **Cập nhật `FR-01` (Retina HD-2D Nature & Thiên nhiên Sống động):**
+    - Canvas dựng ở độ phân giải logic `1280×720` nhân `Math.min(window.devicePixelRatio, 2)` (`imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`).
+    - Dùng **Pre-baked Static Terrain Cache** cho nền cỏ chuyển sắc hữu cơ, lối mòn đá cuội viền cỏ mềm, quảng trường đá phiến có rêu (không lộ lưới ô vuông thô).
+    - Mô phỏng **Trường Gió (`WindField`) thời gian thực**: hàng trăm cụm cỏ nhọn, hoa dại và lau sậy ven suối uốn lượn liên tục theo sóng gió đa tần và **dạt sang hai bên có độ đàn hồi** khi nhân vật bước/lướt qua.
+    - Cây cổ thụ nhiều tầng (thân vân gỗ, bóng tán lá loang lổ trên cỏ, cụm tán cây rung rinh theo gió), suối trong thấy sỏi đáy + gợn caustic + bọt nước + bèo nổi, nhà gỗ có khói trắng bay từ ống khói, tia nắng xiên (sunbeams) và cánh hoa bay.
+    - Nhân vật chính & NPC tỷ lệ minh họa 2D mềm mại có nhịp thở, chớp mắt và **khăn choàng bay theo hướng gió/tốc độ chạy**.
+  - **Cập nhật `FR-04` (Đá Cổ Ngữ & Khắc phục `HIGH-01` Gờ đá một chiều):**
+    - Khi bật nhảy chạm **Đá Cổ Ngữ / Quả Tinh Linh** (`mystery_block`), cổ ngữ nảy lên, bừng sáng vòng rune + hạt nắng vàng và phát thưởng 1 lần (`sfx_qblock_ding` tiếng chuông pha lê cổ ngữ), rồi chuyển về đá cổ đã khai mở.
+    - **Khắc phục `HIGH-01`:** Siết gờ đá một chiều đúng hướng (`LEDGE_SOUTH` chỉ nhảy qua khi `dy > 0`, `LEDGE_EAST` chỉ nhảy qua khi `dx > 0`, chặn nhảy ngược chiều) đồng thời mở lối đi bộ thoát ở bờ Tây khe suối `(27..28, 23)` trên `starter_village.map.json` để người chơi từ đảo suối `(32, 21)` quay về không bao giờ bị kẹt (anti-soft-lock).
+  - **Cập nhật `FR-05` (Khắc phục `MEDIUM-01` — Hộp thoại chạy chữ 2 nhịp):**
+    - Khi mở thoại hoặc sang câu mới, văn bản hiển thị dần theo hiệu ứng **typewriter mượt** (`~45 ký tự/giây`). Bấm nút tương tác/chạm **lần 1** khi chữ đang chạy sẽ **hiện đầy đủ ngay lập tức** toàn bộ câu; bấm **lần 2** khi đã hiện đủ mới chuyển sang câu tiếp hoặc đóng hộp thoại.
+  - **Cập nhật `FR-06` (Âm thanh Thiên nhiên Chill):**
+    - Bổ sung lớp âm thanh thiên nhiên dịu nhẹ (`Wind & Brook Ambient Bed`) hòa với giai điệu Kalimba/Acoustic thư thái của `bgm_village_breeze` khi người chơi mở khóa âm thanh.
+  - **Cập nhật `FR-07` (Khắc phục `MEDIUM-02` — `Space` mở thoại & `Esc` trên Title Screen):**
+    - Khi nhân vật đứng dưới đất (`z === 0`) đối diện NPC hoặc biển báo trong tầm tương tác mà hộp thoại đang đóng, bấm `Space` sẽ ưu tiên **mở hộp thoại** thay vì nhảy tại chỗ.
+    - Phím `Esc` (hoặc `M`) đóng/mở được bảng **Cài đặt** cả khi đang ở **Màn hình Tiêu đề** lẫn trong bản đồ.
+  - **Cập nhật Kiến trúc (`MEDIUM-03` & `MEDIUM-04`):**
+    - Chuyển `GameSessionController` sang `src/app/gameSession.ts` để giữ `src/domain/` thuần 100% không import `src/engine/*`.
+    - Vòng lặp `GameLoop` truyền `realDeltaSeconds` (kẹp an toàn `<= 0.05s`) cho renderer/wind/particles để tốc độ hoạt ảnh đồng nhất trên cả màn 60Hz, 120Hz và 144Hz, kèm `drawList` tái sử dụng không cấp phát closure mới mỗi frame (Zero-GC).
+
+- **Tiêu chí Chấp nhận Bổ sung (`CHG-01`):**
+  - **AC-08 (HD-2D Nature Retina, Sóng gió tương tác & Độc lập tần số quét):** Khi vào `starter_village`, canvas thế giới có kích thước thực `width >= 1280` (`imageSmoothingEnabled === true`), lớp thiên nhiên chạy theo `WindField` thời gian thực với tốc độ không đổi giữa 60Hz và 120Hz; khi nhân vật đi ngang qua cụm cỏ, độ uốn dạt cỏ quanh nhân vật thay đổi rõ ràng rồi đàn hồi trở lại.
+  - **AC-09 (Gờ đá một chiều không soft-lock, Thoại 2 nhịp & Điều khiển `Space`/`Esc`):** Người chơi nhảy xuống được qua `LEDGE_SOUTH` (`dy > 0`) và sang phải qua `LEDGE_EAST` (`dx > 0`), bị chặn khi cố nhảy ngược chiều, và vẫn đi bộ thoát được từ đảo suối `(32, 21)` về quảng trường qua lối `(27..28, 23)`; hộp thoại chạy chữ 2 nhịp (bấm lần 1 hiện đủ câu, bấm lần 2 qua câu/đóng); bấm `Space` khi đối diện NPC mở thoại thay vì nhảy; bấm `Esc` đóng được Cài đặt trên Màn hình Tiêu đề.

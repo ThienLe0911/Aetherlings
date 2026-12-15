@@ -1,5 +1,5 @@
 import './styles/main.css';
-import { GameSessionController } from './domain/gameSession';
+import { GameSessionController } from './app/gameSession';
 import { UnifiedInputController } from './engine/input';
 import { GameLoop } from './engine/loop';
 import { loadSpriteAssets, WorldRenderer } from './engine/renderer';
@@ -15,12 +15,17 @@ export interface AetherlingsDebugApi {
     locale: string;
     settingsOpen: boolean;
     dialogueOpen: boolean;
+    dialogueRevealing: boolean;
+    dialogueTextVisibleLength: number;
     dialogueLineKey: string | null;
     player: { x: number; y: number; z: number; facing: string; isDashing: boolean };
     coins: number;
     inventory: Record<string, number>;
     openedBlocks: string[];
+    canvasWidth: number;
+    canvasHeight: number;
     canvasSmoothing: boolean;
+    windTime: number;
   };
   teleportTile: (tileX: number, tileY: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
 }
@@ -69,15 +74,16 @@ async function bootstrap(): Promise<void> {
       session.tick(dtSec, snap);
       virtualPad.setInteractHighlight(session.sim.getNearbyInteractableHint());
     },
-    () => {
+    (realDeltaSec) => {
       renderer.render(
-        1 / 60,
+        realDeltaSec,
         session.sim.map,
         session.sim.player,
         session.sim.objects,
         session.camera,
         session.particles,
-        session.transition
+        session.transition,
+        session.wind
       );
     }
   );
@@ -90,6 +96,8 @@ async function bootstrap(): Promise<void> {
         locale: session.i18n.getLocale(),
         settingsOpen: session.isSettingsOpen(),
         dialogueOpen: session.sim.dialogue.isOpen(),
+        dialogueRevealing: session.sim.dialogue.isRevealing(),
+        dialogueTextVisibleLength: session.sim.dialogue.getRevealedChars(),
         dialogueLineKey: session.sim.dialogue.getCurrentLineKey(),
         player: {
           x: session.sim.player.x,
@@ -101,7 +109,10 @@ async function bootstrap(): Promise<void> {
         coins: session.sim.coins,
         inventory: { ...session.sim.inventory },
         openedBlocks: session.getOpenedBlockUids(),
-        canvasSmoothing: ctx ? ctx.imageSmoothingEnabled : false
+        canvasWidth: canvas.width,
+        canvasHeight: canvas.height,
+        canvasSmoothing: ctx ? ctx.imageSmoothingEnabled : true,
+        windTime: session.wind.getTime()
       };
     },
     teleportTile: (tileX, tileY, facing) => {

@@ -11,18 +11,18 @@ Trong vai một **Tân Huấn Luyện Gia** tại *Làng Khởi Nguyên*, ngư�
 
 | STT | Khu vực Bản đồ (`mapId`) | Loại nhịp | Cơ chế nổi bật (Mario × Pokémon) | Thời lượng dự kiến |
 |---|---|---|---|---|
-| 1 | **Làng Khởi Nguyên** (`starter_village`) | **Khoảng nghỉ 0** | Yên bình, chọn 1/3 Tinh Linh khởi đầu, sân tập Nhảy bậc đá & Húc khối `?` đầu tiên, khu đất chờ mở Nông trại Phần 2. | ~8–10 phút |
-| 2 | **Đồng Cỏ Gió Xanh** (`emerald_meadow`) | Khám phá nhẹ | Bụi cỏ cao bắt Tinh Linh đầu tay, gờ đá nhảy một chiều, 3 khối `?` trên mô đất cao, 2 Huấn luyện viên tập sự. | ~10–12 phút |
+| 1 | **Làng Khởi Nguyên** (`starter_village`) | **Khoảng nghỉ 0** | Yên bình bên suối trong & gió mát, chọn 1/3 Tinh Linh khởi đầu, sân tập Nhảy bậc đá & chạm Đá Cổ Ngữ đầu tiên, khu đất chờ mở Nông trại Phần 2. | ~8–10 phút |
+| 2 | **Đồng Cỏ Gió Xanh** (`emerald_meadow`) | Khám phá nhẹ | Thảm cỏ cao rẽ sóng bắt Tinh Linh đầu tay, gờ đá nhảy một chiều, 3 Đá Cổ Ngữ / Quả Tinh Linh trên mô đất cao, 2 Huấn luyện viên tập sự. | ~10–12 phút |
 | 3 | **Trạm Lửa Trại Lữ Khách** (`traveler_campfire`) | **Khoảng nghỉ 1** | Lửa trại hồi phục miễn phí, nhạc acoustic êm dịu, NPC kể truyền thuyết, đổi Quả Mọng, nhiệm vụ phụ đầu tiên. | ~5 phút |
 | 4 | **Rừng Nấm Phát Quang** (`glowshroom_woods`) | Giải đố & Đi rừng | Nấm phát sáng trong bóng râm, giải đố dẫm công tắc mở cầu gỗ & nhảy qua khe suối hẹp, Tinh Linh hệ Thảo/Lôi hiếm. | ~10–12 phút |
 | 5 | **Đền Thảo Mộc** (`sylvan_shrine`) | **Thử thách Đền 1** | 2 hộ vệ Đền + đấu **Thủ Lĩnh Lý (Sylva)** (cấp khuyến nghị Lv.10–11). Nhận *Ấn Thảo Mộc*. | ~8 phút |
 | 6 | **Thị Trấn Hải Đăng** (`harbor_town`) | **Khoảng nghỉ 2** | Cảng biển thoáng đãng, Cửa hàng tổng hợp, **Quán Trà Tinh Linh** (nhận 3 Side Quests, kiểm tra mốc thưởng AetherDex). | ~8–10 phút |
-| 7 | **Đèo Đá Dựng & Bờ Sóng** (`cliffside_coast`) | Vận động nhiều tầng | Địa hình bậc thang ven biển: phối hợp Dash + Nhảy gờ đá tìm đường tắt & khối `?` vàng; Tinh Linh khởi đầu đạt Lv.15 **Tiến Hóa**! | ~12–14 phút |
+| 7 | **Đèo Đá Dựng & Bờ Sóng** (`cliffside_coast`) | Vận động nhiều tầng | Địa hình bậc thang ven biển: phối hợp Dash + Nhảy gờ đá tìm đường tắt & Đá Cổ Ngữ Ánh Kim; Tinh Linh khởi đầu đạt Lv.15 **Tiến Hóa**! | ~12–14 phút |
 | 8 | **Hang Pha Lê & Đền Thủy Triều** (`tidal_grotto_shrine`) | **Giải đố & Đền 2** | Hang nước lấp lánh ánh lam, kích hoạt 3 trụ thủy triều hạ mực nước, đấu **Thủy Sư Hải (Marina)** (Lv.17–18). Nhận *Ấn Thủy Triều*. | ~12–15 phút |
 | 9 | **Ốc Đảo Suối Nước Nóng** (`sky_hotspring_haven`) | **Khoảng nghỉ 3** | Điểm nghỉ lưng chừng núi mây mù ấm áp trước chặng cuối: ngâm suối hồi 100% HP/Stamina + nhận buff Tinh Thần, cửa hàng cao cấp, ngắm hoàng hôn. | ~6 phút |
 | 10 | **Thung Lũng Lôi Vân, Đền Lôi Quang & Đỉnh Phong Ấn** (`storm_summit_sanctum` + `northern_astral_gate`) | **Cao trào & Kết Phần 1** | Giải đố bệ đá lôi quang, đấu **Lôi Sư Phong (Volt)** (Lv.22–23) → mở đường lên Đỉnh Phong Ấn quyết chiến **Hộ Pháp Hư Không Aetherion** (Lv.26). Hậu phá đảo mở lối khảo sát *Cổng Cổ Đại Phương Bắc* (Hook Phần 2). | ~18–22 phút |
 
-> **Tổng thời lượng hoàn thành cốt truyện chính:** ~75–90 phút (và ~100–120 phút nếu hoàn thành đủ 24/24 AetherDex + 6 Nhiệm vụ phụ + Khám phá hết Khối `?` ẩn).
+> **Tổng thời lượng hoàn thành cốt truyện chính:** ~75–90 phút (và ~100–120 phút nếu hoàn thành đủ 24/24 AetherDex + 6 Nhiệm vụ phụ + Khám phá hết Đá Cổ Ngữ / Quả Tinh Linh ẩn).
 
 ---
 
@@ -87,7 +87,7 @@ Trong vai một **Tân Huấn Luyện Gia** tại *Làng Khởi Nguyên*, ngư�
 - **Chuỗi 4 Nhiệm vụ Chính (`mq_01` → `mq_04`):** Dẫn dắt rõ ràng trên góc HUD (luôn biết mục tiêu kế tiếp ở đâu, không sợ lạc đường).
 - **6 Nhiệm vụ Phụ (`sq_01` → `sq_06`):**
   1. *Chiếc Đèn Đom Đóm Thất Lạc* (Trạm Lửa Trại → tìm trong góc nhảy bậc đá ở Rừng Nấm, thưởng *Bùa Thảo Mộc*).
-  2. *Nhà Sưu Tập Khối Cổ Đại* (Thị Trấn Hải Đăng → mở đủ 6 Khối `?` đầu tiên, thưởng *Giày Lướt Nhẹ* hoặc *Ngọc Aether Siêu Cấp ×5*).
+  2. *Nhà Sưu Tập Cổ Ngữ* (Thị Trấn Hải Đăng → mở đủ 6 Đá Cổ Ngữ / Quả Tinh Linh đầu tiên, thưởng *Giày Lướt Nhẹ* hoặc *Ngọc Aether Siêu Cấp ×5*).
   3. *Hương Trà Sương Sớm* (Quán Trà Hải Đăng → mang 3 Lá Sương từ Đèo Đá Dựng về pha trà, thưởng *Vòng Chia Sẻ EXP*).
   4. *Mốc Khảo Thát AetherDex (10 loài & 18 loài)* (Giáo sư Linh trao thưởng từ xa/tại Viện Nghiên Cứu).
   5. *Bí Ẩn Lộc Tinh Thể* (Ốc Đảo Suối Nước Nóng → triệu hồi và thu phục `#023 Crystag`).

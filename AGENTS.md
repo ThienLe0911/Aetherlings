@@ -1,4 +1,4 @@
-# AGENTS.md — Quy ước Dự án Aetherlings (Pixel 2D Exploration & Creature RPG)
+# AGENTS.md — Quy ước Dự án Aetherlings (Cozy HD-2D Nature Exploration & Creature RPG)
 
 Tài liệu này bổ sung cho quy tắc SPDD toàn cục của Owner và định nghĩa cấu trúc, công nghệ, chuẩn kiểm thử, cũng như quy ước dữ liệu cho dự án **Aetherlings**.
 
@@ -7,9 +7,9 @@ Tài liệu này bổ sung cho quy tắc SPDD toàn cục của Owner và địn
 - **Git Remote:** `https://github.com/ThienLe0911/Aetherlings.git` (nhánh chính: `main`)
 - **Chế độ song song (Multi-agent / Worktree):** Khi thực thi các task độc lập song song ở giai đoạn `/implement`, mỗi subagent làm việc trên một `git worktree` / nhánh riêng biệt, sau đó merge về nhánh làm việc trước khi chạy bộ test tổng. Không tự ý `git push` khi chưa hỏi Owner.
 
-## 2. Công nghệ & Công cụ Kiểm thử (Theo ADR-001)
+## 2. Công nghệ & Công cụ Kiểm thử (Theo ADR-003 đề xuất)
 - **Ngôn ngữ & Bundler:** `TypeScript` (strict mode) + `Vite`
-- **Game Engine:** Custom 2D Pixel Engine trên nền `HTML5 Canvas 2D` (`image-rendering: pixelated`, độ phân giải gốc `480×270` tỉ lệ 16:9, fixed-timestep `60Hz` / `16.67ms`) + `Web Audio API` (procedural chiptune/ambient synth & SFX).
+- **Game Engine:** Custom HD-2D Illustrated Nature Engine trên nền `HTML5 Canvas 2D` độ phân giải Retina gốc (`1280×720 × Math.min(devicePixelRatio, 2)`, `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`, fixed-timestep logic `60Hz` + nội suy hoạt ảnh độc lập tần số quét 60Hz/120Hz/144Hz) + `Web Audio API` (âm thanh thiên nhiên gió/suối kết hợp nhạc acoustic/kalimba chill & SFX).
 - **Unit & Integration Test:** `Vitest` (`npm run test`) — kiểm chứng toàn bộ logic thuần (va chạm bản đồ, nhảy trục Z, húc khối bí ẩn, công thức sát thương, cửa sổ căn nhịp Action Command, tiến hóa, kịch bản nhiệm vụ, lưu/tải & di trú file save, song ngữ VI/EN).
 - **End-to-End (E2E) Test:** `Playwright` (`npm run test:e2e`) — kiểm chứng dựng hình Canvas, tương tác bàn phím Desktop, Virtual D-Pad cảm ứng Mobile viewport, chuyển ngôn ngữ, lưu/xuất state JSON và FPS ổn định không lỗi console.
 - **Typecheck & Lint:** `tsc --noEmit` (`npm run typecheck`).
@@ -27,7 +27,8 @@ Aetherlings/
 │   │   └── decisions/
 │   │       ├── README.md                    # Mục lục ADR
 │   │       ├── 001-custom-2d-pixel-engine.md
-│   │       └── 002-data-driven-i18n-save-schema.md
+│   │       ├── 002-data-driven-i18n-save-schema.md
+│   │       └── 003-hd-2d-illustrated-nature-pipeline.md
 │   ├── product/
 │   │   ├── game-design-document.md          # GDD chi tiết Phần 1 (>60-90 phút), 24 Tinh Linh, 10 bản đồ, công thức
 │   │   └── sprites-and-audio-catalog.md     # Danh mục Sprite Sheets, Palette 32 màu, Animation frames & Âm thanh
@@ -49,8 +50,9 @@ Aetherlings/
 ├── scripts/
 │   └── generate-sprites.ts                  # Pipeline sinh sprite sheets sắc nét theo bảng màu chuẩn (reproducible)
 ├── src/
-│   ├── engine/                              # Game loop, Renderer, Camera, Input (Desktop+Touch), Audio, Transition
-│   ├── domain/                              # Logic nghiệp vụ thuần (Overworld physics, Battle, Creature, Save, Quest)
+│   ├── app/                                 # Điều phối phiên chơi (GameSessionController), kết nối Domain <-> Engine <-> UI
+│   ├── engine/                              # Game loop, HD-2D Nature Renderer, WindField, Camera, Input (Desktop+Touch), Audio, Transition
+│   ├── domain/                              # Logic nghiệp vụ thuần 100% không phụ thuộc DOM/Engine (Overworld physics, Battle, Creature, Save, Quest)
 │   ├── ui/                                  # Crisp HUD, Battle Menu, Action Command Ring, Bag, Dex, Settings, Virtual Pad
 │   ├── i18n/                                # Từ điển song ngữ `vi.json` & `en.json` + bộ nạp bản dịch
 │   └── data/                                # Cấu hình JSON thuần: items, creatures, moves, maps, map-items, scenarios
@@ -61,6 +63,6 @@ Aetherlings/
 
 ## 4. Quy ước Thiết kế & Chất lượng Bắt buộc
 1. **Data-Driven tuyệt đối:** Không hardcode chỉ số Tinh Linh, chiêu thức, vật phẩm, tọa độ rương/khối bí ẩn hay lời thoại NPC trong code Engine. Tất cả đọc từ `src/data/*.json` và `src/i18n/{vi,en}.json`.
-2. **Độ sắc nét HD-Pixel:** Canvas thế giới game khóa nội suy mờ (`imageSmoothingEnabled = false`), tọa độ camera làm tròn pixel khi render tile/sprite để không bị răng cưa hay nhòe chữ (shimmering), kết hợp lớp ánh sáng/hạt thời tiết mượt và UI sắc nét.
+2. **Độ sắc nét Cozy HD-2D Nature:** Canvas dựng ở độ phân giải Retina gốc (`1280×720 × Math.min(devicePixelRatio, 2)`, hỗ trợ 60fps mượt nhờ cache nền địa hình tĩnh + Zero-GC hot path); cỏ cây, tán lá, hoa dại và lau sậy uốn lượn liên tục theo sóng gió thời gian thực và dạt ra khi nhân vật bước qua; suối trong thấy sỏi đáy & bọt nước; ánh nắng xuyên tán lá dịu mắt.
 3. **Song ngữ VI / EN đồng bộ:** Mọi key hiển thị phải có đủ cả bản Tiếng Việt có dấu chuẩn và Tiếng Anh tự nhiên; đổi ngôn ngữ trong Cài đặt áp dụng tức thì mà không mất state đang chơi.
 4. **Tương thích tiến (Forward Compatibility cho Phần 2):** File Save luôn gắn `schemaVersion` và vùng dữ liệu `expansionHooks` (`part1Cleared`, `sealedGateUnlocked`, `collectedRelics`, `worldFlags`) để bản cập nhật Phần 2 đọc trực tiếp file save cũ không mất đội hình Tinh Linh.

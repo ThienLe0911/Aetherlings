@@ -90,6 +90,31 @@
   1. Trên máy tính, mở Terminal chạy: `npm --prefix /Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings run dev` và lấy địa chỉ `Network: http://<IP-LAN>:5173/`.
   2. Mở địa chỉ trên bằng trình duyệt điện thoại ở cả tư thế **Dọc** và **Ngang**.
   3. Chạm **Bắt Đầu Hành Trình** → kiểm tra chuyển cảnh vòng tròn Iris mượt vào *Làng Khởi Nguyên* và tiếng nhạc nền ấm áp phát ra ngay sau cú chạm.
-  4. Dùng ngón cái trái xoay Virtual D-Pad di chuyển quanh làng, đồng thời ngón cái phải giữ nút **LƯỚT** (màu lam) và bấm **NHẢY** (màu vàng) vượt qua gờ đá ở Sân Tập góc Đông Nam, nhảy qua khe suối 1 ô sang đảo nhỏ và nhảy húc 3 Khối `[?]`.
-  5. Đứng cạnh Giáo sư Linh bấm **NÓI** (màu lục), sau đó mở **⚙ Cài đặt** chuyển sang **English** và kéo thử thanh âm lượng.
-- **Kết quả mong đợi:** Hình ảnh pixel sắc nét không nhòe; trang web không bị cuộn hay zoom khi vuốt nhanh 2 ngón; âm thanh mở mượt không lỗi; đổi VI ↔ EN áp dụng tức thì.
+  4. Dùng ngón cái trái xoay Virtual D-Pad di chuyển quanh làng, đồng thời ngón cái phải giữ nút **LƯỚT** (màu lam) và bấm **NHẢY** (màu vàng) vượt qua gờ đá ở Sân Tập góc Đông Nam, nhảy qua khe suối 1 ô sang đảo nhỏ và nhảy chạm 3 **Đá Cổ Ngữ / Quả Tinh Linh**.
+  5. Đứng cạnh Giáo sư Linh bấm **NÓI** (màu lục), xác nhận chữ chạy mượt và bấm 2 nhịp, sau đó mở **⚙ Cài đặt** chuyển sang **English** và kéo thử thanh âm lượng.
+- **Kết quả mong đợi:** Hình ảnh thiên nhiên HD-2D sắc nét trên màn Retina/OLED (cỏ cây đung đưa, dạt ra khi bước qua, suối trong thấy sỏi); trang web không bị cuộn hay zoom khi vuốt nhanh 2 ngón; âm thanh gió/suối & nhạc nền chill mở mượt không lỗi; đổi VI ↔ EN áp dụng tức thì.
+
+---
+
+## 6. Bảng Ca Kiểm Thử & Kết Quả Tự Kiểm Bổ Sung cho `CHG-01` (`2026-12-15`)
+
+*(Phủ ca đúng, ca sai, ca biên cho phong cách Cozy Illustrated HD-2D Nature `AC-08`, sửa lỗi `/validate` `AC-09`, `HIGH-01`, `MEDIUM-01..04`)*.
+
+| Mã ca | AC / Phát hiện | Loại | File Test | Input / Điều kiện | Kết quả mong đợi | Tự kiểm (`/implement`) |
+|---|---|---|---|---|---|---|
+| `TC-CHG1-01` | `AC-09` (`HIGH-01`) | `unit` *(đúng & sai)* | `tests/unit/chg1-hd-nature.spec.ts` | Nhảy thuận chiều qua `LEDGE_SOUTH` (`dy > 0`) & `LEDGE_EAST` (`dx > 0`), sau đó thử nhảy ngược chiều kể cả khi `z > 0`. | Thuận chiều vượt qua an toàn; ngược chiều bị chặn đứng kể cả khi đang lơ lửng. | **đạt** |
+| `TC-CHG1-02` | `AC-09` (`HIGH-01`) | `integration` *(anti-soft-lock)* | `tests/unit/chg1-hd-nature.spec.ts` | Từ đảo suối `(30, 21)`, nhảy qua `STREAM_GAP` `(29, 21)` về bờ Tây `(28, 21)` rồi đi bộ thoát qua `(28, 23) → (27, 23)`. | Thoát về quảng trường/sân tập thành công, không bị kẹt bởi `LEDGE_EAST` hay nước. | **đạt** |
+| `TC-CHG1-03` | `AC-09` (`MEDIUM-01`) | `unit` *(đúng & biên)* | `tests/unit/chg1-hd-nature.spec.ts` | Mở thoại `40` ký tự chạy chữ (`0.1s` mới hiện `4` ký tự): bấm lần 1, bấm lần 2, và kiểm ca biên `0` ký tự. | Bấm lần 1 hiện đủ 100% câu 1; bấm lần 2 qua câu 2; câu `0` ký tự không bị kẹt. | **đạt** |
+| `TC-CHG1-04` | `AC-09` (`MEDIUM-02`, `MEDIUM-03`) | `unit` & `static` | `tests/unit/chg1-hd-nature.spec.ts` | Bấm `Space` đối diện Giáo sư Linh (`z = 0`); bấm `Esc` đóng Settings trên Title Screen; quét tĩnh `src/domain/**`. | `Space` mở thoại (không nhảy); `Esc` đóng Settings trên Title Screen; `src/domain/` không import `../engine/`. | **đạt** |
+| `TC-CHG1-05` | `AC-08` (`MEDIUM-04`) | `unit` *(đúng & biên)* | `tests/unit/chg1-hd-nature.spec.ts` | Chạy `WindField` 1s ở `60Hz` vs `120Hz`; kiểm tra uốn dạt cỏ quanh nhân vật đứng gần (`8px`) và đàn hồi khi rời xa; kiểm `clampRenderDeltaSeconds`. | Sai lệch pha `60Hz vs 120Hz < 0.001`; cỏ dạt rõ khi gần & phục hồi khi xa; delta kẹp `<= 0.05s`. | **đạt** |
+| `TC-CHG1-06` | `AC-06` (`CHG-01`) | `unit` *(biên/sai)* | `tests/unit/chg1-hd-nature.spec.ts` | `AudioEngine` chế độ thiên nhiên gió/suối + Kalimba với âm lượng `NaN`, `-0.2`, `1.4` trong headless Node. | Kẹp `[0..1]`, không tự phát trước `unlock()`, không văng lỗi thiếu `AudioContext`. | **đạt** |
+| `TC-CHG1-07` | `AC-08` (`AC-01`, `AC-04`) | `unit` | `tests/unit/chg1-hd-nature.spec.ts` | Kiểm `atlas.json` (`Aether Botanical HD-2D`) + 4 PNG và kích hoạt Đá Cổ Ngữ (`village_qblock_courtyard`) 1 lần. | PNG/atlas hợp lệ; Đá Cổ Ngữ thưởng `+50 Xu` & `+3 Ngọc Aether`, toast hiển thị `Đá Cổ Ngữ`. | **đạt** |
+| `TC-CHG1-08` | `AC-08`, `AC-09` | `E2E Desktop & Mobile` | `tests/e2e/slice1-overworld.spec.ts` | Playwright `1280×720` + Mobile `390×844`/`844×390`: `canvasWidth >= 1280`, `imageSmoothingEnabled === true`, `Esc` Title, `Space` thoại 2 nhịp, gờ 1 chiều, thoát đảo suối. | 3/3 E2E tests pass 100%, `0` lỗi console/pageerror; xuất 5 ảnh HD-2D Nature sắc nét. | **đạt** |
+
+### Nhật ký Chạy Lệnh Đợt 2 (`CHG-01` — `2026-12-15`)
+1. `npm run sprites` → Sinh lại 4 PNG theo *Aether Botanical HD-2D* + `atlas.json`.
+2. `npm run typecheck` (`tsc --noEmit`) → **0 lỗi, 0 cảnh báo**.
+3. `npm test` (`vitest run`) → **8/8 test files passed, 30/30 tests passed** (`677ms`).
+4. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `25.01 kB` gzip, CSS `2.43 kB` gzip).
+5. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`20.4s`, `0` console/page errors).
+- **So sánh với nền:** Lỗi cũ `0` · Lỗi mới `0`. Ca `TC-S1-17` (`kiểm tay`) giữ nguyên **chưa chạy**.

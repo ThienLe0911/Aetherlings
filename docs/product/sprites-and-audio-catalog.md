@@ -1,47 +1,35 @@
-# Danh mục Mỹ thuật Sprite & Âm thanh — Aetherlings
+# Danh mục Mỹ thuật HD-2D Nature & Âm thanh Chill — Aetherlings (Cập nhật theo ADR-003)
 
-Tài liệu này quy định bảng màu, kích thước sprite, quy tắc đổ bóng pixel hiện đại và danh mục âm thanh để toàn bộ tài nguyên trong `public/assets/sprites/` đồng nhất, sắc nét, không mang cảm giác lỗi thời.
-
----
-
-## 1. Bảng màu Chuẩn 32 Màu (*Aether Modern Pixel Palette*)
-Lấy cảm hứng từ thẩm mỹ *Sea of Stars / Endesga-32*, sử dụng viền tối pha sắc tím than (`#181425`) thay vì màu đen thuần (`#000000`) và dịch chuyển sắc độ (hue-shifting: vùng sáng ngả vàng ấm, vùng tối ngả lam/tím mát):
-
-- **Nhóm Nền tối & Viền (Deep Shadows & Outlines):** `#181425`, `#262b44`, `#3a4466`, `#5a6988`
-- **Nhóm Thảo Nguyên & Rừng Phát Quang (Lush Greens & Teals):** `#193c3e`, `#265c42`, `#3e8948`, `#63c74d`, `#a8e6cf`
-- **Nhóm Nước Biển, Pha Lê & Bầu Trời (Crisp Blues & Cyans):** `#124e89`, `#0095e9`, `#2ce8f5`, `#c0cbdc`
-- **Nhóm Đất Đá, Gỗ Ấm & Làng Mạc (Warm Earth & Timber):** `#3f2832`, `#733e39`, `#ad7757`, `#e4a672`, `#ead4aa`
-- **Nhóm Hỏa, Lửa Trại & Khối Bí Ẩn `?` (Vibrant Fire & Gold):** `#9e2835`, `#e43b44`, `#f77622`, `#feae34`, `#fee761`
-- **Nhóm Quang, Nấm Phát Sáng & Aether (Mystic Violet & Pearl):** `#68386c`, `#b55088`, `#f6757a`, `#ffffff`
+Tài liệu này định nghĩa bảng màu thiên nhiên chân thật, quy chuẩn đồ họa **Cozy Illustrated HD-2D Nature** độ phân giải Retina (`1280×720 × DPR`) và thiết kế âm thanh môi trường thư giãn cho toàn bộ dự án.
 
 ---
 
-## 2. Quy chuẩn Kỹ thuật Sprite Sheets (`public/assets/sprites/`)
-Toàn bộ sprite được sinh bằng pipeline `scripts/generate-sprites.ts` ra file **`.png` thật + `.atlas.json`** lưu cố định trong kho mã để dễ kiểm tra trực quan và mở rộng về sau:
+## 1. Bảng màu Thiên nhiên Hài hòa (*Aether Botanical Palette*)
+Tông màu lấy cảm hứng từ rừng thảo nguyên nắng sớm (*Studio Ghibli / Spiritfarer / Cozy Grove*), dùng độ chuyển sắc mềm (gradients), bóng đổ pha lam lạnh và ánh nắng ấm mật ong:
 
-| Tên Sprite Sheet | Kích thước Frame | Các trạng thái Animation | Ghi chú thẩm mỹ |
-|---|---|---|---|
-| `tileset_overworld.png` | `16×16 px` | Cỏ, hoa đung đưa (3f), nước suối lấp lánh (4f), đường đá, cầu gỗ, gờ đá nhảy, mái ngói, nấm phát sáng (3f), pha lê, bậc đá núi, Cổng Cổ Đại | Có autotile viền cỏ-đất và bóng chân tường mềm |
-| `objects_interactive.png` | `16×16` & `24×24 px` | Khối `?` vàng lấp lánh (4f) + trạng thái đã húc, Rương đóng/mở, Lửa trại cháy (4f), Công tắc lún, Đá Hồi Phục Aether (4f), Bụi cỏ rung | Khối `?` có hiệu ứng nảy trục Z mượt khi chạm |
-| `characters_sheet.png` | `20×24 px` | Nhân vật chính: `idle` (2f), `walk` 4 hướng (4f), `dash` nghiêng người (2f), `jump` (2f); Giáo sư Linh, Y tá/Chủ quán Trà, Lữ khách, 3 Thủ Lĩnh Đền, Hộ Pháp | Có bóng elip bán trong suốt tách rời dưới chân |
-| `creatures_sheet.png` | `40×40 px` (Battle) & `16×16 px` (Mini Icon) | Toàn bộ **24 loài Tinh Linh**: mỗi loài có `idle_breathe` (2f), `attack_lunge` (1f), `hit_flash` (1f) và icon đội hình | Đổ bóng 4 cấp độ màu, silhouette đặc trưng từng loài, không dùng hình khối đơn điệu |
-| `vfx_and_ui_icons.png` | `16×16` & `32×32 px` | Ngọc Aether bay/lắc 3 nhịp/khóa sao, Chém lửa, Tia nước, Lá xoáy, Sét giáng, Đá chấn, Hào quang Aether, Hạt bụi Dash, Vòng sao Lên cấp | Kết hợp hạt particle động lúc runtime |
+- **Thảm cỏ & Tán lá (Sunlit Meadow & Canopy):** `#1f4037` (bóng tán sâu), `#2f5d47` (lá tầng đáy), `#4a8552` (cỏ nền dịu), `#72b05b` (cỏ đón nắng), `#b7db79` (đầu ngọn cỏ ánh vàng nắng).
+- **Dòng suối & Pha lê (Crystal Brook):** `#16537e` (lòng suối sâu), `#2489b5` (mặt nước trong), `#6fd3e8` (ánh sáng khúc xạ caustic), `#dff8ff` (bọt suối & viền đá).
+- **Đất đá, Gỗ sồi & Kiến trúc Mộc (Warm Timber & Stone):** `#3b2820` (vỏ gỗ đậm), `#6d4c3d` (gỗ cầu & hàng rào), `#a97c5b` (gỗ sồi ấm), `#d8b78e` (đường đất pha cát), `#e7dcc5` (đá phiến & tường vôi kem), `#b94c3e` → `#d96b43` (ngói đất nung).
+- **Ánh sáng Cổ Ngữ & Hoa Dại (Relic Amber & Blossoms):** `#f4a236` (ánh đèn lồng & cổ ngữ), `#ffe885` (hào quang nắng & phấn hoa), `#f48c94` (cánh hoa đào), `#c9a7eb` (hoa oải hương), `#ffffff` (lấp lánh nắng & khói trắng).
 
 ---
 
-## 3. Thiết kế Âm thanh & Nhạc nền (Procedural WebAudio Engine)
-Để game không bị nặng file MP3 và không vướng bản quyền nhưng vẫn có hồn cảm xúc rõ rệt giữa **Pha Căng** và **Pha Nghỉ**:
+## 2. Quy chuẩn Đồ họa & Hoạt ảnh Thiên nhiên Thời gian thực (`HD-2D`)
+Kết hợp **HD Painted Sprite Assets** lưu tại `public/assets/sprites/` (sinh bởi `scripts/generate-sprites.ts` ở độ phân giải cao cho biểu tượng UI, chân dung/tạo hình Tinh Linh và texture thiên nhiên) với **Real-Time Procedural 2D Canvas Animation**:
 
-### Nhạc nền (8 BGM Tracks)
-1. `bgm_title_horizon`: Giai điệu arpeggio pha lê trong trẻo mở màn.
-2. `bgm_village_breeze` *(Khoảng nghỉ 0)*: Nhịp 3/4 nhẹ nhàng, âm sắc sáo gỗ & guitar chiptune ấm áp.
-3. `bgm_campfire_lullaby` *(Khoảng nghỉ 1 & 3)*: Tempo chậm `72 BPM`, tiếng lửa tí tách nhẹ và hợp âm thư giãn.
-4. `bgm_harbor_teahouse` *(Khoảng nghỉ 2)*: Giai điệu phố cảng tươi sáng, thư thái.
-5. `bgm_emerald_journey`: Nhịp phiêu lưu hào hứng cho Đồng cỏ & Đèo ven biển.
-6. `bgm_mystic_cavern`: Âm hưởng huyền bí có tiếng vọng nhẹ cho Rừng Nấm & Hang Pha Lê.
-7. `bgm_wild_clash`: Nhịp chiến đấu sôi động `138 BPM` tôn cảm giác bấm căn nhịp Action Command.
-8. `bgm_shrine_showdown`: Nhạc đấu Thủ Lĩnh Đền & Đỉnh Phong Ấn kịch tính, dồn dập.
+| Thành phần | Quy cách Hiển thị Sắc nét (`1280×720 × DPR`) | Hoạt ảnh Thiên nhiên & Tương tác |
+|---|---|---|
+| **Thảm cỏ & Hoa dại** | Hàng trăm cụm cỏ nhọn vẽ bằng đường cong Bézier có gradient xanh-vàng nắng, trộn đều với hoa cúc trắng, hoa đào, cỏ ba lá (không lộ lưới ô vuông). | Uốn lượn liên tục theo **Sóng Gió (`WindField`)** và **tự động rẽ dạt sang hai bên** khi nhân vật bước hoặc Dash ngang qua. |
+| **Cây cổ thụ nhiều tầng** | Thân gỗ có vân vỏ và rễ bám đất, bóng lá loang lổ trên cỏ, nhiều tầng cụm tán lá xếp gối lên nhau với điểm nhấn sáng trên đỉnh. | Tán cây và bóng nắng dưới đất **đung đưa lệch pha êm ái** theo làn gió; thỉnh thoảng thả lá vàng/cánh hoa bay theo gió. |
+| **Dòng suối & Bờ đá** | Lòng suối hiện rõ đá cuội nhiều sắc độ dưới lớp nước bán trong suốt, bờ cỏ cong tự nhiên lót đá rêu, cầu gỗ có lan can trụ. | Sóng sáng caustic lấp lánh trôi xuôi dòng, bọt nước dập dềnh quanh đá nhảy suối, lá bèo & lau sậy ven bờ đung đưa. |
+| **Nhà gỗ & Viện Nghiên Cứu** | Mái ngói xếp vảy tinh tế, khung gỗ sồi, bồn hoa bậu cửa sổ, ánh đèn ấm tỏa ra từ ô cửa và đèn lồng đứng. | Ống khói nhà gỗ thả **làn khói trắng uốn lượn tan dần** lên trời; mái nhà tự mờ dịu khi nhân vật bước ra phía sau. |
+| **Đá Cổ Ngữ / Quả Tinh Linh (`mystery_block`)** | Trụ đá cổ rêu phong khắc ký tự phát sáng ấm hoặc quả cầu Tinh Linh tỏa hào quang (thay thế khối vuông `?` cũ). | Lơ lửng nhịp nhàng với vòng sáng dịu; khi nhảy chạm vào sẽ nảy lên, bừng sáng vòng rune + hạt nắng vàng tỏa rồi chuyển sang đá cổ đã khai mở. |
+| **Nhân vật Chính & NPC** | Tỷ lệ minh họa 2D mềm mại (đầu tròn cân đối, tóc nhiều lớp, mắt chớp tự nhiên, trang phục lữ khách có **khăn choàng bay**). | Nhịp thở nhẹ khi đứng yên, chớp mắt ngẫu nhiên, **khăn choàng uốn sóng theo hướng gió & tốc độ chạy/Dash**, co giãn nhẹ khi bật nhảy và tiếp đất. |
+| **Khí quyển & Ánh sáng** | Tia nắng xiên xuyên tán lá (Diagonal Sunbeams) bán trong suốt, phấn hoa vàng & cánh hoa bay chậm. | Tia nắng thở nhịp êm ái, đèn lồng bập bùng ánh vàng ấm. |
 
-### Hiệu ứng Âm thanh (16 SFX Cues)
-- **Overworld:** `sfx_step_grass`, `sfx_dash_whoosh`, `sfx_jump_boing`, `sfx_qblock_ding` (tiếng húc khối `?` giòn tai), `sfx_switch_clack`, `sfx_heal_chime`, `sfx_portal_transition`.
-- **Battle & UI:** `sfx_ui_cursor`, `sfx_ui_confirm`, `sfx_timing_perfect` (âm vang kim sáng rõ khi căn nhịp trúng tâm), `sfx_timing_good`, `sfx_hit_super`, `sfx_hit_normal`, `sfx_orb_wobble`, `sfx_orb_caught_fanfare`, `sfx_evolution_ascend`.
+---
+
+## 3. Thiết kế Âm thanh Chill & Thiên nhiên (Procedural WebAudio Soundscape)
+- **Lớp Thiên nhiên Nền (Ambient Nature Bed):** Tiếng gió thổi qua vòm lá (filtered noise dao động êm theo cường độ `WindField`) + tiếng suối chảy dịu nhẹ + tiếng chim hót thưa thoáng xa.
+- **Nhạc nền Chill (`bgm_village_breeze` / `bgm_title_horizon`):** Hợp âm rải ấm áp mô phỏng **Kalimba & Guitar Acoustic** nhịp chậm thư thái, hài hòa với lớp âm thanh gió/suối.
+- **Hiệu ứng Tương tác (`SFX`):** Tiếng bật nhảy mềm mại (`sfx_jump_boing`), tiếng chuông pha lê cổ ngữ ngân vang (`sfx_qblock_ding`), tiếng đá gõ trầm (`sfx_qblock_empty`), tiếng lật trang/chữ chạy êm tai (`sfx_dialogue_blip`).

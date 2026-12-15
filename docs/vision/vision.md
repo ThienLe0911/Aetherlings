@@ -1,7 +1,7 @@
 # Tầm nhìn Sản phẩm — Aetherlings (Đảo Tinh Linh)
 
 ## 1. Tuyên ngôn Tầm nhìn (Product Vision)
-**Aetherlings** là tựa game nhập vai khám phá & huấn luyện sinh vật 2D góc nhìn top-down 2.5D mang phong cách **HD-Pixel hiện đại** (kết hợp chiều sâu sưu tầm/chiến thuật của *Pokémon* với cảm giác vận động linh hoạt, tương tác bản đồ sống động và nhịp chiến đấu phản xạ kiểu *Mario & Luigi RPG*).
+**Aetherlings** là tựa game nhập vai khám phá & huấn luyện sinh vật 2D góc nhìn top-down 2.5D mang phong cách **Cozy Illustrated HD-2D Nature** (sắc nét độ phân giải Retina chân thật như *Spiritfarer / Cozy Grove / Zelda HD*, kết hợp chiều sâu sưu tầm/chiến thuật của *Pokémon* với cảm giác vận động linh hoạt, nhảy vượt địa hình và nhịp chiến đấu phản xạ kiểu *Mario & Luigi RPG* xen kẽ các khoảng nghỉ thiên nhiên thư thái).
 
 Trò chơi chạy mượt **60fps** trực tiếp trên cả **Máy tính (Bàn phím/Chuột)** lẫn **Điện thoại (Cảm ứng đa điểm)**, hỗ trợ **Song ngữ Tiếng Việt / Tiếng Anh tức thì**, và cho phép **lưu/đồng bộ tiến trình xuyên thiết bị**.
 
@@ -9,9 +9,9 @@ Trò chơi chạy mượt **60fps** trực tiếp trên cả **Máy tính (Bàn 
 
 ## 2. Bốn Trụ cột Trải nghiệm (Core Pillars)
 
-### Trụ cột 1: Khám phá Sống động (Tactile Mario-Inspired Overworld)
-- Thế giới bản đồ không phẳng lì: người chơi có thể **Chạy lướt (Dash)** tạo làn bụi pixel, **Nhảy (Jump trục Z)** vượt bậc đá, khe suối, bệ gỗ nổi với bóng đổ co giãn theo độ cao, và **Húc/Kích hoạt Khối Bí Ẩn (`?` Block)** hoặc công tắc cổ đại để mở cầu, tìm vật phẩm ẩn.
-- Bụi cỏ rung lắc khi bước qua, hoa phát sáng về chiều tà, nước suối lấp lánh frame-by-frame.
+### Trụ cột 1: Khám phá Thiên nhiên Sống động (Living, Breathing 2D Overworld)
+- Thế giới thiên nhiên có hồn và chiều sâu thực thụ: hàng trăm bụi cỏ, hoa dại và lau sậy ven suối **uốn lượn mềm mại theo làn sóng gió** và **tự động dạt sang hai bên** khi nhân vật chạy ngang qua; tán cây nhiều lớp rung rinh đổ bóng nắng loang lổ trên thảm cỏ; dòng suối trong vắt nhìn thấy sỏi đá, bèo nổi và gợn sáng lung linh; ống khói nhà gỗ thả từng làn khói trắng mỏng.
+- Vận động linh hoạt kiểu Mario RPG hòa quyện tự nhiên: **Chạy lướt (Dash)** tạo vệt gió & lá cuốn theo sau chiếc khăn choàng bay phấp phới, **Nhảy (Jump trục Z)** vượt gờ đá rêu phong, khe suối hẹp có bóng đổ co giãn theo độ cao, và nhảy chạm **Đá Cổ Ngữ / Quả Tinh Linh Treo Cành** phát sáng để bung ra phần thưởng cùng hạt sáng lấp lánh.
 
 ### Trụ cột 2: Chiến đấu Theo lượt Có Nhịp Điệu (Rhythmic Turn-Based Combat)
 - Giữ chiều sâu chiến thuật khắc chế 6 nguyên tố, phối hợp đội hình tối đa 4 Tinh Linh mang theo (và kho lưu trữ không giới hạn), quản lý năng lượng/vật phẩm.
@@ -27,13 +27,11 @@ Trò chơi chạy mượt **60fps** trực tiếp trên cả **Máy tính (Bàn 
   3. *Thị Trấn Hải Đăng & Quán Trà Tinh Linh* — dạo phố cảng, mua sắm, trò chuyện nhận nhiệm vụ phụ nhẹ nhàng.
   4. *Ốc Đảo Suối Nước Nóng Trên Cao* — ngâm suối hồi sức, tăng độ gắn kết với Tinh Linh trước chặng leo đỉnh núi cuối cùng.
 
-### Trụ cột 4: Thẩm mỹ "Modern Crisp Retro" (Sắc nét, Hợp thị hiếu, Không quê mùa)
-- **Không dùng màu RGB chói gắt kiểu thập niên 80** và **không scale nhòe (blurry bilinear)**.
-- Khung hình thế giới render ở độ phân giải gốc `480×270` (chuẩn 16:9 widescreen pixel art hiện đại), phóng đại nguyên bội sắc cạnh kết hợp:
-  - Bảng màu **32 sắc độ hài hòa** (tông màu ấm/lạnh có độ tương phản dịu mắt kiểu *Sea of Stars / Eastward*).
-  - Lớp **ánh sáng môi trường mềm (Ambient Vignette & Glow)** quanh đom đóm, ngọn đuốc, khối tinh thể và đòn đánh nguyên tố.
-  - **Giao diện HUD & Font chữ độ phân giải cao (Crisp HD UI Overlay)** hỗ trợ đầy đủ dấu Tiếng Việt rõ nét trên cả màn hình Retina và điện thoại nhỏ.
-  - Chuyển cảnh **Iris Wipe / Smooth Fade** mượt 60fps, thanh máu/EXP nội suy (tween) êm ái, hiệu ứng hit-stop `60ms` tạo lực đòn đầm chắc.
+### Trụ cột 4: Thẩm mỹ "Cozy Illustrated HD-2D Nature" (Sắc nét Retina, Chân thật & Chill)
+- **Độ phân giải Retina sắc nét tuyệt đối:** Thế giới dựng trực tiếp ở độ phân giải cao (`1280×720 × Math.min(devicePixelRatio, 2)` với khử răng cưa mượt chất lượng cao), chấm dứt hoàn toàn cảm giác ô vuông pixel thô ráp khi phóng to.
+- **Bảng màu Thiên nhiên Hài hòa (Natural Botanical Palette):** Xanh thảo nguyên ấm nắng, gỗ sồi mộc mạc, ngói đất nung cổ điển, nước suối ngọc bích trong veo, ánh hoàng hôn dịu mắt kết hợp **tia nắng xuyên tán lá (Sunbeams)** và hạt phấn hoa/đom đóm lơ lửng.
+- **Âm thanh Chill & Đắm chìm:** Kết hợp tiếng gió lùa qua lá, tiếng suối róc rách dịu nhẹ với giai điệu acoustic/kalimba êm ái ở vùng nghỉ ngơi, chuyển mượt sang nhịp sôi động khi bước vào trận đấu.
+- **Chuyển cảnh & UI Mượt 60fps:** Chuyển cảnh Iris / Smooth Fade 60fps, hộp thoại chạy chữ mượt 2 nhịp bấm, thanh máu/EXP nội suy êm ái, hiệu ứng hit-stop `60ms` tạo lực đòn đầm chắc.
 
 ---
 

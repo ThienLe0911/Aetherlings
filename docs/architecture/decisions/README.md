@@ -2,5 +2,6 @@
 
 | Số | Tiêu đề | Trạng thái | Ngày | File |
 |---|---|---|---|---|
-| 001 | Chọn TypeScript + Vite + Custom 2D Pixel Engine (Canvas2D + WebAudio) + Vitest + Playwright | Accepted | 2026-12-14 | [001-custom-2d-pixel-engine.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/architecture/decisions/001-custom-2d-pixel-engine.md) |
+| 001 | Chọn TypeScript + Vite + Custom 2D Pixel Engine (Canvas2D + WebAudio) + Vitest + Playwright | Superseded by 003 | 2026-12-14 | [001-custom-2d-pixel-engine.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/architecture/decisions/001-custom-2d-pixel-engine.md) |
 | 002 | Kiến trúc Data-Driven JSON Configs, Song ngữ VI/EN và Save State tương thích tiến (Phần 1 → Phần 2) | Accepted | 2026-12-14 | [002-data-driven-i18n-save-schema.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/architecture/decisions/002-data-driven-i18n-save-schema.md) |
+| 003 | Chuyển Pipeline Dựng Hình sang Cozy Illustrated HD-2D Nature (Retina Canvas2D + Sóng Gió Thiên Nhiên Thời Gian Thực) | Accepted | 2026-12-15 | [003-hd-2d-illustrated-nature-pipeline.md](file:///Users/thienlehoang/.gemini/antigravity/scratch/Aetherlings/docs/architecture/decisions/003-hd-2d-illustrated-nature-pipeline.md) |

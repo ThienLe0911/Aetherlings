@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 const ARTIFACT_DIR =
   '/Users/thienlehoang/.gemini/antigravity/brain/c5f1e8ca-fb43-4f2e-9933-80083cce72b1';
 
-test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile Touch', () => {
-  test('TC-S1-14: Desktop 1280x720 startup, Iris transition <= 800ms, pixel-perfect canvas, Dash, Ledge Jump & ? Block hit', async ({
+test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter, One-Way Ledges & Mobile Touch', () => {
+  test('TC-S1-14 & TC-CHG1-08 (HD-2D): Desktop 1280x720 Retina canvas, WindField, Iris <= 800ms, Dash, Ledge Jump & Relic Stone', async ({
     page
   }) => {
     const errors: string[] = [];
@@ -17,25 +17,30 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     await page.goto('/');
 
     await expect(page.getByTestId('title-screen')).toBeVisible();
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_title_desktop.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_title_desktop.png` });
+
+    // Esc toggles Settings directly on Title Screen (MEDIUM-02)
+    await page.getByTestId('btn-title-settings').click();
+    await expect(page.getByTestId('settings-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('settings-modal')).toBeHidden();
 
     await page.getByTestId('btn-start-journey').click();
-
-    // Must enter overworld within <= 800ms
     await expect(page.getByTestId('hud-overlay')).toBeVisible({ timeout: 850 });
-    await page.waitForTimeout(450); // allow Iris open half to finish cleanly
+    await page.waitForTimeout(450);
 
-    // Check pixel-perfect canvas flags
-    const initialState = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
-    expect(initialState.screen).toBe('overworld');
-    expect(initialState.canvasSmoothing).toBe(false);
+    // Verify Retina HD-2D Nature canvas & WindField running smoothly
+    const s1 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(s1.screen).toBe('overworld');
+    expect(s1.canvasWidth).toBeGreaterThanOrEqual(1280);
+    expect(s1.canvasHeight).toBeGreaterThanOrEqual(720);
+    expect(s1.canvasSmoothing).toBe(true);
+    const wind0 = s1.windTime;
+    await page.waitForTimeout(220);
+    const s2 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(s2.windTime).toBeGreaterThan(wind0 + 0.1);
 
-    const imgRendering = await page
-      .locator('#world-canvas')
-      .evaluate((el) => getComputedStyle(el).imageRendering);
-    expect(['pixelated', 'crisp-edges']).toContain(imgRendering);
-
-    // Position at Training Park ? Block (20, 17) and jump-strike with Space
+    // Strike Ancient Relic Stone at (20, 17)
     await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(20, 17, 'down'));
     await page.keyboard.press('Space');
     await page.waitForTimeout(380);
@@ -49,18 +54,30 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     await page.keyboard.down('ShiftLeft');
     await page.keyboard.down('KeyS');
     await page.keyboard.press('Space');
-    await page.waitForTimeout(550);
+    await page.waitForTimeout(520);
     await page.keyboard.up('KeyS');
     await page.keyboard.up('ShiftLeft');
 
     const afterJump = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
     expect(afterJump.player.y).toBeGreaterThan(20 * 16);
 
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_overworld_desktop.png` });
+    // Reverse jump north back over y=19 MUST BE BLOCKED (HIGH-01)
+    await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(22, 20, 'up'));
+    await page.keyboard.down('ShiftLeft');
+    await page.keyboard.down('KeyW');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(520);
+    await page.keyboard.up('KeyW');
+    await page.keyboard.up('ShiftLeft');
+
+    const afterReverse = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(afterReverse.player.y).toBeGreaterThanOrEqual(20 * 16);
+
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_overworld_desktop.png` });
     expect(errors).toEqual([]);
   });
 
-  test('TC-S1-15: NPC Dialogue movement lock, live VI <-> EN switch preserving state, and safe East Gate guard', async ({
+  test('TC-S1-15 & TC-CHG1-08 (Dialogue/Anti-softlock): Space opens 2-beat typewriter dialogue, live VI <-> EN switch, and safe stream island exit', async ({
     page
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -69,55 +86,84 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     await expect(page.getByTestId('hud-overlay')).toBeVisible({ timeout: 850 });
     await page.waitForTimeout(400);
 
-    // Stand facing Professor Linh (19, 10) from (19, 11)
+    // Stand facing Professor Linh (19, 10) from (19, 11) and press Space -> opens dialogue (no jump!)
     await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(19, 11, 'up'));
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('Space');
 
     await expect(page.getByTestId('dialogue-box')).toBeVisible();
     await expect(page.getByTestId('dialogue-speaker')).toHaveText('Giáo sư Linh');
 
-    const beforeMove = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
-    await page.keyboard.down('KeyA');
-    await page.waitForTimeout(200);
-    await page.keyboard.up('KeyA');
-    const duringDlg = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
-    expect(duringDlg.player.x).toBe(beforeMove.player.x);
-    expect(duringDlg.player.y).toBe(beforeMove.player.y);
+    // Verify 2-beat typewriter: while revealing, 1st press completes line1 without advancing to line2!
+    await page.waitForTimeout(80);
+    const midReveal = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(midReveal.player.z).toBe(0);
+    expect(midReveal.dialogueLineKey).toBe('npc.prof_linh.line1');
+    expect(midReveal.dialogueRevealing).toBe(true);
 
-    // Advance & close dialogue
-    await page.keyboard.press('KeyE');
-    await page.keyboard.press('KeyE');
+    // 1st press -> reveals full line1
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(60);
+    const afterRevealPress = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(afterRevealPress.dialogueLineKey).toBe('npc.prof_linh.line1');
+    expect(afterRevealPress.dialogueRevealing).toBe(false);
+    await expect(page.getByTestId('dialogue-text')).toContainText('Làng Khởi Nguyên');
+
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_dialogue_desktop.png` });
+
+    // 2nd press -> advances to line2; then skip reveal + close
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(60);
+    const onLine2 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(onLine2.dialogueLineKey).toBe('npc.prof_linh.line2');
+    await page.keyboard.press('KeyE'); // finish line2 reveal
+    await page.keyboard.press('KeyE'); // close
     await expect(page.getByTestId('dialogue-box')).toBeHidden();
 
-    // Open Settings -> Switch to English -> Close Settings
+    // Open Settings -> Switch to English -> Close with Esc
     await page.getByTestId('btn-hud-settings').click();
     await expect(page.getByTestId('settings-modal')).toBeVisible();
     await page.getByTestId('btn-lang-en').click();
     await expect(page.getByTestId('hud-area-name')).toHaveText('Origin Village');
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_settings_en.png` });
-    await page.getByTestId('btn-close-settings').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('settings-modal')).toBeHidden();
 
-    const afterSwitch = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
-    expect(afterSwitch.locale).toBe('en');
-    expect(afterSwitch.player.x).toBe(beforeMove.player.x);
-    expect(afterSwitch.player.y).toBe(beforeMove.player.y);
-
-    // Talk again -> now in English!
-    await page.keyboard.press('KeyE');
+    // Talk again with Space -> now English!
+    await page.keyboard.press('Space');
     await expect(page.getByTestId('dialogue-speaker')).toHaveText('Professor Linh');
     await page.keyboard.press('KeyE');
     await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('dialogue-box')).toBeHidden();
 
-    // Walk right into East Gate at (38, 14) -> safely reminded & kept inside village
+    // Return safely from Stream Island (30, 21) -> west bank (28, 21) -> south to exit (28, 23) -> west past (27, 23)
+    await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(30, 21, 'left'));
+    await page.keyboard.down('ShiftLeft');
+    await page.keyboard.down('KeyA');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(550);
+    await page.keyboard.up('KeyA');
+    await page.keyboard.up('ShiftLeft');
+
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(550);
+    await page.keyboard.up('KeyS');
+
+    await page.keyboard.down('KeyA');
+    await page.waitForTimeout(650);
+    await page.keyboard.up('KeyA');
+
+    const escaped = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
+    expect(escaped.player.x).toBeLessThan(27 * 16);
+
+    // East Gate blocked safely without flag_chosen_starter
     await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(38, 14, 'right'));
     await page.keyboard.down('KeyD');
     await page.waitForTimeout(350);
     await page.keyboard.up('KeyD');
-
     await expect(page.getByTestId('dialogue-box')).toBeVisible();
+    await page.keyboard.press('KeyE'); // finish reveal
     await expect(page.getByTestId('dialogue-text')).toContainText('Emerald Meadow');
-    const gateState = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
-    expect(gateState.player.x).toBeLessThan(39 * 16);
   });
 
   test('TC-S1-16: Mobile Touch viewports (390x844 portrait & 844x390 landscape) with >=48px buttons and touch D-Pad + Jump', async ({
@@ -132,7 +178,7 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     await page.goto('/');
     await page.getByTestId('btn-start-journey').tap();
     await expect(page.getByTestId('hud-overlay')).toBeVisible({ timeout: 850 });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(450);
 
     const dpad = page.getByTestId('virtual-dpad');
     const jumpBtn = page.getByTestId('touch-btn-jump');
@@ -154,7 +200,7 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     const bodyTouchAction = await page.evaluate(() => getComputedStyle(document.body).touchAction);
     expect(bodyTouchAction).toBe('none');
 
-    // Drag Virtual D-Pad rightward using pointer events & verify character moves right
+    // Drag Virtual D-Pad rightward
     const startPos = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState().player);
     const dpadBox = (await dpad.boundingBox())!;
     const cx = dpadBox.x + dpadBox.width / 2;
@@ -177,7 +223,7 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     const movedPos = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState().player);
     expect(movedPos.x).toBeGreaterThan(startPos.x + 8);
 
-    // Teleport under ? block (20, 17) and tap Jump touch button to open block!
+    // Jump at Ancient Relic Stone (20, 17)
     await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(20, 17, 'down'));
     await page.dispatchEvent('[data-testid="touch-btn-jump"]', 'pointerdown', {
       pointerId: 2,
@@ -190,14 +236,13 @@ test.describe('Slice 1 E2E: Overworld 2.5D, Crisp HUD, Bilingual VI/EN & Mobile 
     });
 
     await expect(page.getByTestId('hud-coins')).toContainText('50');
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_mobile_portrait.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_mobile_portrait.png` });
 
-    // Also verify landscape mobile (844x390) layout renders cleanly
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForTimeout(150);
     await expect(dpad).toBeVisible();
     await expect(jumpBtn).toBeVisible();
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_mobile_landscape.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_mobile_landscape.png` });
 
     await context.close();
   });

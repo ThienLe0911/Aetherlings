@@ -7,20 +7,25 @@ export type SfxCueId =
   | 'sfx_ui_confirm'
   | 'sfx_dialogue_blip';
 
-const VILLAGE_MELODY_HZ = [
+// Warm pentatonic Kalimba / Acoustic chill phrases (Fmaj9 -> Dm9 -> Bbmaj7 -> C6)
+const VILLAGE_KALIMBA_HZ = [
   349.23, 440.0, 523.25, 659.25, 587.33, 523.25, 440.0, 392.0,
-  329.63, 392.0, 523.25, 587.33, 523.25, 440.0, 392.0, 349.23
+  293.66, 440.0, 523.25, 659.25, 523.25, 440.0, 349.23, 392.0
 ];
 
-const TITLE_MELODY_HZ = [523.25, 659.25, 783.99, 987.77, 1174.66, 987.77, 783.99, 659.25];
+const TITLE_KALIMBA_HZ = [523.25, 659.25, 783.99, 987.77, 880.0, 783.99, 659.25, 587.33];
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private bgmGain: GainNode | null = null;
+  private natureGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private natureSource: AudioBufferSourceNode | null = null;
+
   private bgmVolume: number;
   private sfxVolume: number;
   private unlocked = false;
+  private natureBedEnabled = true;
   private desiredBgm: BgmTrackId | null = null;
   private bgmIntervalId: ReturnType<typeof setInterval> | null = null;
   private noteIndex = 0;
@@ -32,6 +37,18 @@ export class AudioEngine {
 
   isUnlocked(): boolean {
     return this.unlocked;
+  }
+
+  isNatureBedEnabled(): boolean {
+    return this.natureBedEnabled;
+  }
+
+  setNatureBedEnabled(enabled: boolean): void {
+    this.natureBedEnabled = enabled;
+    if (this.natureGain && this.ctx) {
+      const target = enabled ? this.bgmVolume * 0.085 : 0;
+      this.natureGain.gain.setValueAtTime(target, this.ctx.currentTime);
+    }
   }
 
   getBgmVolume(): number {
@@ -46,6 +63,10 @@ export class AudioEngine {
     this.bgmVolume = this.clamp01(val);
     if (this.bgmGain && this.ctx) {
       this.bgmGain.gain.setValueAtTime(this.bgmVolume * 0.14, this.ctx.currentTime);
+    }
+    if (this.natureGain && this.ctx) {
+      const natureLevel = this.natureBedEnabled ? this.bgmVolume * 0.085 : 0;
+      this.natureGain.gain.setValueAtTime(natureLevel, this.ctx.currentTime);
     }
   }
 
@@ -71,13 +92,18 @@ export class AudioEngine {
         void this.ctx.resume().catch(() => {});
       }
       this.bgmGain = this.ctx.createGain();
+      this.natureGain = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
       this.bgmGain.gain.value = this.bgmVolume * 0.14;
+      this.natureGain.gain.value = this.natureBedEnabled ? this.bgmVolume * 0.085 : 0;
       this.sfxGain.gain.value = this.sfxVolume * 0.24;
+
       this.bgmGain.connect(this.ctx.destination);
+      this.natureGain.connect(this.ctx.destination);
       this.sfxGain.connect(this.ctx.destination);
       this.unlocked = true;
 
+      this.startNatureBed();
       if (this.desiredBgm) {
         this.scheduleBgmLoop(this.desiredBgm);
       }
@@ -106,20 +132,65 @@ export class AudioEngine {
     try {
       const now = this.ctx.currentTime;
       if (cue === 'sfx_jump_boing') {
-        this.playSweep('triangle', 230, 510, 0.14, now);
+        this.playSweep('sine', 240, 490, 0.13, now);
       } else if (cue === 'sfx_qblock_ding') {
-        this.playTone('sine', 987.77, 0.08, now);
-        this.playTone('sine', 1318.51, 0.22, now + 0.07);
+        // Crystalline Ancient Relic chime (B5 -> D#6 -> F#6)
+        this.playTone('sine', 987.77, 0.16, now);
+        this.playTone('sine', 1244.51, 0.2, now + 0.06);
+        this.playTone('sine', 1479.98, 0.32, now + 0.12);
       } else if (cue === 'sfx_qblock_empty') {
-        this.playSweep('triangle', 120, 72, 0.1, now);
+        this.playSweep('triangle', 140, 82, 0.1, now);
       } else if (cue === 'sfx_ui_confirm') {
-        this.playTone('triangle', 659.25, 0.06, now);
-        this.playTone('triangle', 880.0, 0.09, now + 0.05);
+        this.playTone('sine', 659.25, 0.07, now);
+        this.playTone('sine', 880.0, 0.1, now + 0.05);
       } else if (cue === 'sfx_dialogue_blip') {
-        this.playTone('sine', 540, 0.045, now);
+        this.playTone('sine', 520, 0.04, now);
       }
     } catch {
       // Ignore audio glitches on restricted devices
+    }
+  }
+
+  private startNatureBed(): void {
+    if (!this.ctx || !this.natureGain || this.natureSource) return;
+    try {
+      const sr = this.ctx.sampleRate;
+      const len = sr * 3;
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      let b0 = 0;
+      let b1 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.96 * b0 + white * 0.04;
+        b1 = 0.85 * b1 + b0 * 0.15;
+        data[i] = b1 * 0.9;
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.65;
+
+      // Gentle breathing LFO modulating wind sweep
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.14;
+      lfoGain.gain.value = 210;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      src.connect(filter);
+      filter.connect(this.natureGain);
+      lfo.start();
+      src.start();
+      this.natureSource = src;
+    } catch {
+      // Safe fallback
     }
   }
 
@@ -129,8 +200,8 @@ export class AudioEngine {
       this.bgmIntervalId = null;
     }
     this.noteIndex = 0;
-    const notes = track === 'bgm_title_horizon' ? TITLE_MELODY_HZ : VILLAGE_MELODY_HZ;
-    const stepMs = track === 'bgm_title_horizon' ? 320 : 380;
+    const notes = track === 'bgm_title_horizon' ? TITLE_KALIMBA_HZ : VILLAGE_KALIMBA_HZ;
+    const stepMs = track === 'bgm_title_horizon' ? 420 : 480;
 
     this.bgmIntervalId = setInterval(() => {
       if (!this.ctx || !this.bgmGain || this.bgmVolume <= 0.001) return;
@@ -138,17 +209,31 @@ export class AudioEngine {
       this.noteIndex += 1;
       try {
         const now = this.ctx.currentTime;
+        // Warm Kalimba pluck: fundamental sine + soft octave overtone
         const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
         const env = this.ctx.createGain();
-        osc.type = 'triangle';
+        const overGain = this.ctx.createGain();
+
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+        overGain.gain.setValueAtTime(0.16, now);
+
         env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.55, now + 0.03);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        env.gain.linearRampToValueAtTime(0.55, now + 0.018);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+
         osc.connect(env);
+        overtone.connect(overGain);
+        overGain.connect(env);
         env.connect(this.bgmGain);
+
         osc.start(now);
-        osc.stop(now + 0.36);
+        overtone.start(now);
+        osc.stop(now + 0.58);
+        overtone.stop(now + 0.58);
       } catch {
         // Safe guard
       }
@@ -167,7 +252,7 @@ export class AudioEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, startTime);
     env.gain.setValueAtTime(0.001, startTime);
-    env.gain.linearRampToValueAtTime(0.8, startTime + 0.01);
+    env.gain.linearRampToValueAtTime(0.72, startTime + 0.01);
     env.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
     osc.connect(env);
     env.connect(this.sfxGain);
@@ -188,7 +273,7 @@ export class AudioEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(startFreq, startTime);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + durationSec);
-    env.gain.setValueAtTime(0.75, startTime);
+    env.gain.setValueAtTime(0.65, startTime);
     env.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
     osc.connect(env);
     env.connect(this.sfxGain);

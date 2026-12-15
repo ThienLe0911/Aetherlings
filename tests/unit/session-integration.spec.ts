@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GameSessionController } from '../../src/domain/gameSession';
+import { GameSessionController } from '../../src/app/gameSession';
 
 describe('T-05: Full Session Integration — Title -> Iris Transition -> HUD/Settings VI<->EN preservation (TC-S1-11)', () => {
   it('TC-S1-11: preserves exact player (x, y), inventory, coins and opened ? block state across VI -> EN -> VI switches and locks world while Settings is open', () => {

@@ -1,4 +1,4 @@
-import type { GameSessionController } from '../domain/gameSession';
+import type { GameSessionController } from '../app/gameSession';
 
 export class HudView {
   readonly root: HTMLElement;
@@ -70,7 +70,7 @@ export class HudView {
     const totalItems = Object.values(this.session.sim.inventory).reduce((a, b) => a + b, 0);
     const totalBlocks = this.session.sim.objects.filter((o) => o.config.type === 'mystery_block').length;
     const openedBlocks = this.session.getOpenedBlockUids().length;
-    this.lootEl.textContent = `🎁 ${t('hud.bag_summary')}: ${totalItems} ([?] ${openedBlocks}/${totalBlocks})`;
+    this.lootEl.textContent = `🎁 ${t('hud.bag_summary')}: ${totalItems} (✦ ${openedBlocks}/${totalBlocks})`;
     this.settingsBtn.textContent = `⚙ ${t('hud.settings_btn')}`;
   }
 

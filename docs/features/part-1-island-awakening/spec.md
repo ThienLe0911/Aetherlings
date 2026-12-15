@@ -1,4 +1,6 @@
-> Status: Approved (2026-12-14)
+> Status: Approved (2026-12-15)
+
+*(Cập nhật 2026-12-15: chuyển phong cách hiển thị sang Cozy Illustrated HD-2D Nature theo ADR-003 & CHG-01 — chờ Owner duyệt lại).*
 
 # Spec Mẹ — Feature: Aetherlings Phần 1 (`part-1-island-awakening`)
 
@@ -10,7 +12,7 @@ Tài liệu dẫn chiếu:
 ---
 
 ## 1. Goal (Mục tiêu)
-Xây dựng hoàn chỉnh **Aetherlings — Phần 1: Phong Ấn Đảo Tinh Linh**, một tựa game 2D HD-Pixel khám phá bản đồ & huấn luyện Tinh Linh chạy mượt 60fps trên cả **Máy tính** và **Điện thoại**, hỗ trợ **Song ngữ VI/EN**, **lưu/đồng bộ tiến trình xuyên thiết bị**, có **thời lượng phá đảo > 60–90 phút** với nhịp điệu hài hòa giữa khám phá vận động kiểu Mario, chiến đấu theo lượt căn nhịp và các khoảng nghỉ thư thái, đồng thời chừa sẵn cơ chế mở rộng sang Phần 2.
+Xây dựng hoàn chỉnh **Aetherlings — Phần 1: Phong Ấn Đảo Tinh Linh**, một tựa game 2D **Cozy Illustrated HD-2D Nature** khám phá bản đồ & huấn luyện Tinh Linh chạy mượt 60fps trên cả **Máy tính** và **Điện thoại**, hỗ trợ **Song ngữ VI/EN**, **lưu/đồng bộ tiến trình xuyên thiết bị**, có **thời lượng phá đảo > 60–90 phút** với nhịp điệu hài hòa giữa khám phá vận động linh hoạt (Dash, Nhảy trục Z, Đá Cổ Ngữ), chiến đấu theo lượt căn nhịp và các khoảng nghỉ thiên nhiên thư thái, đồng thời chừa sẵn cơ chế mở rộng sang Phần 2.
 
 ---
 
@@ -24,8 +26,8 @@ Theo quy tắc SPDD, feature được quản lý bằng **Spec mẹ** này và t
 ---
 
 ## 3. Luồng Tổng (Overall User Flows)
-1. **Luồng Khởi đầu & Làm quen:** Mở màn hình chính (chọn Chơi Mới / Tiếp Tục / Nhập Save / Ngôn ngữ VI-EN) → Bước vào *Làng Khởi Nguyên* → Gặp Giáo sư Linh chọn 1 trong 3 Tinh Linh khởi đầu → Tập nhảy bậc đá, lướt Dash và húc Khối `?` tại sân tập.
-2. **Luồng Khám phá & Khoảng nghỉ (Core Exploration Loop):** Đi qua các vùng sinh thái → Nhảy vượt gờ đá/khe suối, mở công tắc cầu, tìm Khối `?` ẩn → Dừng chân tại *Lửa Trại / Thị Trấn / Quán Trà / Suối Nước Nóng* để hồi phục miễn phí, mua vật phẩm, trò chuyện NPC và nhận nhiệm vụ phụ.
+1. **Luồng Khởi đầu & Làm quen:** Mở màn hình chính (chọn Chơi Mới / Tiếp Tục / Nhập Save / Ngôn ngữ VI-EN) → Bước vào *Làng Khởi Nguyên* → Gặp Giáo sư Linh chọn 1 trong 3 Tinh Linh khởi đầu → Tập nhảy bậc đá, lướt Dash và chạm Đá Cổ Ngữ / Quả Tinh Linh tại sân tập.
+2. **Luồng Khám phá & Khoảng nghỉ (Core Exploration Loop):** Đi qua các vùng sinh thái → Nhảy vượt gờ đá/khe suối, mở công tắc cầu, tìm Đá Cổ Ngữ ẩn → Dừng chân tại *Lửa Trại / Thị Trấn / Quán Trà / Suối Nước Nóng* để hồi phục miễn phí, mua vật phẩm, trò chuyện NPC và nhận nhiệm vụ phụ.
 3. **Luồng Chiến đấu, Thu phục & Huấn luyện (Core Combat & Training Loop):** Chạm Tinh Linh hoang dã hoặc Huấn luyện viên → Chuyển cảnh Iris mượt vào trận đấu → Chọn chiêu/ngọc/vật phẩm + bấm căn nhịp **Action Command** khi công/thủ → Thu phục Tinh Linh mới vào Đội hình/Kho & cập nhật **AetherDex** → Nhận EXP, lên cấp, học chiêu và **Tiến hóa**.
 4. **Luồng Phá đảo Phần 1 & Mở đường Phần 2:** Chinh phục 3 Đền Nguyên Tố (*Thảo Mộc → Thủy Triều → Lôi Quang*) → Mở đường lên *Đỉnh Phong Ấn* đánh bại và hóa giải *Aetherion* → Xem màn hình Vinh Danh Phá Đảo, tự động lưu dấu sao `part1Cleared = true`, mở khóa khảo sát *Cánh Cổng Cổ Đại Phương Bắc* chờ Phần 2.
 
@@ -39,7 +41,7 @@ Theo quy tắc SPDD, feature được quản lý bằng **Spec mẹ** này và t
 - **BR-04 (Quy tắc Thu phục):** Chỉ được tung Ngọc Aether lên Tinh Linh hoang dã (hoặc trận tái đấu Tinh Linh Huyền Thoại sau phá đảo); không thể thu phục Tinh Linh của Huấn luyện viên khác (ném ngọc sẽ bị chặn nhưng không mất lượt/không mất ngọc, kèm thông báo rõ ràng).
 - **BR-05 (Trợ năng Căn nhịp Action Command):** Cài đặt luôn có 2 chế độ căn nhịp: `Chuẩn (Standard)` (cửa sổ bấm phản xạ kiểu Mario RPG) và `Thư Giãn (Relaxed)` (mở rộng cửa sổ bấm `×1.6` và tự đỡ đòn cơ bản) để phù hợp mọi thời điểm chơi.
 - **BR-06 (Chuẩn Lưu Trữ & Tương thích Phần 2):** Mọi dữ liệu lưu đều gắn `schemaVersion: 1` và khối `expansionHooks` (`part1Cleared`, `northernAstralGateInspected`, `astralRelicShards`). Trình nạp file Save JSON bên ngoài phải kiểm tra hợp lệ trước khi ghi đè; nếu file hỏng thì từ chối an toàn và giữ nguyên state hiện hành.
-- **BR-07 (Độ sắc nét & Hiệu năng):** Khung hình thế giới render chuẩn pixel-perfect `480×270` (`imageSmoothingEnabled = false`, làm tròn tọa độ camera), UI chữ sắc nét theo `devicePixelRatio`, duy trì 60fps ổn định và chuyển cảnh mượt không nháy trắng.
+- **BR-07 (Độ sắc nét HD-2D Nature & Hiệu năng):** Khung hình thế giới dựng ở độ phân giải Retina gốc (`1280×720 × Math.min(devicePixelRatio, 2)`, `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`), sử dụng cache địa hình tĩnh + Zero-GC hot path + sóng gió thiên nhiên thời gian thực (`WindField`) tính theo `realDeltaSeconds` độc lập tần số quét 60Hz/120Hz/144Hz, UI chữ sắc nét theo `devicePixelRatio`, duy trì 60fps ổn định và chuyển cảnh mượt không nháy trắng. *(CHG-01 2026-12-15: cập nhật từ pixel 480×270 sang HD-2D Nature; đổi tạo hình Khối `?` sang Đá Cổ Ngữ / Quả Tinh Linh phát sáng tự nhiên).*
 
 ---
 
@@ -55,7 +57,7 @@ Theo quy tắc SPDD, feature được quản lý bằng **Spec mẹ** này và t
 
 | Thứ tự | Mã lát (`docs/features/part-1-island-awakening/<lát>/`) | Mục tiêu hành vi người dùng (1 dòng) | Phụ thuộc | Lý do tách lát |
 |---|---|---|---|---|
-| **1** | `slice-1-world-traversal-and-hud` | Khởi động game, đi bộ/Dash/Nhảy trục Z/Húc khối `?` mượt 60fps tại *Làng Khởi Nguyên* trên cả Desktop & Mobile kèm đổi ngôn ngữ VI/EN và âm thanh. | Không | Chốt sớm chất lượng hình ảnh HD-Pixel, cảm giác điều khiển Mario-overworld và khung đa thiết bị. |
+| **1** | `slice-1-world-traversal-and-hud` | Khởi động game, đi bộ/Dash/Nhảy trục Z/chạm Đá Cổ Ngữ mượt 60fps tại *Làng Khởi Nguyên* phong cách HD-2D Nature (cây cỏ đung đưa theo gió, suối trong chill) trên cả Desktop & Mobile kèm VI/EN và âm thanh thiên nhiên. | Không | Chốt sớm chất lượng hình ảnh Cozy HD-2D Nature, cảm giác điều khiển overworld và khung đa thiết bị. |
 | **2** | `slice-2-battle-capture-and-training` | Chạm quái hoang dã, đấu theo lượt căn nhịp Action Command, tung ngọc thu phục, nhận EXP lên cấp/tiến hóa và mở Menu Đội hình/Túi đồ/AetherDex. | Lát 1 | Hoàn thiện trọn vẹn vòng lặp cốt lõi Pokémon × Mario RPG độc lập với độ dài cốt truyện. |
 | **3** | `slice-3-save-state-and-rest-havens` | Nghỉ ngơi hồi phục tại Lửa Trại/Trạm Nghỉ, mua sắm Cửa hàng, Auto-save, 3 Slot lưu tay và Xuất/Nhập file Save JSON đa thiết bị. | Lát 1, Lát 2 | Đảm bảo lưu state xuyên thiết bị và cơ chế "Khoảng nghỉ" hoạt động chắc chắn trước khi mở rộng 10 bản đồ. |
 | **4** | `slice-4-act1-meadow-and-forest-shrine` | Chơi trọn vẹn Chương 1 (~25 phút): nhận Tinh Linh khởi đầu, vượt *Đồng Cỏ Gió Xanh*, nghỉ ở *Trạm Lửa Trại*, giải đố *Rừng Nấm Phát Quang* và thắng *Thủ Lĩnh Đền Thảo Mộc*. | Lát 3 | Giao phân đoạn hành trình đầu tiên hoàn chỉnh để cân bằng nhịp độ khám phá — nghỉ ngơi — đấu trùm. |

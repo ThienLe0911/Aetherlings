@@ -1,19 +1,19 @@
 {
   "app.title": "AETHERLINGS",
   "app.subtitle": "Phần 1: Phong Ấn Đảo Tinh Linh",
-  "title.badge": "HD-PIXEL EXPLORATION & CREATURE RPG",
+  "title.badge": "COZY HD-2D NATURE & CREATURE RPG",
   "title.start_btn": "Bắt Đầu Hành Trình",
   "title.settings_btn": "Cài Đặt",
-  "title.controls_hint": "Phím WASD/Mũi tên: Đi • Shift: Lướt • Space: Nhảy/Húc Khối ? • E/Enter: Tương tác",
+  "title.controls_hint": "Phím WASD/Mũi tên: Đi • Shift: Lướt • Space: Nhảy/Chạm Cổ Ngữ/Nói • E: Nói • Esc: Cài đặt",
   "title.mobile_hint": "Hỗ trợ đầy đủ phím cảm ứng D-Pad & Nút đa điểm trên điện thoại",
 
   "hud.coins_label": "Xu",
   "hud.bag_summary": "Túi quà",
   "hud.settings_btn": "Cài đặt",
-  "hud.objective_slice1": "Khám phá Làng Khởi Nguyên, tập Nhảy gờ đá & Húc Khối ?",
+  "hud.objective_slice1": "Dạo Làng Khởi Nguyên, nhảy gờ đá & chạm Đá Cổ Ngữ ✦",
   "hud.haven_tag": "Khu Nghỉ Ngơi An Toàn",
-  "hud.qblock_toast": "Khối Bí Ẩn! Nhận +{qty} {item} và +{coins} Xu!",
-  "hud.qblock_empty": "Khối cổ đại này đã trao hết phần thưởng rồi.",
+  "hud.qblock_toast": "Đá Cổ Ngữ! Nhận +{qty} {item} và +{coins} Xu!",
+  "hud.qblock_empty": "Đá Cổ Ngữ này đã trao hết linh lực rồi.",
   "hud.bench_rest_toast": "Bạn ngồi nghỉ bên suối mát. Làn gió làm tâm trí thư thái!",
 
   "settings.title": "Cài Đặt Hệ Thống",
@@ -48,11 +48,11 @@
 
   "npc.prof_linh.name": "Giáo sư Linh",
   "npc.prof_linh.line1": "Chào mừng cháu đến Viện Nghiên Cứu Tinh Linh tại Làng Khởi Nguyên!",
-  "npc.prof_linh.line2": "Trước khi chọn Tinh Linh đồng hành ra Đồng Cỏ Gió Xanh, cháu hãy ghé Sân Tập góc Đông Nam thử giữ [Shift/Lướt], bấm [Space/Nhảy] qua khe suối và húc các Khối Bí Ẩn [?] nhé!",
+  "npc.prof_linh.line2": "Trước khi chọn Tinh Linh đồng hành ra Đồng Cỏ Gió Xanh, cháu hãy ghé Sân Tập góc Đông Nam thử giữ [Shift/Lướt], bấm [Space/Nhảy] qua khe suối và chạm các Đá Cổ Ngữ phát sáng nhé!",
 
   "npc.trainer_minh.name": "Tân binh Minh",
   "npc.trainer_minh.line1": "Bí quyết vượt địa hình trên đảo Aetheria đấy: giữ nút Lướt (Dash) rồi bấm Nhảy ngay trước gờ đá hoặc khe suối hẹp!",
-  "npc.trainer_minh.line2": "Nhìn thấy mấy Khối [?] lấp lánh không? Đứng sát hoặc ngay dưới rồi bật nhảy húc vào là quà văng ra liền!",
+  "npc.trainer_minh.line2": "Nhìn thấy mấy viên Đá Cổ Ngữ phát sáng không? Đứng sát rồi bật nhảy chạm vào là linh lực & quà bừng sáng tỏa ra liền!",
 
   "npc.architect_an.name": "Kiến trúc sư An",
   "npc.architect_an.line1": "Khu đất rào gỗ bên này đang được quy hoạch làm Nông Trại Bảo Tồn Tinh Linh cho đợt mở rộng sắp tới của đảo.",
@@ -63,8 +63,8 @@
   "npc.elder_mai.line2": "Hành trình dài không cần lúc nào cũng vội vã — những khoảng lặng bên tiếng suối mới làm chuyến đi đáng nhớ.",
 
   "sign.village_welcome.1": "【Làng Khởi Nguyên】 — Nơi bắt đầu của mọi Huấn Luyện Gia Đảo Aetheria.",
-  "sign.training_park.1": "【Sân Tập Địa Hình】 — Bấm Nhảy [Space / Nút NHẢY] để vượt gờ đá, bay qua khe suối 1 ô và húc Khối Bí Ẩn [?].",
+  "sign.training_park.1": "【Sân Tập Địa Hình】 — Bấm Nhảy [Space / Nút NHẢY] để vượt gờ đá, bay qua khe suối 1 ô và chạm Đá Cổ Ngữ [✦].",
   "sign.east_road.1": "Hướng Đông ➔ Đồng Cỏ Gió Xanh & Trạm Lửa Trại Lữ Khách.",
 
-  "portal.east_gate.locked_slice1": "Lối ra Đồng Cỏ Gió Xanh đang chờ nghi thức chọn Tinh Linh khởi đầu của Giáo sư Linh. Hãy khám phá Sân Tập và các Khối [?] trong làng trước nhé!"
+  "portal.east_gate.locked_slice1": "Lối ra Đồng Cỏ Gió Xanh đang chờ nghi thức chọn Tinh Linh khởi đầu của Giáo sư Linh. Hãy dạo Sân Tập và khám phá Đá Cổ Ngữ trong làng trước nhé!"
 }

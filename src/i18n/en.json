@@ -1,19 +1,19 @@
 {
   "app.title": "AETHERLINGS",
   "app.subtitle": "Part 1: Island Awakening",
-  "title.badge": "HD-PIXEL EXPLORATION & CREATURE RPG",
+  "title.badge": "COZY HD-2D NATURE & CREATURE RPG",
   "title.start_btn": "Start Journey",
   "title.settings_btn": "Settings",
-  "title.controls_hint": "WASD/Arrows: Move • Shift: Dash • Space: Jump/Hit ? Block • E/Enter: Interact",
+  "title.controls_hint": "WASD/Arrows: Move • Shift: Dash • Space: Jump/Touch Relic/Talk • E: Talk • Esc: Settings",
   "title.mobile_hint": "Full multi-touch Virtual D-Pad & Action Buttons supported on mobile",
 
   "hud.coins_label": "Coins",
   "hud.bag_summary": "Loot",
   "hud.settings_btn": "Settings",
-  "hud.objective_slice1": "Explore Origin Village, practice Ledge Jumps & Hit ? Blocks",
+  "hud.objective_slice1": "Stroll Origin Village, hop rock ledges & touch Relic Stones ✦",
   "hud.haven_tag": "Safe Rest Haven",
-  "hud.qblock_toast": "Mystery Block! Got +{qty} {item} and +{coins} Coins!",
-  "hud.qblock_empty": "This ancient block has already given all its rewards.",
+  "hud.qblock_toast": "Relic Stone! Got +{qty} {item} and +{coins} Coins!",
+  "hud.qblock_empty": "This ancient relic stone has already shared all its energy.",
   "hud.bench_rest_toast": "You rest by the cool stream. The gentle breeze refreshes your spirit!",
 
   "settings.title": "System Settings",
@@ -48,11 +48,11 @@
 
   "npc.prof_linh.name": "Professor Linh",
   "npc.prof_linh.line1": "Welcome to the Aetherling Research Institute here in Origin Village!",
-  "npc.prof_linh.line2": "Before choosing your starter partner for Emerald Meadow, visit the southeast Training Park to try holding [Shift/Dash], pressing [Space/Jump] over the stream, and hitting the [?] Mystery Blocks!",
+  "npc.prof_linh.line2": "Before choosing your starter partner for Emerald Meadow, visit the southeast Training Park to try holding [Shift/Dash], pressing [Space/Jump] over the stream, and touching the glowing Ancient Relic Stones!",
 
   "npc.trainer_minh.name": "Rookie Minh",
   "npc.trainer_minh.line1": "Here is the secret to exploring Aetheria Island: hold Dash and press Jump right before a rock ledge or narrow stream!",
-  "npc.trainer_minh.line2": "See those sparkling [?] Blocks? Stand right next to or underneath them and jump to pop out hidden items!",
+  "npc.trainer_minh.line2": "See those glowing Relic Stones? Stand beside one and jump to awaken its hidden gifts!",
 
   "npc.architect_an.name": "Architect An",
   "npc.architect_an.line1": "This fenced pasture is being prepared as the Aetherling Sanctuary Ranch for a future island expansion.",
@@ -63,8 +63,8 @@
   "npc.elder_mai.line2": "A grand journey never needs to rush every moment — quiet pauses beside the stream make the adventure memorable.",
 
   "sign.village_welcome.1": "【Origin Village】 — Where every Aetheria Island Trainer begins their story.",
-  "sign.training_park.1": "【Terrain Training Park】 — Press Jump [Space / JUMP] to hop ledges, leap 1-tile stream gaps, and strike [?] Mystery Blocks.",
+  "sign.training_park.1": "【Terrain Training Park】 — Press Jump [Space / JUMP] to hop ledges, leap 1-tile stream gaps, and touch Relic Stones [✦].",
   "sign.east_road.1": "Eastward ➔ Emerald Meadow & Traveler's Campfire.",
 
-  "portal.east_gate.locked_slice1": "The road to Emerald Meadow awaits Professor Linh's starter ceremony. Explore the Training Park and [?] Blocks in the village first!"
+  "portal.east_gate.locked_slice1": "The road to Emerald Meadow awaits Professor Linh's starter ceremony. Stroll the Training Park and awaken the Relic Stones in the village first!"
 }

@@ -4,14 +4,20 @@ export const PLAYER_HALF_W = 5;
 export const PLAYER_HALF_H = 5;
 export const CORNER_SLIDE_MAX_PX = 4;
 
-export function isCellPassable(code: number, z: number): boolean {
+export function isCellPassable(
+  code: number,
+  z: number,
+  moveDx = 0,
+  moveDy = 0
+): boolean {
   switch (code) {
     case CollisionType.WALKABLE:
     case CollisionType.TALL_GRASS:
       return true;
     case CollisionType.LEDGE_SOUTH:
+      return z > 0.5 && moveDy >= 0;
     case CollisionType.LEDGE_EAST:
-      return z > 0.5;
+      return z > 0.5 && moveDx >= 0;
     case CollisionType.STREAM_GAP:
       return z > 1.2;
     case CollisionType.SOLID:
@@ -25,7 +31,9 @@ export function canOccupyPosition(
   map: MapConfig,
   x: number,
   y: number,
-  z: number
+  z: number,
+  moveDx = 0,
+  moveDy = 0
 ): boolean {
   const ts = map.tileSize;
   const maxW = map.width * ts;
@@ -48,7 +56,7 @@ export function canOccupyPosition(
   for (let ty = minTy; ty <= maxTy; ty++) {
     for (let tx = minTx; tx <= maxTx; tx++) {
       const code = map.layers.collision[ty * map.width + tx];
-      if (!isCellPassable(code, z)) {
+      if (!isCellPassable(code, z, moveDx, moveDy)) {
         return false;
       }
     }
@@ -79,21 +87,21 @@ export function moveWithCornerSlide(
 
   // Resolve X axis
   if (dx !== 0) {
-    if (canOccupyPosition(map, nextX + dx, nextY, z)) {
+    if (canOccupyPosition(map, nextX + dx, nextY, z, dx, 0)) {
       nextX += dx;
     } else if (dy === 0) {
       // Corner slide along Y if overlapping corner by <= 4px
       for (let offset = 1; offset <= CORNER_SLIDE_MAX_PX; offset += 0.5) {
-        if (canOccupyPosition(map, nextX + dx, nextY - offset, z)) {
+        if (canOccupyPosition(map, nextX + dx, nextY - offset, z, dx, 0)) {
           const nudge = Math.min(offset, Math.abs(dx));
           nextY -= nudge;
-          if (canOccupyPosition(map, nextX + dx, nextY, z)) nextX += dx;
+          if (canOccupyPosition(map, nextX + dx, nextY, z, dx, 0)) nextX += dx;
           break;
         }
-        if (canOccupyPosition(map, nextX + dx, nextY + offset, z)) {
+        if (canOccupyPosition(map, nextX + dx, nextY + offset, z, dx, 0)) {
           const nudge = Math.min(offset, Math.abs(dx));
           nextY += nudge;
-          if (canOccupyPosition(map, nextX + dx, nextY, z)) nextX += dx;
+          if (canOccupyPosition(map, nextX + dx, nextY, z, dx, 0)) nextX += dx;
           break;
         }
       }
@@ -102,21 +110,21 @@ export function moveWithCornerSlide(
 
   // Resolve Y axis
   if (dy !== 0) {
-    if (canOccupyPosition(map, nextX, nextY + dy, z)) {
+    if (canOccupyPosition(map, nextX, nextY + dy, z, 0, dy)) {
       nextY += dy;
     } else if (dx === 0) {
       // Corner slide along X if overlapping corner by <= 4px
       for (let offset = 1; offset <= CORNER_SLIDE_MAX_PX; offset += 0.5) {
-        if (canOccupyPosition(map, nextX - offset, nextY + dy, z)) {
+        if (canOccupyPosition(map, nextX - offset, nextY + dy, z, 0, dy)) {
           const nudge = Math.min(offset, Math.abs(dy));
           nextX -= nudge;
-          if (canOccupyPosition(map, nextX, nextY + dy, z)) nextY += dy;
+          if (canOccupyPosition(map, nextX, nextY + dy, z, 0, dy)) nextY += dy;
           break;
         }
-        if (canOccupyPosition(map, nextX + offset, nextY + dy, z)) {
+        if (canOccupyPosition(map, nextX + offset, nextY + dy, z, 0, dy)) {
           const nudge = Math.min(offset, Math.abs(dy));
           nextX += nudge;
-          if (canOccupyPosition(map, nextX, nextY + dy, z)) nextY += dy;
+          if (canOccupyPosition(map, nextX, nextY + dy, z, 0, dy)) nextY += dy;
           break;
         }
       }

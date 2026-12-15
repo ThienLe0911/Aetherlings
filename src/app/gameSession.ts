@@ -1,12 +1,13 @@
+import { loadStarterVillageBundle } from '../domain/dataLoader';
+import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
+import type { GameDataBundle, GameSettings, Locale, TimingMode } from '../domain/types';
 import { AudioEngine } from '../engine/audio';
 import { Camera2D } from '../engine/camera';
 import type { InputSnapshot } from '../engine/input';
 import { ParticlePool } from '../engine/particles';
 import { TransitionController } from '../engine/transition';
+import { WindField } from '../engine/windField';
 import { createI18n, type I18nService } from '../i18n/i18n';
-import { loadStarterVillageBundle } from './dataLoader';
-import { OverworldSimulation, type SimEvent } from './overworldSim';
-import type { GameDataBundle, GameSettings, Locale, TimingMode } from './types';
 
 export type ScreenMode = 'title' | 'overworld';
 
@@ -15,13 +16,15 @@ export class GameSessionController {
   readonly i18n: I18nService;
   readonly sim: OverworldSimulation;
   readonly camera: Camera2D;
-  readonly particles = new ParticlePool(96);
+  readonly particles = new ParticlePool(140);
+  readonly wind = new WindField();
   readonly transition = new TransitionController();
   readonly audio: AudioEngine;
   readonly settings: GameSettings;
 
   private screen: ScreenMode = 'title';
   private settingsOpen = false;
+  private smokeTimer = 0;
   private lastToastMessage: string | null = null;
   private readonly toastListeners = new Set<(msg: string) => void>();
   private readonly stateListeners = new Set<() => void>();
@@ -30,7 +33,7 @@ export class GameSessionController {
     this.bundle = loadStarterVillageBundle();
     this.i18n = createI18n(initialLocale);
     this.settings = {
-      locale: initialLocale,
+      locale: this.i18n.getLocale(),
       bgmVolume: 0.75,
       sfxVolume: 0.85,
       timingMode: 'standard'
@@ -44,6 +47,7 @@ export class GameSessionController {
       this.bundle.map.height * this.bundle.map.tileSize
     );
     this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+    this.audio.setNatureBedEnabled(true);
     this.audio.startBgm('bgm_title_horizon');
   }
 
@@ -63,9 +67,13 @@ export class GameSessionController {
   }
 
   setLocale(locale: Locale): void {
-    this.settings.locale = locale;
+    const prev = this.i18n.getLocale();
     this.i18n.setLocale(locale);
-    this.emitStateChange();
+    const next = this.i18n.getLocale();
+    this.settings.locale = next;
+    if (prev !== next) {
+      this.emitStateChange();
+    }
   }
 
   setBgmVolume(vol: number): void {
@@ -120,15 +128,24 @@ export class GameSessionController {
   }
 
   tick(dtSeconds: number, input?: InputSnapshot): SimEvent[] {
+    this.wind.advance(dtSeconds);
     this.transition.update(dtSeconds * 1000);
+    if (this.sim.map.id === 'starter_village') {
+      this.smokeTimer += dtSeconds;
+      if (this.smokeTimer >= 0.45) {
+        this.smokeTimer = 0;
+        this.particles.emitChimneySmoke(9 * 16 + 10, 4 * 16 - 4);
+      }
+    }
     this.particles.update(
       dtSeconds,
       this.camera.renderX(),
       this.camera.renderY(),
-      this.sim.map.weatherParticle === 'drifting_petals'
+      this.sim.map.weatherParticle === 'drifting_petals',
+      this.wind.getGlobalGust()
     );
 
-    if (input?.settingsPressed && this.screen === 'overworld') {
+    if (input?.settingsPressed && !this.transition.isActive()) {
       this.setSettingsOpen(!this.settingsOpen);
     }
 
@@ -147,6 +164,7 @@ export class GameSessionController {
 
     const wasDialogueOpen = this.sim.dialogue.isOpen();
     const prevLine = this.sim.dialogue.getCurrentLineKey();
+    const wasRevealing = this.sim.dialogue.isRevealing();
 
     const events = this.sim.step(dtSeconds, activeInput);
     this.camera.follow(this.sim.player.x, this.sim.player.y, dtSeconds);
@@ -173,15 +191,22 @@ export class GameSessionController {
         this.pushToast(this.i18n.t('hud.qblock_empty'));
       } else if (ev.type === 'dialogue_opened' || ev.type === 'portal_blocked') {
         this.audio.playSfx('sfx_dialogue_blip');
-        this.emitStateChange();
       }
     }
 
+    const nextLine = this.sim.dialogue.getCurrentLineKey();
+    if (this.sim.dialogue.isOpen() && nextLine && (!wasDialogueOpen || nextLine !== prevLine)) {
+      this.sim.dialogue.beginLineReveal(this.i18n.t(nextLine).length, 48);
+    }
+
+    const revealChanged = this.sim.dialogue.updateReveal(dtSeconds);
     if (
       wasDialogueOpen !== this.sim.dialogue.isOpen() ||
-      prevLine !== this.sim.dialogue.getCurrentLineKey()
+      prevLine !== nextLine ||
+      wasRevealing !== this.sim.dialogue.isRevealing() ||
+      revealChanged
     ) {
-      if (wasDialogueOpen) {
+      if (wasDialogueOpen && prevLine !== nextLine) {
         this.audio.playSfx('sfx_dialogue_blip');
       }
       this.emitStateChange();
