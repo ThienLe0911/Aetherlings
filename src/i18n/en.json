@@ -601,5 +601,34 @@
   "recipe.hotspring_herbal_stew.name": "Hotspring Herbal Stew",
   "recipe.hotspring_herbal_stew.desc": "Heals 60 HP + 22 STA party-wide · Revives fainted allies.",
   "recipe.astral_lotus_feast.name": "Astral Lotus Feast",
-  "recipe.astral_lotus_feast.desc": "Full HP/STA & status cure party-wide · Grants EXP Boost."
+  "recipe.astral_lotus_feast.desc": "Full HP/STA & status cure party-wide · Grants EXP Boost.",
+
+  "menu.tab_memories": "Memories",
+  "battle.boss_phase2_badge": "PHASE 2 · GUARDIAN BARRIER (Purify or Good/Perfect Hit!)",
+  "battle.boss_phase2_label": "PHASE 2",
+  "battle.boss_phase2_shift": "The Guardian enters Phase 2 and raises an Ancient Barrier!",
+  "battle.barrier_broken": "Purifying light shatters the Guardian's Barrier!",
+
+  "memory.discovered_toast": "Discovered Island Memory: {title} ({count}/{total})!",
+  "memory.journal_progress": "Island Sleep Memories ({count}/{total})",
+  "memory.locked_title": "Undiscovered Memory ({region})",
+  "memory.locked_hint": "Seek the glowing violet Memory Echo in this region to hear its voice.",
+  "memory.victory_chip": "Memories: {count}/{total}",
+
+  "memory.mem_01.title": "Letter 1: Oath of the First Caretaker",
+  "memory.mem_01.body": "When the Aether Pulse trembled ages ago, the Caretakers planted the Sanctuary Garden to keep warmth alive for every Aetherling.",
+  "memory.mem_02.title": "Letter 2: Song of the Wind Seeds",
+  "memory.mem_02.body": "Across Emerald Meadow, berry seeds sprout best when Aetherlings wander beside calm and unhurried footsteps.",
+  "memory.mem_03.title": "Letter 3: Lantern Keepers of the Woods",
+  "memory.mem_03.body": "As dusk settles in Glowshroom Woods, warm lanterns and luminous spores guide even shy companions safely home.",
+  "memory.mem_04.title": "Letter 4: Sylva's Canopy Promise",
+  "memory.mem_04.body": "Warden Sylva never sealed the shrine out of anger — she waited for a Caretaker who listens to the forest's heartbeat.",
+  "memory.mem_05.title": "Letter 5: The Quiet Harbor Bell",
+  "memory.mem_05.body": "Every vessel leaving Harbor Town carried a Return Waystone so travelers could always check back on their living garden.",
+  "memory.mem_06.title": "Letter 6: Lullaby of the Tides",
+  "memory.mem_06.body": "Corruption never makes an Aetherling evil — it is only a restless dream that patient Purify light can mend.",
+  "memory.mem_07.title": "Letter 7: Letters by the Hotspring",
+  "memory.mem_07.body": "Warm campfire meals bound humans and Aetherlings together through the long winter preceding the Island's Sleep.",
+  "memory.mem_08.title": "Letter 8: Secret of the Island's Sleep",
+  "memory.mem_08.body": "The island slumbered intentionally to shield its Aetherlings from the northern rift — and its Caretakers are the dawn awakening it."
 }

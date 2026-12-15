@@ -601,5 +601,34 @@
   "recipe.hotspring_herbal_stew.name": "Canh Thảo Dược Suối Ấm",
   "recipe.hotspring_herbal_stew.desc": "Hồi 60 HP + 22 STA toàn đội · Đánh thức Tinh Linh kiệt sức.",
   "recipe.astral_lotus_feast.name": "Đại Tiệc Sen Tinh Tú",
-  "recipe.astral_lotus_feast.desc": "Hồi đầy HP/STA & giải độc toàn đội · Tăng EXP chiến đấu."
+  "recipe.astral_lotus_feast.desc": "Hồi đầy HP/STA & giải độc toàn đội · Tăng EXP chiến đấu.",
+
+  "menu.tab_memories": "Ký Ức Đảo",
+  "battle.boss_phase2_badge": "PHA 2 · LÁ CHẮN THỦ HỘ (Dùng Thanh Tẩy hoặc Đòn Chuẩn!)",
+  "battle.boss_phase2_label": "PHA 2",
+  "battle.boss_phase2_shift": "Thủ Hộ bước vào Pha 2 và dựng Lá Chắn Cổ Xưa!",
+  "battle.barrier_broken": "Ánh sáng Thanh Tẩy đã phá vỡ Lá Chắn Thủ Hộ!",
+
+  "memory.discovered_toast": "Đã mở Ký Ức Đảo: {title} ({count}/{total})!",
+  "memory.journal_progress": "Ký Ức Giấc Ngủ Của Đảo ({count}/{total})",
+  "memory.locked_title": "Ký Ức chưa khám phá ({region})",
+  "memory.locked_hint": "Hãy tìm Bia Ký Ức phát sáng tím tại vùng đất này để lắng nghe tiếng vọng.",
+  "memory.victory_chip": "Ký Ức Đảo: {count}/{total}",
+
+  "memory.mem_01.title": "Thư 1: Lời Thề Người Chăm Đảo Đầu Tiên",
+  "memory.mem_01.body": "Khi Mạch Aether xao động năm xưa, các Người Chăm Đảo đã trồng Vườn Căn Cứ để giữ lại hơi ấm cho mọi Tinh Linh.",
+  "memory.mem_02.title": "Thư 2: Khúc Hát Hạt Gió",
+  "memory.mem_02.body": "Trên Đồng Cỏ Gió Xanh, những hạt dâu chỉ nảy mầm khi có Tinh Linh nhẹ bước đi cùng mà không cần vội vã.",
+  "memory.mem_03.title": "Thư 3: Người Thắp Đèn Rừng Nấm",
+  "memory.mem_03.body": "Lúc màn đêm buông xuống Rừng Nấm, ánh đèn lồng và bào tử sáng giúp cả những Tinh Linh nhút nhát tìm thấy lối về.",
+  "memory.mem_04.title": "Thư 4: Lời Hứa Dưới Tán Cổ Thụ",
+  "memory.mem_04.body": "Thủ Hộ Sylva không khóa Đền Thờ vì thù hận — bà chỉ chờ một Người Chăm Đảo hiểu cách lắng nghe rừng xanh.",
+  "memory.mem_05.title": "Thư 5: Hồi Chuông Bến Cảng Bình Yên",
+  "memory.mem_05.body": "Mỗi con tàu rời Bến Cảng đều mang theo Đá Dịch Chuyển nhỏ để dù đi xa đến đâu vẫn kịp trở về chăm Vườn nhà.",
+  "memory.mem_06.title": "Thư 6: Khúc Ru Của Sóng Biển",
+  "memory.mem_06.body": "Vẩn Đục không sinh ra Tinh Linh xấu xa — đó chỉ là cơn ác mộng có thể được Thanh Tẩy bằng sự kiên nhẫn.",
+  "memory.mem_07.title": "Thư 7: Những Lá Thư Bên Suối Ấm",
+  "memory.mem_07.body": "Bữa ăn ấm nóng bên lửa trại từng gắn kết con người và Tinh Linh qua suốt mùa đông dài trước Giấc Ngủ Của Đảo.",
+  "memory.mem_08.title": "Thư 8: Bí Mật Giấc Ngủ Của Đảo",
+  "memory.mem_08.body": "Hòn đảo tự đưa mình vào giấc ngủ để bảo vệ Tinh Linh khỏi rạn nứt Bắc Đẩu — và chính Người Chăm Đảo là nhịp cầu đánh thức bình minh."
 }

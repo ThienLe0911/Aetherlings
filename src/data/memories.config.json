@@ -1,0 +1,68 @@
+{
+  "memories": [
+    {
+      "id": "mem_01_caretaker_oath",
+      "order": 1,
+      "mapId": "starter_village",
+      "titleKey": "memory.mem_01.title",
+      "bodyKey": "memory.mem_01.body",
+      "regionKey": "map.starter_village.name"
+    },
+    {
+      "id": "mem_02_wind_seed_song",
+      "order": 2,
+      "mapId": "emerald_meadow",
+      "titleKey": "memory.mem_02.title",
+      "bodyKey": "memory.mem_02.body",
+      "regionKey": "map.emerald_meadow.name"
+    },
+    {
+      "id": "mem_03_lantern_keepers",
+      "order": 3,
+      "mapId": "glowshroom_woods",
+      "titleKey": "memory.mem_03.title",
+      "bodyKey": "memory.mem_03.body",
+      "regionKey": "map.glowshroom_woods.name"
+    },
+    {
+      "id": "mem_04_sylva_promise",
+      "order": 4,
+      "mapId": "sylvan_shrine",
+      "titleKey": "memory.mem_04.title",
+      "bodyKey": "memory.mem_04.body",
+      "regionKey": "map.sylvan_shrine.name"
+    },
+    {
+      "id": "mem_05_harbor_bell",
+      "order": 5,
+      "mapId": "harbor_town",
+      "titleKey": "memory.mem_05.title",
+      "bodyKey": "memory.mem_05.body",
+      "regionKey": "map.harbor_town.name"
+    },
+    {
+      "id": "mem_06_tidal_lullaby",
+      "order": 6,
+      "mapId": "cliffside_coast",
+      "titleKey": "memory.mem_06.title",
+      "bodyKey": "memory.mem_06.body",
+      "regionKey": "map.cliffside_coast.name"
+    },
+    {
+      "id": "mem_07_hotspring_letters",
+      "order": 7,
+      "mapId": "sky_hotspring_haven",
+      "titleKey": "memory.mem_07.title",
+      "bodyKey": "memory.mem_07.body",
+      "regionKey": "map.sky_hotspring_haven.name"
+    },
+    {
+      "id": "mem_08_island_sleep_truth",
+      "order": 8,
+      "mapId": "northern_astral_gate",
+      "titleKey": "memory.mem_08.title",
+      "bodyKey": "memory.mem_08.body",
+      "regionKey": "map.northern_astral_gate.name"
+    }
+  ]
+}

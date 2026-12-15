@@ -1,10 +1,11 @@
 import { getFavoriteFoodForElement } from '../domain/befriendSystem';
+import { getMemoryProgress, listIslandMemories } from '../domain/memoryJournal';
 import type { GameSessionController } from '../app/gameSession';
 
 export class CompanionMenuView {
   private readonly backdrop: HTMLElement;
   private readonly modal: HTMLElement;
-  private readonly tabButtons: Record<'party' | 'bag' | 'dex', HTMLButtonElement>;
+  private readonly tabButtons: Record<'party' | 'bag' | 'dex' | 'memories', HTMLButtonElement>;
   private readonly closeBtn: HTMLButtonElement;
   private readonly bodyEl: HTMLElement;
   private bagTargetIndex = 0;
@@ -26,7 +27,7 @@ export class CompanionMenuView {
     const tabsRow = document.createElement('div');
     tabsRow.className = 'companion-tabs';
 
-    const makeTab = (tab: 'party' | 'bag' | 'dex') => {
+    const makeTab = (tab: 'party' | 'bag' | 'dex' | 'memories') => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'wood-btn companion-tab-btn';
@@ -38,11 +39,13 @@ export class CompanionMenuView {
     this.tabButtons = {
       party: makeTab('party'),
       bag: makeTab('bag'),
-      dex: makeTab('dex')
+      dex: makeTab('dex'),
+      memories: makeTab('memories')
     };
     tabsRow.appendChild(this.tabButtons.party);
     tabsRow.appendChild(this.tabButtons.bag);
     tabsRow.appendChild(this.tabButtons.dex);
+    tabsRow.appendChild(this.tabButtons.memories);
 
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
@@ -78,19 +81,22 @@ export class CompanionMenuView {
     this.tabButtons.party.textContent = i18n.t('menu.tab_party');
     this.tabButtons.bag.textContent = i18n.t('menu.tab_bag');
     this.tabButtons.dex.textContent = i18n.t('menu.tab_dex');
+    this.tabButtons.memories.textContent = i18n.t('menu.tab_memories');
     this.closeBtn.textContent = i18n.t('menu.close_btn');
 
-    for (const key of ['party', 'bag', 'dex'] as const) {
+    for (const key of ['party', 'bag', 'dex', 'memories'] as const) {
       this.tabButtons[key].classList.toggle('is-active', activeTab === key);
     }
 
-    this.bodyEl.innerHTML = '';
+    this.bodyEl.replaceChildren();
     if (activeTab === 'party') {
       this.renderPartyTab();
     } else if (activeTab === 'bag') {
       this.renderBagTab();
-    } else {
+    } else if (activeTab === 'dex') {
       this.renderDexTab();
+    } else {
+      this.renderMemoriesTab();
     }
   }
 
@@ -336,6 +342,47 @@ export class CompanionMenuView {
     }
 
     this.bodyEl.appendChild(grid);
+  }
+
+  private renderMemoriesTab(): void {
+    const i18n = this.session.i18n;
+    const prog = getMemoryProgress(this.session.caretakerState);
+
+    const summary = document.createElement('p');
+    summary.className = 'companion-section-title';
+    summary.dataset.testid = 'memories-progress';
+    summary.textContent = i18n.t('memory.journal_progress', {
+      count: prog.discovered,
+      total: prog.total
+    });
+    this.bodyEl.appendChild(summary);
+
+    const list = document.createElement('div');
+    list.className = 'companion-card-grid';
+
+    for (const mem of listIslandMemories()) {
+      const unlocked = this.session.caretakerState.discoveredMemories.includes(mem.id);
+      const card = document.createElement('div');
+      card.className = 'companion-card';
+      card.dataset.testid = `memory-card-${mem.id}`;
+
+      const info = document.createElement('div');
+      info.className = 'companion-card-info';
+      const title = document.createElement('strong');
+      title.textContent = unlocked
+        ? `#${mem.order} · ${i18n.t(mem.titleKey)}`
+        : `#${mem.order} · ${i18n.t('memory.locked_title', { region: i18n.t(mem.regionKey) })}`;
+
+      const body = document.createElement('span');
+      body.className = 'companion-meta';
+      body.textContent = unlocked ? i18n.t(mem.bodyKey) : i18n.t('memory.locked_hint');
+
+      info.append(title, body);
+      card.appendChild(info);
+      list.appendChild(card);
+    }
+
+    this.bodyEl.appendChild(list);
   }
 
   private createCreatureIcon(dexNumber: number, revealed: boolean): HTMLElement {

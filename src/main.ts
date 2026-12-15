@@ -52,6 +52,8 @@ export interface AetherlingsDebugApi {
       isTrainerBattle: boolean;
       isCorrupted: boolean;
       purifyProgress: number;
+      bossPhase: number;
+      phase2BarrierActive: boolean;
       enemySpeciesId: string;
       enemyHp: number;
       enemyMaxHp: number;
@@ -94,7 +96,11 @@ export interface AetherlingsDebugApi {
   teleportPx: (x: number, y: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
   startWildBattle: (speciesId: string, level: number, isCorrupted?: boolean) => void;
   giveItem: (itemId: string, quantity: number) => void;
-  openCompanionTab: (tab: 'party' | 'bag' | 'dex' | null) => void;
+  openCompanionTab: (tab: 'party' | 'bag' | 'dex' | 'memories' | null) => void;
+  setWorldTimeMinutes: (minutes: number) => void;
+  setWeatherState: (weather: 'clear' | 'breeze' | 'light_rain' | 'firefly_mist') => void;
+  discoverMemory: (memoryId: string) => boolean;
+  setBattleEnemyHpRatio: (ratio01: number) => void;
   setSaveModalOpen: (open: boolean) => void;
   setShopOpen: (open: boolean) => void;
   setStarterModalOpen: (open: boolean) => void;
@@ -258,6 +264,8 @@ async function bootstrap(): Promise<void> {
               isTrainerBattle: b.isTrainerBattle,
               isCorrupted: b.isCorrupted,
               purifyProgress: b.purifyProgress,
+              bossPhase: b.bossPhase,
+              phase2BarrierActive: b.phase2BarrierActive,
               enemySpeciesId: b.enemy.speciesId,
               enemyHp: b.enemy.hp,
               enemyMaxHp: b.enemy.maxHp,
@@ -322,6 +330,20 @@ async function bootstrap(): Promise<void> {
     },
     openCompanionTab: (tab) => {
       session.setCompanionTab(tab);
+    },
+    setWorldTimeMinutes: (minutes) => {
+      session.setWorldTimeMinutes(minutes);
+    },
+    setWeatherState: (weather) => {
+      session.setWeatherState(weather);
+    },
+    discoverMemory: (memoryId) => session.discoverIslandMemory(memoryId),
+    setBattleEnemyHpRatio: (ratio01) => {
+      if (!session.battle) return;
+      session.battle.enemy.hp = Math.max(
+        1,
+        Math.round(session.battle.enemy.maxHp * Math.max(0.05, Math.min(1, ratio01)))
+      );
     },
     setSaveModalOpen: (open) => {
       session.setSaveModalOpen(open);

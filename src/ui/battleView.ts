@@ -68,8 +68,12 @@ export class BattleView {
 
     // Banner feedback (Action grade, trainer capture/run block)
     const bannerParts: string[] = [];
-    if (battle.lastLog?.key === 'battle.run_blocked_trainer') {
-      bannerParts.push(i18n.t('battle.run_blocked_trainer'));
+    if (
+      battle.lastLog?.key === 'battle.run_blocked_trainer' ||
+      battle.lastLog?.key === 'battle.boss_phase2_shift' ||
+      battle.lastLog?.key === 'battle.barrier_broken'
+    ) {
+      bannerParts.push(i18n.t(battle.lastLog.key));
     } else if (battle.captureFeedbackKey) {
       const enemySpec = this.findSpecies(battle.enemy.speciesId);
       bannerParts.push(
@@ -282,14 +286,20 @@ export class BattleView {
       const prompt = document.createElement('div');
       prompt.className = 'battle-prompt-text';
       const activeSpec = this.findSpecies(battle.getActivePlayer().speciesId);
-      prompt.textContent = battle.isCorrupted
+      const basePrompt = battle.isCorrupted
         ? `${i18n.t('battle.choose_action', { name: i18n.t(activeSpec.nameKey) })} · ${i18n.t('battle.purify_meter', { pct: battle.purifyProgress })}`
         : i18n.t('battle.choose_action', { name: i18n.t(activeSpec.nameKey) });
+      prompt.textContent = battle.phase2BarrierActive
+        ? `${basePrompt} · ${i18n.t('battle.boss_phase2_badge')}`
+        : battle.bossPhase === 2
+          ? `${basePrompt} · ${i18n.t('battle.boss_phase2_label')}`
+          : basePrompt;
 
       const grid = document.createElement('div');
-      grid.className = battle.isCorrupted
-        ? 'battle-action-grid battle-action-grid-5'
-        : 'battle-action-grid';
+      grid.className =
+        battle.isCorrupted || battle.phase2BarrierActive
+          ? 'battle-action-grid battle-action-grid-5'
+          : 'battle-action-grid';
 
       const makeBtn = (labelKey: string, testId: string, cls: string, onClick: () => void) => {
         const b = document.createElement('button');
@@ -319,7 +329,7 @@ export class BattleView {
           this.renderCommandBar();
         })
       );
-      if (battle.isCorrupted) {
+      if (battle.isCorrupted || battle.phase2BarrierActive) {
         grid.appendChild(
           makeBtn('battle.btn_purify', 'battle-btn-purify', 'wood-btn-primary', () => {
             this.session.choosePurifyBattle();

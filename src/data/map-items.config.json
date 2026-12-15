@@ -654,6 +654,86 @@
       "dialogueKeys": [
         "obj.sanctuary_cooking.line1"
       ]
+    },
+    {
+      "uid": "memory_echo_01",
+      "mapId": "starter_village",
+      "type": "memory_echo",
+      "memoryId": "mem_01_caretaker_oath",
+      "x": 14,
+      "y": 9,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_01.title", "memory.mem_01.body"]
+    },
+    {
+      "uid": "memory_echo_02",
+      "mapId": "emerald_meadow",
+      "type": "memory_echo",
+      "memoryId": "mem_02_wind_seed_song",
+      "x": 13,
+      "y": 8,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_02.title", "memory.mem_02.body"]
+    },
+    {
+      "uid": "memory_echo_03",
+      "mapId": "glowshroom_woods",
+      "type": "memory_echo",
+      "memoryId": "mem_03_lantern_keepers",
+      "x": 12,
+      "y": 8,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_03.title", "memory.mem_03.body"]
+    },
+    {
+      "uid": "memory_echo_04",
+      "mapId": "sylvan_shrine",
+      "type": "memory_echo",
+      "memoryId": "mem_04_sylva_promise",
+      "x": 9,
+      "y": 7,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_04.title", "memory.mem_04.body"]
+    },
+    {
+      "uid": "memory_echo_05",
+      "mapId": "harbor_town",
+      "type": "memory_echo",
+      "memoryId": "mem_05_harbor_bell",
+      "x": 9,
+      "y": 7,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_05.title", "memory.mem_05.body"]
+    },
+    {
+      "uid": "memory_echo_06",
+      "mapId": "cliffside_coast",
+      "type": "memory_echo",
+      "memoryId": "mem_06_tidal_lullaby",
+      "x": 10,
+      "y": 7,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_06.title", "memory.mem_06.body"]
+    },
+    {
+      "uid": "memory_echo_07",
+      "mapId": "sky_hotspring_haven",
+      "type": "memory_echo",
+      "memoryId": "mem_07_hotspring_letters",
+      "x": 9,
+      "y": 7,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_07.title", "memory.mem_07.body"]
+    },
+    {
+      "uid": "memory_echo_08",
+      "mapId": "northern_astral_gate",
+      "type": "memory_echo",
+      "memoryId": "mem_08_island_sleep_truth",
+      "x": 8,
+      "y": 7,
+      "persistent": true,
+      "dialogueKeys": ["memory.mem_08.title", "memory.mem_08.body"]
     }
   ]
 }

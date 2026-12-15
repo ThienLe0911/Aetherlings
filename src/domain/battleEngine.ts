@@ -146,6 +146,7 @@ export interface StartTrainerBattleOptions {
   enemyParty: Array<{ speciesId: string; level: number }>;
   timingMode: TimingMode;
   mealBuffType?: MealBuffState['buffType'] | null;
+  bossPhaseCount?: number;
   rng?: () => number;
 }
 
@@ -180,6 +181,7 @@ export class BattleSession {
   readonly isCorrupted: boolean;
   readonly trainerNameKey: string | null;
   readonly mealBuffType: MealBuffState['buffType'] | null;
+  readonly bossPhaseCount: number;
   timingMode: TimingMode;
   private readonly rng: () => number;
   private readonly enemyParty: CreatureInstance[];
@@ -190,6 +192,8 @@ export class BattleSession {
   activePartyIndex: number;
   timingProgress01 = 0;
   purifyProgress = 0;
+  bossPhase = 1;
+  phase2BarrierActive = false;
   private purifyActionPending = false;
   pendingPlayerMove: MoveConfig | null = null;
   pendingEnemyMove: MoveConfig | null = null;
@@ -209,6 +213,7 @@ export class BattleSession {
     isTrainerBattle: boolean;
     isCorrupted?: boolean;
     mealBuffType?: MealBuffState['buffType'] | null;
+    bossPhaseCount?: number;
     trainerNameKey: string | null;
     enemyParty: CreatureInstance[];
     timingMode: TimingMode;
@@ -221,6 +226,7 @@ export class BattleSession {
     this.isTrainerBattle = opts.isTrainerBattle;
     this.isCorrupted = Boolean(opts.isCorrupted);
     this.mealBuffType = opts.mealBuffType ?? null;
+    this.bossPhaseCount = Math.max(1, opts.bossPhaseCount ?? 1);
     this.trainerNameKey = opts.trainerNameKey;
     this.enemyParty = opts.enemyParty;
     this.enemy = opts.enemyParty[0];
@@ -257,6 +263,7 @@ export class BattleSession {
       itemsCatalog: opts.itemsCatalog,
       isTrainerBattle: true,
       mealBuffType: opts.mealBuffType ?? null,
+      bossPhaseCount: opts.bossPhaseCount ?? 1,
       trainerNameKey: opts.trainerNameKey,
       enemyParty,
       timingMode: opts.timingMode,
@@ -315,7 +322,9 @@ export class BattleSession {
   }
 
   choosePurify(): boolean {
-    if (this.phase !== 'command_select' || !this.isCorrupted) return false;
+    if (this.phase !== 'command_select' || (!this.isCorrupted && !this.phase2BarrierActive)) {
+      return false;
+    }
     const player = this.getActivePlayer();
     if (!player || player.hp <= 0) return false;
 
@@ -353,6 +362,14 @@ export class BattleSession {
       if (this.purifyActionPending) {
         this.purifyActionPending = false;
         this.pendingPlayerMove = null;
+        if (!this.isCorrupted && this.phase2BarrierActive) {
+          this.phase2BarrierActive = false;
+          this.lastDamageDealt = 0;
+          this.lastTypeEffectiveness = 1.0;
+          this.lastLog = { key: 'battle.barrier_broken' };
+          this.beginEnemyGuardPhase();
+          return { grade, damage: 0 };
+        }
         const hpRatio = this.enemy.hp / Math.max(1, this.enemy.maxHp);
         const basePurify = hpRatio <= 0.6 ? 55 : 35;
         const mult = grade === 'perfect' ? 1.4 : grade === 'good' ? 1.15 : 1.0;
@@ -393,6 +410,13 @@ export class BattleSession {
           'normal',
           this.itemsCatalog
         );
+        if (this.phase2BarrierActive) {
+          if (grade === 'perfect' || grade === 'good') {
+            this.phase2BarrierActive = false;
+          } else {
+            damage = Math.max(1, Math.floor(damage * 0.65));
+          }
+        }
         this.enemy.hp = Math.max(0, this.enemy.hp - damage);
         this.lastTypeEffectiveness = getTypeMultiplier(move.element, enemySpec.elements);
 
@@ -421,6 +445,16 @@ export class BattleSession {
       if (this.enemy.hp <= 0) {
         this.handleEnemyDefeated();
       } else {
+        if (
+          this.bossPhaseCount >= 2 &&
+          this.bossPhase === 1 &&
+          this.activeEnemyIndex === this.enemyParty.length - 1 &&
+          this.enemy.hp <= Math.floor(this.enemy.maxHp * 0.5)
+        ) {
+          this.bossPhase = 2;
+          this.phase2BarrierActive = true;
+          this.lastLog = { key: 'battle.boss_phase2_shift' };
+        }
         this.beginEnemyGuardPhase();
       }
 

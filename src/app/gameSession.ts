@@ -25,6 +25,12 @@ import {
   plantSeed,
   waterPlot
 } from '../domain/sanctuaryGarden';
+import {
+  discoverMemory,
+  findIslandMemory,
+  getMemoryProgress
+} from '../domain/memoryJournal';
+import { advanceWorldClock, cycleWeatherForPeriod, getTimePeriod } from '../domain/worldClock';
 import { cookRecipe } from '../domain/cookingSystem';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
 import { QuestTracker } from '../domain/questEngine';
@@ -47,7 +53,8 @@ import type {
   Locale,
   MapNpcConfig,
   RoamingCreatureRuntime,
-  TimingMode
+  TimingMode,
+  WorldWeatherState
 } from '../domain/types';
 import { AudioEngine, type BgmTrackId } from '../engine/audio';
 import { Camera2D } from '../engine/camera';
@@ -59,7 +66,14 @@ import { createI18n, type I18nService } from '../i18n/i18n';
 import { SaveStorageService, type SaveStorageAdapter } from './saveStorage';
 
 export type ScreenMode = 'title' | 'overworld' | 'battle';
-export type CompanionTab = 'party' | 'bag' | 'dex';
+export type CompanionTab = 'party' | 'bag' | 'dex' | 'memories';
+
+const PHASED_GUARDIAN_BOSS_IDS = new Set([
+  'npc_leader_sylva',
+  'npc_leader_marina',
+  'npc_leader_volt',
+  'npc_boss_aetherion'
+]);
 
 export class GameSessionController {
   readonly bundle: GameDataBundle;
@@ -245,7 +259,8 @@ export class GameSessionController {
   startTrainerBattle(
     trainerNameKey: string,
     enemyParty: Array<{ speciesId: string; level: number }>,
-    rng?: () => number
+    rng?: () => number,
+    bossPhaseCount = 1
   ): BattleSession {
     this.companionTab = null;
     this.settingsOpen = false;
@@ -259,6 +274,7 @@ export class GameSessionController {
       enemyParty,
       timingMode: this.settings.timingMode,
       mealBuffType: this.caretakerState.activeMealBuff?.buffType ?? null,
+      bossPhaseCount,
       rng
     });
     this.screen = 'battle';
@@ -752,6 +768,37 @@ export class GameSessionController {
     return res;
   }
 
+  discoverIslandMemory(memoryId: string): boolean {
+    const res = discoverMemory(this.caretakerState, memoryId);
+    if (!res.ok) return false;
+    if (res.newlyDiscovered) {
+      const mem = findIslandMemory(memoryId);
+      const prog = getMemoryProgress(this.caretakerState);
+      this.audio.playSfx('sfx_capture_success');
+      this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+      this.saveToSlot('auto');
+      this.pushToast(
+        this.i18n.t('memory.discovered_toast', {
+          title: mem ? this.i18n.t(mem.titleKey) : memoryId,
+          count: prog.discovered,
+          total: prog.total
+        })
+      );
+      this.emitStateChange();
+    }
+    return true;
+  }
+
+  setWorldTimeMinutes(minutes: number): void {
+    this.caretakerState.worldTimeMinutes = ((minutes % 1440) + 1440) % 1440;
+    this.emitStateChange();
+  }
+
+  setWeatherState(weather: WorldWeatherState): void {
+    this.caretakerState.weatherState = weather;
+    this.emitStateChange();
+  }
+
   observeActiveBefriendTarget(): ObserveResult | null {
     if (!this.befriendTarget) return null;
     const spec =
@@ -1243,6 +1290,15 @@ export class GameSessionController {
     ) {
       this.roaming.step(dtSeconds);
       this.sim.setRoamingCreatures(this.roaming.getStates());
+      const prevMin = Math.floor(this.caretakerState.worldTimeMinutes);
+      const prevPeriod = getTimePeriod(this.caretakerState.worldTimeMinutes);
+      const nextPeriod = advanceWorldClock(this.caretakerState, dtSeconds);
+      if (nextPeriod !== prevPeriod) {
+        this.caretakerState.weatherState = cycleWeatherForPeriod(nextPeriod, Math.random());
+        this.emitStateChange();
+      } else if (Math.floor(this.caretakerState.worldTimeMinutes) !== prevMin) {
+        this.emitStateChange();
+      }
     }
     this.sim.setDexCount(this.roster.getDexCounts().seen);
     this.syncPartyElements();
@@ -1340,8 +1396,12 @@ export class GameSessionController {
         this.emitStateChange();
       } else if (ev.type === 'trainer_battle_requested') {
         this.activeTrainerNpc = ev.npc;
-        this.startTrainerBattle(ev.npc.nameKey, ev.npc.trainerTeam ?? []);
+        const phaseCount = PHASED_GUARDIAN_BOSS_IDS.has(ev.npc.id) ? 2 : 1;
+        this.startTrainerBattle(ev.npc.nameKey, ev.npc.trainerTeam ?? [], undefined, phaseCount);
         return events;
+      } else if (ev.type === 'memory_echo_interacted') {
+        this.discoverIslandMemory(ev.memoryId);
+        this.emitStateChange();
       } else if (ev.type === 'astral_monument_inspected') {
         if (!ev.setsExpansionHook || ev.setsExpansionHook === 'northernAstralGateInspected') {
           this.expansionHooks.northernAstralGateInspected = true;

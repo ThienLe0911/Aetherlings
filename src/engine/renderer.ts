@@ -2,6 +2,7 @@ import creaturesData from '../data/creatures.config.json';
 import { loadCharactersConfig, resolveSafeCharacterRenderFrame } from '../domain/characterSpriteSpec';
 import { SWEET_SPOT_PROGRESS, type BattleSession } from '../domain/battleEngine';
 import { SANCTUARY_PLOT_TILE_COORDS } from '../domain/sanctuaryGarden';
+import { getDayNightLighting } from '../domain/worldClock';
 import {
   CollisionType,
   TileId,
@@ -111,18 +112,17 @@ export function collectActiveWarmLights(
       slot.phase = obj.config.x * 0.9;
       continue;
     }
-    const isWaystoneOrMemory =
-      obj.config.type === 'waystone' || obj.config.type === 'memory_echo';
+    const isWaystone = obj.config.type === 'waystone';
     const isCrystalSpecial =
       obj.config.type === 'crystal_altar' ||
       obj.config.type === 'astral_monument' ||
-      isWaystoneOrMemory;
+      isWaystone;
     if (!isCrystalSpecial && (obj.config.type !== 'mystery_block' || obj.opened)) continue;
     if (count >= outPool.length) break;
     const slot = outPool[count++];
     slot.x = (obj.config.x + 0.5) * ts;
     slot.y = (obj.config.y + 0.35) * ts - obj.bounceOffsetZ;
-    slot.radius = isWaystoneOrMemory ? 36 : isCrystalSpecial ? 44 : 30;
+    slot.radius = isWaystone ? 36 : isCrystalSpecial ? 44 : 30;
     slot.tint = 'relic';
     slot.phase = obj.config.x * 1.1;
   }
@@ -1158,11 +1158,21 @@ export class WorldRenderer {
       ctx.fillRect(0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
     }
 
+    const dayNight = caretakerState ? getDayNightLighting(caretakerState.worldTimeMinutes) : null;
+    if (dayNight && dayNight.overlayAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = dayNight.overlayAlpha;
+      ctx.fillStyle = dayNight.overlayColor;
+      ctx.fillRect(0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+      ctx.restore();
+    }
+
     // 2c. HD Dynamic Warm Lighting Overlay (imageSmoothingEnabled = true)
     ctx.imageSmoothingEnabled = RENDER_PIPELINE_SPEC.lightingPassSmoothing;
     ctx.imageSmoothingQuality = 'high';
     const lightCount = collectActiveWarmLights(map, objects, this.warmLightPool);
     this.lastActiveLights = lightCount;
+    const lanternScale = dayNight ? dayNight.lanternBoost : 1;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1171,7 +1181,7 @@ export class WorldRenderer {
       const screenX = (l.x - camX) * HD_SCALE;
       const screenY = (l.y - camY) * HD_SCALE;
       const flicker = 1 + Math.sin(this.elapsedSec * 7.2 + l.phase) * 0.055;
-      const radHd = l.radius * HD_SCALE * flicker;
+      const radHd = l.radius * HD_SCALE * flicker * lanternScale;
       if (screenX < -radHd || screenY < -radHd || screenX > LOGICAL_HD_W + radHd || screenY > LOGICAL_HD_H + radHd) {
         continue;
       }
@@ -1203,6 +1213,22 @@ export class WorldRenderer {
 
     // 2d. Particles (smoke, warm embers, fireflies, petals, dust, sparkles)
     this.drawParticlesHd(ctx, particles, camX, camY);
+
+    if (caretakerState?.weatherState === 'light_rain') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(182, 224, 255, 0.34)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const t = this.elapsedSec * 290;
+      for (let i = 0; i < 28; i++) {
+        const rx = ((i * 197 + t * 0.45) % (LOGICAL_HD_W + 60)) - 30;
+        const ry = ((i * 131 + t * 1.35) % (LOGICAL_HD_H + 40)) - 20;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 5, ry + 14);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 2e. Iris / Fade Transition
     this.drawTransitionHd(ctx, transition, player.x - camX, player.y - camY);

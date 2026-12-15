@@ -1,10 +1,12 @@
 import type { GameSessionController } from '../app/gameSession';
+import { formatClockTime, getTimePeriod } from '../domain/worldClock';
 
 export class HudView {
   readonly root: HTMLElement;
   private readonly areaNameEl: HTMLElement;
   private readonly havenBadgeEl: HTMLElement;
   private readonly objectiveEl: HTMLElement;
+  private readonly clockEl: HTMLElement;
   private readonly coinsEl: HTMLElement;
   private readonly lootEl: HTMLElement;
   private readonly starterBtn: HTMLButtonElement;
@@ -32,6 +34,7 @@ export class HudView {
           <div class="hud-objective" data-role="objective" data-testid="hud-objective"></div>
         </div>
         <div class="hud-stats-cluster">
+          <div class="hud-stat-chip" data-testid="hud-clock"></div>
           <div class="hud-stat-chip" data-testid="hud-coins"></div>
           <div class="hud-stat-chip" data-testid="hud-loot"></div>
           <button type="button" class="hud-settings-btn is-hidden" data-testid="btn-hud-starter"></button>
@@ -47,6 +50,7 @@ export class HudView {
     this.areaNameEl = this.root.querySelector('[data-testid="hud-area-name"]')!;
     this.havenBadgeEl = this.root.querySelector('[data-role="haven-tag"]')!;
     this.objectiveEl = this.root.querySelector('[data-role="objective"]')!;
+    this.clockEl = this.root.querySelector('[data-testid="hud-clock"]')!;
     this.coinsEl = this.root.querySelector('[data-testid="hud-coins"]')!;
     this.lootEl = this.root.querySelector('[data-testid="hud-loot"]')!;
     this.starterBtn = this.root.querySelector('[data-testid="btn-hud-starter"]')!;
@@ -116,6 +120,20 @@ export class HudView {
     this.sanctuaryBtn.textContent = isInSanctuary
       ? `↩ ${t('hud.sanctuary_return_btn')}`
       : `🏡 ${t('hud.sanctuary_visit_btn')}`;
+
+    const cs = this.session.caretakerState;
+    const period = getTimePeriod(cs.worldTimeMinutes);
+    const periodIcon =
+      period === 'morning' ? '🌅' : period === 'afternoon' ? '☀' : period === 'dusk' ? '🌇' : '🌙';
+    const weatherIcon =
+      cs.weatherState === 'light_rain'
+        ? '🌧'
+        : cs.weatherState === 'breeze'
+          ? '🍃'
+          : cs.weatherState === 'firefly_mist'
+            ? '✨'
+            : '';
+    this.clockEl.textContent = `${periodIcon} ${formatClockTime(cs.worldTimeMinutes)}${weatherIcon ? ` ${weatherIcon}` : ''}`;
 
     this.coinsEl.textContent = `🪙 ${this.session.sim.coins} ${t('hud.coins_label')}`;
 

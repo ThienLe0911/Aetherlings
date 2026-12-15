@@ -1,4 +1,5 @@
 import type { GameSessionController } from '../app/gameSession';
+import { getMemoryProgress } from '../domain/memoryJournal';
 
 function createChip(text: string): HTMLSpanElement {
   const chip = document.createElement('span');
@@ -92,9 +93,11 @@ export class VictoryModalView {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
     const dex = this.session.roster.getDexCounts();
+    const memProg = getMemoryProgress(this.session.caretakerState);
     this.statsEl.replaceChildren(
       createChip(`⏱ ${mins}m ${secs}s`),
       createChip(`📖 AetherDex: ${dex.caught}/${dex.total}`),
+      createChip(`📜 ${i18n.t('memory.victory_chip', { count: memProg.discovered, total: memProg.total })}`),
       createChip(`🪙 ${this.session.sim.coins}`)
     );
 
