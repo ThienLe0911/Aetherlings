@@ -1,4 +1,5 @@
 import { loadCharactersConfig, resolveSafeCharacterRenderFrame } from '../domain/characterSpriteSpec';
+import { SWEET_SPOT_PROGRESS, type BattleSession } from '../domain/battleEngine';
 import {
   CollisionType,
   TileId,
@@ -36,6 +37,7 @@ export interface SpriteAssets {
   objects: HTMLImageElement;
   characters: HTMLImageElement;
   icons: HTMLImageElement;
+  creatures: HTMLImageElement;
 }
 
 export interface WarmLightSlot {
@@ -116,14 +118,15 @@ export async function loadSpriteAssets(basePath = '/assets/sprites'): Promise<Sp
       img.src = `${basePath}/${file}`;
     });
 
-  const [tileset, objects, characters, icons] = await Promise.all([
+  const [tileset, objects, characters, icons, creatures] = await Promise.all([
     loadImg('tileset_overworld.png'),
     loadImg('objects_interactive.png'),
     loadImg('characters_sheet.png'),
-    loadImg('vfx_and_ui_icons.png')
+    loadImg('vfx_and_ui_icons.png'),
+    loadImg('creatures_sheet.png')
   ]);
 
-  return { tileset, objects, characters, icons };
+  return { tileset, objects, characters, icons, creatures };
 }
 
 type EntityKind =
@@ -568,11 +571,28 @@ export class WorldRenderer {
           g.fillRect(px, py + ts - 3, ts, 2);
         }
 
-        // Swaying pixel grass tufts & flowers (placed densely on open grass)
-        if (
+        // Swaying pixel grass tufts & flowers (walkable grass + richer emerald tall grass patches)
+        const colType = map.layers.collision[idx];
+        if (colType === CollisionType.TALL_GRASS) {
+          g.fillStyle = '#3b733e';
+          g.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+          g.fillStyle = '#4e914a';
+          g.fillRect(px + 2, py + 3, ts - 4, ts - 5);
+          for (let t = 0; t < 4; t++) {
+            const gx = px + 3 + (t % 2) * 6 + ((tx + t) % 3);
+            const gy = py + 5 + Math.floor(t / 2) * 6;
+            this.foliageList.push({
+              x: gx,
+              y: gy,
+              kind: 'grass',
+              height: 6,
+              phase: hash2d(tx + t, ty * 5) * Math.PI * 2
+            });
+          }
+        } else if (
           (groundId === TileId.GRASS_PLAIN || groundId === TileId.GRASS_TUFT) &&
           decorId === 0 &&
-          map.layers.collision[idx] === CollisionType.WALKABLE
+          colType === CollisionType.WALKABLE
         ) {
           const density = groundId === TileId.GRASS_TUFT ? 2 : 1;
           for (let t = 0; t < density; t++) {
@@ -904,6 +924,202 @@ export class WorldRenderer {
     // 2e. Iris / Fade Transition
     this.drawTransitionHd(ctx, transition, player.x - camX, player.y - camY);
 
+    ctx.restore();
+  }
+
+  renderBattle(
+    realDeltaSec: number,
+    battle: BattleSession,
+    wind: WindField,
+    transition: TransitionController
+  ): void {
+    this.elapsedSec += realDeltaSec;
+    const pctx = this.pixelCtx;
+    const windTime = wind.getTime();
+
+    // ============ PASS 1: Crisp 480x270 Pixel Battle Clearing ============
+    pctx.imageSmoothingEnabled = false;
+
+    // Warm golden sky & meadow horizon
+    pctx.fillStyle = '#a8d8e6';
+    pctx.fillRect(0, 0, WORLD_VIEW_W, 92);
+    pctx.fillStyle = '#d7efc8';
+    pctx.fillRect(0, 62, WORLD_VIEW_W, 34);
+
+    // Distant lush Stardew treeline silhouettes (organic rounded canopies + trunks)
+    for (let tx = -8; tx < WORLD_VIEW_W + 24; tx += 26) {
+      const hOff = Math.abs((tx * 13) % 10);
+      const cy = 66 + hOff;
+      pctx.fillStyle = '#5c3928';
+      pctx.fillRect(tx + 9, cy + 12, 4, 16);
+      pctx.fillStyle = '#2f593b';
+      pctx.beginPath();
+      pctx.arc(tx + 11, cy + 6, 15, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#487f4f';
+      pctx.beginPath();
+      pctx.arc(tx + 11, cy + 2, 12, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#68a25f';
+      pctx.beginPath();
+      pctx.arc(tx + 9, cy - 1, 7, 0, Math.PI * 2);
+      pctx.fill();
+    }
+
+    // Lush sunlit clearing ground
+    pctx.fillStyle = '#5e914d';
+    pctx.fillRect(0, 92, WORLD_VIEW_W, WORLD_VIEW_H - 92);
+    pctx.fillStyle = '#6ea354';
+    pctx.fillRect(0, 108, WORLD_VIEW_W, 128);
+
+    // Swaying meadow grass tufts
+    for (let i = 0; i < 36; i++) {
+      const gx = (i * 37 + 19) % (WORLD_VIEW_W - 12);
+      const gy = 104 + ((i * 23) % 132);
+      const sway = Math.round(Math.sin(windTime * 2.2 + i * 0.7) * 1.4);
+      pctx.fillStyle = '#406f3b';
+      pctx.fillRect(gx, gy - 2, 1, 3);
+      pctx.fillStyle = '#89bf64';
+      pctx.fillRect(gx + sway, gy - 5, 2, 4);
+    }
+
+    // Battle platforms (shaded ellipses)
+    const drawPad = (cx: number, cy: number, rx: number, ry: number): void => {
+      pctx.fillStyle = '#36562e';
+      pctx.beginPath();
+      pctx.ellipse(cx, cy + 3, rx, ry, 0, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#8abf67';
+      pctx.beginPath();
+      pctx.ellipse(cx, cy, rx - 3, ry - 2, 0, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#a7d67e';
+      pctx.beginPath();
+      pctx.ellipse(cx, cy - 1, rx - 10, ry - 4, 0, 0, Math.PI * 2);
+      pctx.fill();
+    };
+
+    const playerPadX = 136;
+    const playerPadY = 186;
+    const enemyPadX = 344;
+    const enemyPadY = 126;
+
+    drawPad(enemyPadX, enemyPadY, 46, 13);
+    drawPad(playerPadX, playerPadY, 52, 15);
+
+    // Helper to draw 32x32 creature sprite at crisp 2x scale (64x64 px)
+    const animFrame = Math.floor(this.elapsedSec * 2.8) % 2;
+    const drawCreature = (
+      speciesId: string,
+      cx: number,
+      bottomY: number,
+      flipX: boolean,
+      bobPhase: number
+    ): void => {
+      const spec =
+        battle.speciesCatalog.find((s) => s.id === speciesId) ?? battle.speciesCatalog[0];
+      const idx = Math.max(0, (spec?.dexNumber ?? 1) - 1);
+      const col = idx % 8;
+      const row = Math.floor(idx / 8);
+      const sx = col * 64 + animFrame * 32;
+      const sy = row * 32;
+      const bob = Math.round(Math.sin(this.elapsedSec * 3.8 + bobPhase) * 2);
+      const size = 64;
+
+      pctx.save();
+      pctx.translate(cx, bottomY - size + bob);
+      if (flipX) {
+        pctx.scale(-1, 1);
+        pctx.drawImage(this.assets.creatures, sx, sy, 32, 32, -size / 2, 0, size, size);
+      } else {
+        pctx.drawImage(this.assets.creatures, sx, sy, 32, 32, -size / 2, 0, size, size);
+      }
+      pctx.restore();
+    };
+
+    const playerActive = battle.getActivePlayer();
+    drawCreature(battle.enemy.speciesId, enemyPadX, enemyPadY + 4, true, 0);
+    drawCreature(playerActive.speciesId, playerPadX, playerPadY + 6, false, 1.5);
+
+    // ============ PASS 2: Blit Crisp Pixels + HD Lighting & Action Command Ring ============
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.pixelCanvas, 0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+    ctx.drawImage(this.vignetteSprite, 0, 0, LOGICAL_HD_W, LOGICAL_HD_H);
+
+    ctx.imageSmoothingEnabled = RENDER_PIPELINE_SPEC.lightingPassSmoothing;
+    ctx.imageSmoothingQuality = 'high';
+    this.lastActiveLights = 2;
+
+    // Warm sunbeam glow over battle platforms
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(
+      this.fireGlowSprite,
+      enemyPadX * HD_SCALE - 170,
+      enemyPadY * HD_SCALE - 190,
+      340,
+      340
+    );
+    ctx.drawImage(
+      this.relicGlowSprite,
+      playerPadX * HD_SCALE - 170,
+      playerPadY * HD_SCALE - 190,
+      340,
+      340
+    );
+    ctx.restore();
+
+    // HD Shrinking Action Command Ring (1280x720 crisp anti-aliased vector overlay)
+    if (battle.phase === 'attack_timing' || battle.phase === 'enemy_guard_timing') {
+      const targetX =
+        (battle.phase === 'attack_timing' ? enemyPadX : playerPadX) * HD_SCALE;
+      const targetY =
+        ((battle.phase === 'attack_timing' ? enemyPadY : playerPadY) - 26) * HD_SCALE;
+      const sweetRadius = 46;
+      const startRadius = 152;
+      const p = Math.min(1.15, Math.max(0, battle.timingProgress01));
+      const activeRadius = Math.max(
+        10,
+        startRadius + ((sweetRadius - startRadius) * p) / SWEET_SPOT_PROGRESS
+      );
+      const nearSweet = Math.abs(p - SWEET_SPOT_PROGRESS) <= 0.14;
+
+      ctx.save();
+      // Target golden guide ring
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, sweetRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = nearSweet ? 'rgba(255, 232, 92, 0.98)' : 'rgba(255, 244, 198, 0.72)';
+      ctx.lineWidth = nearSweet ? 6 : 4;
+      ctx.stroke();
+
+      // Shrinking ring
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, activeRadius, 0, Math.PI * 2);
+      ctx.strokeStyle =
+        battle.phase === 'attack_timing'
+          ? nearSweet
+            ? '#ffe45e'
+            : '#ff944d'
+          : nearSweet
+            ? '#7ef7ff'
+            : '#6ec2ff';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Inner crosshair glow
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 8, 0, Math.PI * 2);
+      ctx.fillStyle = nearSweet ? '#fff3a8' : 'rgba(255, 255, 255, 0.75)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    this.drawTransitionHd(ctx, transition, WORLD_VIEW_W * 0.5, WORLD_VIEW_H * 0.5);
     ctx.restore();
   }
 

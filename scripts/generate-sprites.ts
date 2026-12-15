@@ -1382,6 +1382,183 @@ function generateVfxAndIcons(): PixelSurface {
   return s;
 }
 
+interface CreatureSpriteBlueprint {
+  id: string;
+  silhouette: 'fox' | 'drake' | 'cat' | 'bird' | 'rabbit' | 'bug' | 'shroom' | 'crab' | 'jelly' | 'mole' | 'stag' | 'phoenix';
+  primary: RGBA;
+  secondary: RGBA;
+  shadow: RGBA;
+  accent: RGBA;
+  evolved: boolean;
+}
+
+const CREATURE_BLUEPRINTS: CreatureSpriteBlueprint[] = [
+  { id: 'pyrokit', silhouette: 'fox', primary: PAL.F1, secondary: PAL.F2, shadow: PAL.R0, accent: PAL.WH, evolved: false },
+  { id: 'flarevulp', silhouette: 'fox', primary: PAL.R2, secondary: PAL.F3, shadow: PAL.R0, accent: PAL.CY, evolved: true },
+  { id: 'aquafin', silhouette: 'drake', primary: PAL.W1, secondary: PAL.W2, shadow: PAL.W0, accent: PAL.F3, evolved: false },
+  { id: 'tidaldrake', silhouette: 'drake', primary: PAL.L1, secondary: PAL.CY, shadow: PAL.L0, accent: PAL.F2, evolved: true },
+  { id: 'verdapaw', silhouette: 'cat', primary: PAL.S1, secondary: PAL.S2, shadow: PAL.S0, accent: PAL.PK, evolved: false },
+  { id: 'florapanther', silhouette: 'cat', primary: PAL.P2, secondary: PAL.P4, shadow: PAL.P0, accent: PAL.F2, evolved: true },
+  { id: 'breezeling', silhouette: 'bird', primary: PAL.G3, secondary: PAL.C2, shadow: PAL.P1, accent: PAL.F2, evolved: false },
+  { id: 'galewing', silhouette: 'bird', primary: PAL.T1, secondary: PAL.WH, shadow: PAL.P0, accent: PAL.CY, evolved: true },
+  { id: 'mossbun', silhouette: 'rabbit', primary: PAL.G2, secondary: PAL.G4, shadow: PAL.P0, accent: PAL.PK, evolved: false },
+  { id: 'briarhare', silhouette: 'rabbit', primary: PAL.B2, secondary: PAL.G3, shadow: PAL.B0, accent: PAL.F2, evolved: true },
+  { id: 'sparkmite', silhouette: 'bug', primary: PAL.F2, secondary: PAL.F3, shadow: PAL.O1, accent: PAL.CY, evolved: false },
+  { id: 'lumivolt', silhouette: 'bug', primary: PAL.F2, secondary: PAL.WH, shadow: PAL.F0, accent: PAL.CY, evolved: true },
+  { id: 'sporecap', silhouette: 'shroom', primary: PAL.C1, secondary: PAL.R2, shadow: PAL.C0, accent: PAL.F3, evolved: false },
+  { id: 'mycelord', silhouette: 'shroom', primary: PAL.P2, secondary: PAL.A2, shadow: PAL.P0, accent: PAL.CY, evolved: true },
+  { id: 'pebblecrab', silhouette: 'crab', primary: PAL.M1, secondary: PAL.W2, shadow: PAL.M0, accent: PAL.F2, evolved: false },
+  { id: 'reefguard', silhouette: 'crab', primary: PAL.R2, secondary: PAL.CY, shadow: PAL.B0, accent: PAL.F3, evolved: true },
+  { id: 'mistjelly', silhouette: 'jelly', primary: PAL.W2, secondary: PAL.WH, shadow: PAL.W0, accent: PAL.PK, evolved: false },
+  { id: 'abyssora', silhouette: 'jelly', primary: PAL.L1, secondary: PAL.CY, shadow: PAL.L0, accent: PAL.F3, evolved: true },
+  { id: 'embermole', silhouette: 'mole', primary: PAL.O1, secondary: PAL.F1, shadow: PAL.O0, accent: PAL.C2, evolved: false },
+  { id: 'magmaclaw', silhouette: 'mole', primary: PAL.B1, secondary: PAL.F2, shadow: PAL.B0, accent: PAL.WH, evolved: true },
+  { id: 'voltlynx', silhouette: 'cat', primary: PAL.F2, secondary: PAL.F3, shadow: PAL.O1, accent: PAL.CY, evolved: false },
+  { id: 'thunderfang', silhouette: 'fox', primary: PAL.F1, secondary: PAL.F3, shadow: PAL.B0, accent: PAL.CY, evolved: true },
+  { id: 'crystag', silhouette: 'stag', primary: PAL.C2, secondary: PAL.CY, shadow: PAL.M1, accent: PAL.F3, evolved: true },
+  { id: 'aetherion', silhouette: 'phoenix', primary: PAL.F2, secondary: PAL.CY, shadow: PAL.L0, accent: PAL.WH, evolved: true }
+];
+
+function paintCreatureFrame(
+  s: PixelSurface,
+  ox: number,
+  oy: number,
+  bp: CreatureSpriteBlueprint,
+  frameIdx: 0 | 1
+): void {
+  const c = new ChibiFrameCanvas();
+  const hop = frameIdx === 1 ? -1 : 0;
+  const cx = 16;
+  const baseY = 24 + hop;
+  const scale = bp.evolved ? 1.16 : 0.96;
+
+  if (bp.silhouette === 'fox' || bp.silhouette === 'cat') {
+    // Fluffy tail
+    c.ellipse(cx + 6, baseY - 4 - frameIdx, 4.2 * scale, 3.0 * scale, bp.secondary);
+    c.pset(cx + 8, baseY - 5 - frameIdx, bp.accent);
+    // Body + paws
+    c.ellipse(cx, baseY - 2, 5.2 * scale, 4.2 * scale, bp.shadow);
+    c.ellipse(cx, baseY - 3, 4.8 * scale, 3.6 * scale, bp.primary);
+    c.ellipse(cx - 3, baseY + 2, 1.8, 1.8, bp.shadow);
+    c.ellipse(cx + 3, baseY + 2, 1.8, 1.8, bp.shadow);
+    // Head & pointed ears
+    c.ellipse(cx - 4, baseY - 12, 2.2 * scale, 3.4 * scale, bp.primary);
+    c.ellipse(cx + 4, baseY - 12, 2.2 * scale, 3.4 * scale, bp.primary);
+    c.pset(cx - 4, baseY - 13, bp.secondary);
+    c.pset(cx + 4, baseY - 13, bp.secondary);
+    c.ellipse(cx, baseY - 8, 5.4 * scale, 4.4 * scale, bp.primary);
+    c.ellipse(cx - 1, baseY - 9, 3.6 * scale, 2.4 * scale, bp.secondary);
+    if (bp.evolved) {
+      c.ellipse(cx, baseY - 4, 4.6, 2.2, bp.accent);
+    }
+    // Eyes
+    c.rect(cx - 3, baseY - 8, 2, 2, PAL.K);
+    c.rect(cx + 2, baseY - 8, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 8, PAL.WH);
+    c.pset(cx + 2, baseY - 8, PAL.WH);
+  } else if (bp.silhouette === 'drake' || bp.silhouette === 'mole') {
+    c.ellipse(cx + 6, baseY - 2, 3.8, 2.6, bp.shadow);
+    c.ellipse(cx, baseY - 4, 5.5 * scale, 4.8 * scale, bp.primary);
+    c.ellipse(cx, baseY - 3, 3.4 * scale, 2.8 * scale, bp.secondary);
+    c.ellipse(cx - 1, baseY - 10, 5.0 * scale, 4.4 * scale, bp.primary);
+    // Fin / horn crest
+    c.rect(cx - 1, baseY - 16, 3, 4, bp.accent);
+    c.ellipse(cx - 3, baseY + 2, 2.1, 1.8, bp.shadow);
+    c.ellipse(cx + 3, baseY + 2, 2.1, 1.8, bp.shadow);
+    c.rect(cx - 3, baseY - 10, 2, 2, PAL.K);
+    c.rect(cx + 1, baseY - 10, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 10, PAL.WH);
+    c.pset(cx + 1, baseY - 10, PAL.WH);
+  } else if (bp.silhouette === 'bird' || bp.silhouette === 'phoenix') {
+    // Spread wings
+    const wingY = baseY - 6 + (frameIdx === 1 ? -2 : 1);
+    c.ellipse(cx - 7, wingY, 4.4 * scale, 2.6 * scale, bp.secondary);
+    c.ellipse(cx + 7, wingY, 4.4 * scale, 2.6 * scale, bp.secondary);
+    if (bp.silhouette === 'phoenix') {
+      c.ellipse(cx, baseY + 2, 4.2, 3.4, bp.accent);
+    }
+    c.ellipse(cx, baseY - 5, 5.2 * scale, 5.6 * scale, bp.primary);
+    c.ellipse(cx, baseY - 11, 4.4 * scale, 4.0 * scale, bp.primary);
+    c.ellipse(cx, baseY - 15, 2.4 * scale, 2.2 * scale, bp.accent);
+    // Beak & eyes
+    c.rect(cx - 1, baseY - 9, 2, 2, PAL.F2);
+    c.rect(cx - 3, baseY - 11, 2, 2, PAL.K);
+    c.rect(cx + 2, baseY - 11, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 11, PAL.WH);
+    c.pset(cx + 2, baseY - 11, PAL.WH);
+  } else if (bp.silhouette === 'rabbit' || bp.silhouette === 'stag') {
+    // Tall ears or crystal antlers
+    if (bp.silhouette === 'stag') {
+      c.rect(cx - 6, baseY - 18, 2, 6, bp.accent);
+      c.rect(cx - 8, baseY - 17, 3, 2, bp.accent);
+      c.rect(cx + 4, baseY - 18, 2, 6, bp.accent);
+      c.rect(cx + 5, baseY - 17, 3, 2, bp.accent);
+    } else {
+      c.ellipse(cx - 3, baseY - 14, 1.8 * scale, 4.2 * scale, bp.primary);
+      c.ellipse(cx + 3, baseY - 14, 1.8 * scale, 4.2 * scale, bp.primary);
+      c.pset(cx - 3, baseY - 14, bp.accent);
+      c.pset(cx + 3, baseY - 14, bp.accent);
+    }
+    c.ellipse(cx, baseY - 3, 5.4 * scale, 4.6 * scale, bp.shadow);
+    c.ellipse(cx, baseY - 4, 4.8 * scale, 4.0 * scale, bp.primary);
+    c.ellipse(cx, baseY - 8, 4.8 * scale, 4.0 * scale, bp.secondary);
+    c.rect(cx - 3, baseY - 9, 2, 2, PAL.K);
+    c.rect(cx + 2, baseY - 9, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 9, PAL.WH);
+    c.pset(cx + 2, baseY - 9, PAL.WH);
+  } else if (bp.silhouette === 'bug' || bp.silhouette === 'jelly') {
+    // Glowing wings / float dome
+    c.ellipse(cx - 6, baseY - 8 - frameIdx, 3.6 * scale, 2.4 * scale, bp.accent);
+    c.ellipse(cx + 6, baseY - 8 - frameIdx, 3.6 * scale, 2.4 * scale, bp.accent);
+    c.ellipse(cx, baseY - 6, 5.8 * scale, 5.4 * scale, bp.primary);
+    c.ellipse(cx - 1, baseY - 8, 3.8 * scale, 3.0 * scale, bp.secondary);
+    if (bp.silhouette === 'jelly') {
+      c.rect(cx - 4, baseY, 2, 4, bp.secondary);
+      c.rect(cx - 1, baseY, 2, 5, bp.accent);
+      c.rect(cx + 2, baseY, 2, 4, bp.secondary);
+    }
+    c.rect(cx - 3, baseY - 6, 2, 2, PAL.K);
+    c.rect(cx + 2, baseY - 6, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 6, PAL.WH);
+    c.pset(cx + 2, baseY - 6, PAL.WH);
+  } else if (bp.silhouette === 'shroom') {
+    // Stem & spotted glowing cap
+    c.ellipse(cx, baseY - 2, 4.2 * scale, 4.2 * scale, bp.primary);
+    c.ellipse(cx, baseY - 9, 7.2 * scale, 4.8 * scale, bp.secondary);
+    c.ellipse(cx - 3, baseY - 10, 1.6, 1.6, bp.accent);
+    c.ellipse(cx + 3, baseY - 9, 1.4, 1.4, bp.accent);
+    c.rect(cx - 2, baseY - 3, 2, 2, PAL.K);
+    c.rect(cx + 1, baseY - 3, 2, 2, PAL.K);
+  } else {
+    // Crab
+    c.ellipse(cx - 7, baseY - 7 - frameIdx, 2.6 * scale, 2.4 * scale, bp.secondary);
+    c.ellipse(cx + 7, baseY - 7 - frameIdx, 2.6 * scale, 2.4 * scale, bp.secondary);
+    c.ellipse(cx, baseY - 4, 6.4 * scale, 4.6 * scale, bp.primary);
+    c.ellipse(cx, baseY - 5, 4.8 * scale, 2.8 * scale, bp.secondary);
+    c.rect(cx - 3, baseY - 4, 2, 2, PAL.K);
+    c.rect(cx + 2, baseY - 4, 2, 2, PAL.K);
+    c.pset(cx - 3, baseY - 4, bp.accent);
+    c.pset(cx + 2, baseY - 4, bp.accent);
+  }
+
+  c.blitOutlined(s, ox, oy, PAL.K);
+}
+
+function generateCreaturesSheet(): PixelSurface {
+  // 512x96 sheet: 3 rows x 8 species per row x 2 frames (32x32) = 24 species
+  const s = new PixelSurface(512, 96);
+  for (let i = 0; i < CREATURE_BLUEPRINTS.length; i++) {
+    const bp = CREATURE_BLUEPRINTS[i];
+    const row = Math.floor(i / 8);
+    const colSpecies = i % 8;
+    const ox = colSpecies * 64;
+    const oy = row * 32;
+    paintCreatureFrame(s, ox, oy, bp, 0);
+    paintCreatureFrame(s, ox + 32, oy, bp, 1);
+  }
+  return s;
+}
+
 export function runSpriteGeneration(): void {
   const outDir = path.resolve(process.cwd(), 'public/assets/sprites');
   fs.mkdirSync(outDir, { recursive: true });
@@ -1390,6 +1567,20 @@ export function runSpriteGeneration(): void {
   fs.writeFileSync(path.join(outDir, 'objects_interactive.png'), generateInteractiveObjects().toPngBuffer());
   fs.writeFileSync(path.join(outDir, 'characters_sheet.png'), generateCharactersSheet().toPngBuffer());
   fs.writeFileSync(path.join(outDir, 'vfx_and_ui_icons.png'), generateVfxAndIcons().toPngBuffer());
+  fs.writeFileSync(path.join(outDir, 'creatures_sheet.png'), generateCreaturesSheet().toPngBuffer());
+
+  const creatureRegions: Record<string, { sheet: string; x: number; y: number; w: number; h: number; frames: number }> = {};
+  for (let i = 0; i < CREATURE_BLUEPRINTS.length; i++) {
+    const bp = CREATURE_BLUEPRINTS[i];
+    creatureRegions[`creature_${bp.id}`] = {
+      sheet: 'creatures_sheet.png',
+      x: (i % 8) * 64,
+      y: Math.floor(i / 8) * 32,
+      w: 32,
+      h: 32,
+      frames: 2
+    };
+  }
 
   const atlas = {
     paletteName: 'Aether Verdant Pixel Cozy',
@@ -1400,7 +1591,8 @@ export function runSpriteGeneration(): void {
       tileset_overworld: { file: 'tileset_overworld.png', width: 256, height: 256 },
       objects_interactive: { file: 'objects_interactive.png', width: 256, height: 128 },
       characters_sheet: { file: 'characters_sheet.png', width: 704, height: 192 },
-      vfx_and_ui_icons: { file: 'vfx_and_ui_icons.png', width: 128, height: 64 }
+      vfx_and_ui_icons: { file: 'vfx_and_ui_icons.png', width: 128, height: 64 },
+      creatures_sheet: { file: 'creatures_sheet.png', width: 512, height: 96 }
     },
     regions: {
       grass_variants: { sheet: 'tileset_overworld.png', x: 0, y: 0, w: 16, h: 16, frames: 4 },
@@ -1434,12 +1626,13 @@ export function runSpriteGeneration(): void {
       bloom_bud: { sheet: 'characters_sheet.png', x: 0, y: 176, w: 16, h: 16, frames: 4 },
 
       icon_orb: { sheet: 'vfx_and_ui_icons.png', x: 0, y: 0, w: 16, h: 16, frames: 1 },
-      icon_coin: { sheet: 'vfx_and_ui_icons.png', x: 64, y: 0, w: 16, h: 16, frames: 1 }
+      icon_coin: { sheet: 'vfx_and_ui_icons.png', x: 64, y: 0, w: 16, h: 16, frames: 1 },
+      ...creatureRegions
     }
   };
 
   fs.writeFileSync(path.join(outDir, 'atlas.json'), JSON.stringify(atlas, null, 2) + '\n', 'utf8');
-  console.log('Generated 4 Crisp Pixel PNG sheets and atlas.json (Aether Verdant Pixel Cozy)!');
+  console.log('Generated 5 Crisp Pixel PNG sheets and atlas.json (Aether Verdant Pixel Cozy)!');
 }
 
 runSpriteGeneration();

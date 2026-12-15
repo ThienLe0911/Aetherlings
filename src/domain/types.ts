@@ -133,6 +133,15 @@ export interface MapAmbientCritterConfig {
   wanderRadius: number;
 }
 
+export type ElementType = 'fire' | 'water' | 'grass' | 'electric' | 'earth' | 'aether';
+
+export interface MapEncounterEntry {
+  speciesId: string;
+  minLevel: number;
+  maxLevel: number;
+  weight: number;
+}
+
 export interface MapConfig {
   id: string;
   nameKey: string;
@@ -160,6 +169,7 @@ export interface MapConfig {
   npcs: MapNpcConfig[];
   decorProps?: MapDecorProp[];
   ambientCritters?: MapAmbientCritterConfig[];
+  encounterTable?: MapEncounterEntry[] | null;
 }
 
 export interface MapObjectReward {
@@ -240,4 +250,97 @@ export interface CharactersConfigFile {
   version: number;
   characters: Record<string, CharacterSpriteConfig>;
   externalPresets?: Record<string, CharacterSpriteConfig>;
+}
+
+export interface MoveActionCommand {
+  pattern: 'shrink_ring';
+  approachDurationMs: number;
+  goodWindowMs: number;
+  perfectWindowMs: number;
+  perfectBonusMultiplier: number;
+  goodBonusMultiplier: number;
+}
+
+export interface MoveSecondaryEffect {
+  type: 'burn' | 'paralysis' | 'heal_self' | 'none';
+  chance: number;
+}
+
+export interface MoveConfig {
+  id: string;
+  nameKey: string;
+  descKey: string;
+  element: ElementType;
+  category: 'physical' | 'special' | 'status';
+  power: number;
+  accuracy: number;
+  staminaCost: number;
+  vfxId: string;
+  actionCommand: MoveActionCommand;
+  secondaryEffect?: MoveSecondaryEffect;
+}
+
+export interface MovesConfigFile {
+  version: number;
+  moves: MoveConfig[];
+}
+
+export interface CreatureLearnsetEntry {
+  level: number;
+  moveId: string;
+}
+
+export interface CreatureEvolutionSpec {
+  targetId: string;
+  minLevel: number;
+  requiredItemId: string | null;
+}
+
+export interface CreatureBaseStats {
+  hp: number;
+  atk: number;
+  def: number;
+  spd: number;
+}
+
+export interface CreatureSpeciesConfig {
+  id: string;
+  dexNumber: number;
+  nameKey: string;
+  loreKey: string;
+  elements: ElementType[];
+  spriteId: string;
+  rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'legendary' | 'evolution';
+  catchRate: number;
+  baseExpYield: number;
+  baseStats: CreatureBaseStats;
+  learnset: CreatureLearnsetEntry[];
+  evolution: CreatureEvolutionSpec | null;
+  futureExpansion: {
+    stage3EvolutionCondition: string | null;
+    awakeningTraitSlotReserved: boolean;
+  };
+}
+
+export interface CreaturesConfigFile {
+  version: number;
+  creatures: CreatureSpeciesConfig[];
+}
+
+export interface CreatureInstance {
+  uid: string;
+  speciesId: string;
+  nickname?: string;
+  level: number;
+  exp: number;
+  hp: number;
+  maxHp: number;
+  stamina: number;
+  maxStamina: number;
+  atk: number;
+  def: number;
+  spd: number;
+  moveIds: string[];
+  heldItemId: string | null;
+  status: 'none' | 'burn' | 'paralysis';
 }

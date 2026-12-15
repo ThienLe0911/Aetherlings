@@ -1,16 +1,35 @@
+import creaturesData from '../data/creatures.config.json';
 import itemsData from '../data/items.config.json';
 import mapItemsData from '../data/map-items.config.json';
+import movesData from '../data/moves.config.json';
 import starterVillageData from '../data/maps/starter_village.map.json';
 import {
   CollisionType,
+  type CreaturesConfigFile,
   type CritterSpecies,
   type DataValidationReport,
   type DecorPropKind,
+  type ElementType,
   type GameDataBundle,
   type ItemsConfigFile,
   type MapConfig,
-  type MapItemsConfigFile
+  type MapItemsConfigFile,
+  type MovesConfigFile
 } from './types';
+
+export interface CreatureDataBundle {
+  creatures: CreaturesConfigFile;
+  moves: MovesConfigFile;
+}
+
+const VALID_ELEMENTS = new Set<ElementType>([
+  'fire',
+  'water',
+  'grass',
+  'electric',
+  'earth',
+  'aether'
+]);
 
 const VALID_DECOR_PROP_KINDS = new Set<DecorPropKind>([
   'campfire',
@@ -175,6 +194,101 @@ export function validateGameDataBundle(
   for (const k of enKeys) {
     if (!(k in viDict)) {
       errors.push(`Key '${k}' exists in en.json but missing in vi.json.`);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+export function loadCreatureDataBundle(): CreatureDataBundle {
+  return {
+    creatures: structuredClone(creaturesData) as CreaturesConfigFile,
+    moves: structuredClone(movesData) as MovesConfigFile
+  };
+}
+
+export function validateCreatureDataBundle(
+  bundle: CreatureDataBundle,
+  viDict: Record<string, string>,
+  enDict: Record<string, string>
+): DataValidationReport {
+  const errors: string[] = [];
+  const { creatures, moves } = bundle;
+
+  const checkKey = (key: string, ctx: string): void => {
+    if (!viDict[key] || viDict[key].trim().length === 0) {
+      errors.push(`Missing/empty VI translation '${key}' (${ctx}).`);
+    }
+    if (!enDict[key] || enDict[key].trim().length === 0) {
+      errors.push(`Missing/empty EN translation '${key}' (${ctx}).`);
+    }
+  };
+
+  const moveIds = new Set<string>();
+  for (const move of moves.moves) {
+    if (moveIds.has(move.id)) {
+      errors.push(`Duplicate move id '${move.id}'.`);
+    }
+    moveIds.add(move.id);
+
+    if (!VALID_ELEMENTS.has(move.element)) {
+      errors.push(`Move '${move.id}' has invalid element '${move.element}'.`);
+    }
+    if (!(move.actionCommand.approachDurationMs > 0) || !(move.actionCommand.goodWindowMs > 0)) {
+      errors.push(`Move '${move.id}' has invalid actionCommand timing windows.`);
+    }
+    checkKey(move.nameKey, `move:${move.id}.name`);
+    checkKey(move.descKey, `move:${move.id}.desc`);
+  }
+
+  const creatureIds = new Set<string>();
+  const dexNumbers = new Set<number>();
+  for (const spec of creatures.creatures) {
+    if (creatureIds.has(spec.id)) {
+      errors.push(`Duplicate creature id '${spec.id}'.`);
+    }
+    creatureIds.add(spec.id);
+
+    if (dexNumbers.has(spec.dexNumber)) {
+      errors.push(`Duplicate dexNumber '${spec.dexNumber}' on creature '${spec.id}'.`);
+    }
+    dexNumbers.add(spec.dexNumber);
+
+    if (!spec.elements || spec.elements.length === 0) {
+      errors.push(`Creature '${spec.id}' has empty elements array.`);
+    } else {
+      for (const el of spec.elements) {
+        if (!VALID_ELEMENTS.has(el)) {
+          errors.push(`Creature '${spec.id}' has invalid element '${el}'.`);
+        }
+      }
+    }
+
+    if (
+      spec.baseStats.hp <= 0 ||
+      spec.baseStats.atk <= 0 ||
+      spec.baseStats.def <= 0 ||
+      spec.baseStats.spd <= 0
+    ) {
+      errors.push(`Creature '${spec.id}' has non-positive baseStats.`);
+    }
+
+    for (const entry of spec.learnset) {
+      if (!moveIds.has(entry.moveId)) {
+        errors.push(`Creature '${spec.id}' learnset references unknown moveId '${entry.moveId}'.`);
+      }
+    }
+
+    checkKey(spec.nameKey, `creature:${spec.id}.name`);
+    checkKey(spec.loreKey, `creature:${spec.id}.lore`);
+  }
+
+  for (const spec of creatures.creatures) {
+    if (spec.evolution && !creatureIds.has(spec.evolution.targetId)) {
+      errors.push(`Creature '${spec.id}' evolution references unknown targetId '${spec.evolution.targetId}'.`);
     }
   }
 

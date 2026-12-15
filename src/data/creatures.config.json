@@ -1,0 +1,477 @@
+{
+  "version": 1,
+  "creatures": [
+    {
+      "id": "pyrokit",
+      "dexNumber": 1,
+      "nameKey": "creature.pyrokit.name",
+      "loreKey": "creature.pyrokit.lore",
+      "elements": ["fire"],
+      "spriteId": "creature_pyrokit",
+      "rarity": "starter",
+      "catchRate": 50,
+      "baseExpYield": 64,
+      "baseStats": { "hp": 46, "atk": 58, "def": 43, "spd": 62 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 3, "moveId": "ember_dash" },
+        { "level": 8, "moveId": "flame_pounce" },
+        { "level": 13, "moveId": "blazing_howl" }
+      ],
+      "evolution": { "targetId": "flarevulp", "minLevel": 15, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": "part2_solar_stone", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "flarevulp",
+      "dexNumber": 2,
+      "nameKey": "creature.flarevulp.name",
+      "loreKey": "creature.flarevulp.lore",
+      "elements": ["fire", "aether"],
+      "spriteId": "creature_flarevulp",
+      "rarity": "evolution",
+      "catchRate": 30,
+      "baseExpYield": 136,
+      "baseStats": { "hp": 68, "atk": 84, "def": 64, "spd": 88 },
+      "learnset": [
+        { "level": 1, "moveId": "ember_dash" },
+        { "level": 8, "moveId": "flame_pounce" },
+        { "level": 15, "moveId": "solar_flare" },
+        { "level": 20, "moveId": "star_pulse" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_astral_crest", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "aquafin",
+      "dexNumber": 3,
+      "nameKey": "creature.aquafin.name",
+      "loreKey": "creature.aquafin.lore",
+      "elements": ["water"],
+      "spriteId": "creature_aquafin",
+      "rarity": "starter",
+      "catchRate": 50,
+      "baseExpYield": 64,
+      "baseStats": { "hp": 52, "atk": 50, "def": 54, "spd": 54 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 3, "moveId": "bubble_snap" },
+        { "level": 8, "moveId": "stream_surge" },
+        { "level": 13, "moveId": "aqua_barrier" }
+      ],
+      "evolution": { "targetId": "tidaldrake", "minLevel": 15, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": "part2_abyss_pearl", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "tidaldrake",
+      "dexNumber": 4,
+      "nameKey": "creature.tidaldrake.name",
+      "loreKey": "creature.tidaldrake.lore",
+      "elements": ["water", "electric"],
+      "spriteId": "creature_tidaldrake",
+      "rarity": "evolution",
+      "catchRate": 30,
+      "baseExpYield": 138,
+      "baseStats": { "hp": 78, "atk": 74, "def": 76, "spd": 78 },
+      "learnset": [
+        { "level": 1, "moveId": "bubble_snap" },
+        { "level": 8, "moveId": "stream_surge" },
+        { "level": 15, "moveId": "tidal_crush" },
+        { "level": 20, "moveId": "storm_bolt" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_tempest_scale", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "verdapaw",
+      "dexNumber": 5,
+      "nameKey": "creature.verdapaw.name",
+      "loreKey": "creature.verdapaw.lore",
+      "elements": ["grass"],
+      "spriteId": "creature_verdapaw",
+      "rarity": "starter",
+      "catchRate": 50,
+      "baseExpYield": 64,
+      "baseStats": { "hp": 54, "atk": 53, "def": 51, "spd": 52 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 3, "moveId": "leaf_flick" },
+        { "level": 8, "moveId": "vine_lash" },
+        { "level": 13, "moveId": "petal_waltz" }
+      ],
+      "evolution": { "targetId": "florapanther", "minLevel": 15, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": "part2_emerald_seed", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "florapanther",
+      "dexNumber": 6,
+      "nameKey": "creature.florapanther.name",
+      "loreKey": "creature.florapanther.lore",
+      "elements": ["grass", "earth"],
+      "spriteId": "creature_florapanther",
+      "rarity": "evolution",
+      "catchRate": 30,
+      "baseExpYield": 138,
+      "baseStats": { "hp": 80, "atk": 79, "def": 74, "spd": 74 },
+      "learnset": [
+        { "level": 1, "moveId": "leaf_flick" },
+        { "level": 8, "moveId": "vine_lash" },
+        { "level": 15, "moveId": "emerald_storm" },
+        { "level": 20, "moveId": "terra_quake" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_ancient_root", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "breezeling",
+      "dexNumber": 7,
+      "nameKey": "creature.breezeling.name",
+      "loreKey": "creature.breezeling.lore",
+      "elements": ["grass"],
+      "spriteId": "creature_breezeling",
+      "rarity": "common",
+      "catchRate": 95,
+      "baseExpYield": 52,
+      "baseStats": { "hp": 42, "atk": 48, "def": 40, "spd": 66 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 3, "moveId": "leaf_flick" },
+        { "level": 9, "moveId": "gale_gust" }
+      ],
+      "evolution": { "targetId": "galewing", "minLevel": 12, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "galewing",
+      "dexNumber": 8,
+      "nameKey": "creature.galewing.name",
+      "loreKey": "creature.galewing.lore",
+      "elements": ["grass", "aether"],
+      "spriteId": "creature_galewing",
+      "rarity": "evolution",
+      "catchRate": 48,
+      "baseExpYield": 115,
+      "baseStats": { "hp": 64, "atk": 70, "def": 58, "spd": 92 },
+      "learnset": [
+        { "level": 1, "moveId": "leaf_flick" },
+        { "level": 9, "moveId": "gale_gust" },
+        { "level": 12, "moveId": "star_pulse" },
+        { "level": 18, "moveId": "emerald_storm" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "mossbun",
+      "dexNumber": 9,
+      "nameKey": "creature.mossbun.name",
+      "loreKey": "creature.mossbun.lore",
+      "elements": ["grass", "earth"],
+      "spriteId": "creature_mossbun",
+      "rarity": "common",
+      "catchRate": 95,
+      "baseExpYield": 54,
+      "baseStats": { "hp": 50, "atk": 46, "def": 52, "spd": 50 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 4, "moveId": "pebble_toss" },
+        { "level": 9, "moveId": "vine_lash" }
+      ],
+      "evolution": { "targetId": "briarhare", "minLevel": 13, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "briarhare",
+      "dexNumber": 10,
+      "nameKey": "creature.briarhare.name",
+      "loreKey": "creature.briarhare.lore",
+      "elements": ["grass", "earth"],
+      "spriteId": "creature_briarhare",
+      "rarity": "evolution",
+      "catchRate": 45,
+      "baseExpYield": 118,
+      "baseStats": { "hp": 74, "atk": 68, "def": 72, "spd": 70 },
+      "learnset": [
+        { "level": 1, "moveId": "pebble_toss" },
+        { "level": 9, "moveId": "vine_lash" },
+        { "level": 13, "moveId": "stone_slam" },
+        { "level": 18, "moveId": "emerald_storm" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "sparkmite",
+      "dexNumber": 11,
+      "nameKey": "creature.sparkmite.name",
+      "loreKey": "creature.sparkmite.lore",
+      "elements": ["electric"],
+      "spriteId": "creature_sparkmite",
+      "rarity": "common",
+      "catchRate": 90,
+      "baseExpYield": 56,
+      "baseStats": { "hp": 42, "atk": 54, "def": 42, "spd": 68 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 3, "moveId": "spark_zap" },
+        { "level": 9, "moveId": "static_arc" }
+      ],
+      "evolution": { "targetId": "lumivolt", "minLevel": 14, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "lumivolt",
+      "dexNumber": 12,
+      "nameKey": "creature.lumivolt.name",
+      "loreKey": "creature.lumivolt.lore",
+      "elements": ["electric", "aether"],
+      "spriteId": "creature_lumivolt",
+      "rarity": "evolution",
+      "catchRate": 44,
+      "baseExpYield": 124,
+      "baseStats": { "hp": 64, "atk": 78, "def": 60, "spd": 90 },
+      "learnset": [
+        { "level": 1, "moveId": "spark_zap" },
+        { "level": 9, "moveId": "static_arc" },
+        { "level": 14, "moveId": "star_pulse" },
+        { "level": 19, "moveId": "storm_bolt" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "sporecap",
+      "dexNumber": 13,
+      "nameKey": "creature.sporecap.name",
+      "loreKey": "creature.sporecap.lore",
+      "elements": ["grass"],
+      "spriteId": "creature_sporecap",
+      "rarity": "common",
+      "catchRate": 90,
+      "baseExpYield": 58,
+      "baseStats": { "hp": 58, "atk": 44, "def": 56, "spd": 38 },
+      "learnset": [
+        { "level": 1, "moveId": "quick_paw" },
+        { "level": 4, "moveId": "leaf_flick" },
+        { "level": 9, "moveId": "petal_waltz" }
+      ],
+      "evolution": { "targetId": "mycelord", "minLevel": 14, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "mycelord",
+      "dexNumber": 14,
+      "nameKey": "creature.mycelord.name",
+      "loreKey": "creature.mycelord.lore",
+      "elements": ["grass", "aether"],
+      "spriteId": "creature_mycelord",
+      "rarity": "evolution",
+      "catchRate": 40,
+      "baseExpYield": 128,
+      "baseStats": { "hp": 84, "atk": 66, "def": 80, "spd": 56 },
+      "learnset": [
+        { "level": 1, "moveId": "leaf_flick" },
+        { "level": 9, "moveId": "petal_waltz" },
+        { "level": 14, "moveId": "aether_gleam" },
+        { "level": 19, "moveId": "emerald_storm" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "pebblecrab",
+      "dexNumber": 15,
+      "nameKey": "creature.pebblecrab.name",
+      "loreKey": "creature.pebblecrab.lore",
+      "elements": ["water", "earth"],
+      "spriteId": "creature_pebblecrab",
+      "rarity": "uncommon",
+      "catchRate": 75,
+      "baseExpYield": 66,
+      "baseStats": { "hp": 54, "atk": 52, "def": 70, "spd": 40 },
+      "learnset": [
+        { "level": 1, "moveId": "pebble_toss" },
+        { "level": 6, "moveId": "bubble_snap" },
+        { "level": 11, "moveId": "stone_slam" }
+      ],
+      "evolution": { "targetId": "reefguard", "minLevel": 16, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "reefguard",
+      "dexNumber": 16,
+      "nameKey": "creature.reefguard.name",
+      "loreKey": "creature.reefguard.lore",
+      "elements": ["water", "earth"],
+      "spriteId": "creature_reefguard",
+      "rarity": "evolution",
+      "catchRate": 36,
+      "baseExpYield": 134,
+      "baseStats": { "hp": 78, "atk": 72, "def": 96, "spd": 54 },
+      "learnset": [
+        { "level": 1, "moveId": "bubble_snap" },
+        { "level": 11, "moveId": "stone_slam" },
+        { "level": 16, "moveId": "tidal_crush" },
+        { "level": 21, "moveId": "terra_quake" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "mistjelly",
+      "dexNumber": 17,
+      "nameKey": "creature.mistjelly.name",
+      "loreKey": "creature.mistjelly.lore",
+      "elements": ["water"],
+      "spriteId": "creature_mistjelly",
+      "rarity": "uncommon",
+      "catchRate": 75,
+      "baseExpYield": 68,
+      "baseStats": { "hp": 60, "atk": 48, "def": 56, "spd": 56 },
+      "learnset": [
+        { "level": 1, "moveId": "bubble_snap" },
+        { "level": 7, "moveId": "stream_surge" },
+        { "level": 12, "moveId": "aqua_barrier" }
+      ],
+      "evolution": { "targetId": "abyssora", "minLevel": 17, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "abyssora",
+      "dexNumber": 18,
+      "nameKey": "creature.abyssora.name",
+      "loreKey": "creature.abyssora.lore",
+      "elements": ["water", "aether"],
+      "spriteId": "creature_abyssora",
+      "rarity": "evolution",
+      "catchRate": 35,
+      "baseExpYield": 140,
+      "baseStats": { "hp": 86, "atk": 70, "def": 78, "spd": 76 },
+      "learnset": [
+        { "level": 1, "moveId": "stream_surge" },
+        { "level": 12, "moveId": "aqua_barrier" },
+        { "level": 17, "moveId": "star_pulse" },
+        { "level": 21, "moveId": "tidal_crush" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "embermole",
+      "dexNumber": 19,
+      "nameKey": "creature.embermole.name",
+      "loreKey": "creature.embermole.lore",
+      "elements": ["earth", "fire"],
+      "spriteId": "creature_embermole",
+      "rarity": "uncommon",
+      "catchRate": 70,
+      "baseExpYield": 72,
+      "baseStats": { "hp": 56, "atk": 60, "def": 56, "spd": 50 },
+      "learnset": [
+        { "level": 1, "moveId": "pebble_toss" },
+        { "level": 6, "moveId": "ember_dash" },
+        { "level": 12, "moveId": "stone_slam" }
+      ],
+      "evolution": { "targetId": "magmaclaw", "minLevel": 18, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "magmaclaw",
+      "dexNumber": 20,
+      "nameKey": "creature.magmaclaw.name",
+      "loreKey": "creature.magmaclaw.lore",
+      "elements": ["earth", "fire"],
+      "spriteId": "creature_magmaclaw",
+      "rarity": "evolution",
+      "catchRate": 34,
+      "baseExpYield": 145,
+      "baseStats": { "hp": 80, "atk": 86, "def": 82, "spd": 66 },
+      "learnset": [
+        { "level": 1, "moveId": "ember_dash" },
+        { "level": 12, "moveId": "stone_slam" },
+        { "level": 18, "moveId": "solar_flare" },
+        { "level": 22, "moveId": "terra_quake" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "voltlynx",
+      "dexNumber": 21,
+      "nameKey": "creature.voltlynx.name",
+      "loreKey": "creature.voltlynx.lore",
+      "elements": ["electric"],
+      "spriteId": "creature_voltlynx",
+      "rarity": "uncommon",
+      "catchRate": 60,
+      "baseExpYield": 78,
+      "baseStats": { "hp": 52, "atk": 64, "def": 48, "spd": 76 },
+      "learnset": [
+        { "level": 1, "moveId": "spark_zap" },
+        { "level": 8, "moveId": "static_arc" },
+        { "level": 14, "moveId": "thunder_rush" }
+      ],
+      "evolution": { "targetId": "thunderfang", "minLevel": 20, "requiredItemId": null },
+      "futureExpansion": { "stage3EvolutionCondition": null, "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "thunderfang",
+      "dexNumber": 22,
+      "nameKey": "creature.thunderfang.name",
+      "loreKey": "creature.thunderfang.lore",
+      "elements": ["electric", "fire"],
+      "spriteId": "creature_thunderfang",
+      "rarity": "evolution",
+      "catchRate": 28,
+      "baseExpYield": 156,
+      "baseStats": { "hp": 74, "atk": 90, "def": 66, "spd": 96 },
+      "learnset": [
+        { "level": 1, "moveId": "static_arc" },
+        { "level": 14, "moveId": "thunder_rush" },
+        { "level": 20, "moveId": "storm_bolt" },
+        { "level": 24, "moveId": "solar_flare" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_thunder_core", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "crystag",
+      "dexNumber": 23,
+      "nameKey": "creature.crystag.name",
+      "loreKey": "creature.crystag.lore",
+      "elements": ["aether", "earth"],
+      "spriteId": "creature_crystag",
+      "rarity": "rare",
+      "catchRate": 25,
+      "baseExpYield": 165,
+      "baseStats": { "hp": 86, "atk": 78, "def": 86, "spd": 80 },
+      "learnset": [
+        { "level": 1, "moveId": "stone_slam" },
+        { "level": 10, "moveId": "aether_gleam" },
+        { "level": 16, "moveId": "star_pulse" },
+        { "level": 22, "moveId": "terra_quake" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_crystal_sanctuary", "awakeningTraitSlotReserved": true }
+    },
+    {
+      "id": "aetherion",
+      "dexNumber": 24,
+      "nameKey": "creature.aetherion.name",
+      "loreKey": "creature.aetherion.lore",
+      "elements": ["aether", "electric"],
+      "spriteId": "creature_aetherion",
+      "rarity": "legendary",
+      "catchRate": 18,
+      "baseExpYield": 240,
+      "baseStats": { "hp": 98, "atk": 96, "def": 88, "spd": 98 },
+      "learnset": [
+        { "level": 1, "moveId": "aether_gleam" },
+        { "level": 12, "moveId": "star_pulse" },
+        { "level": 18, "moveId": "storm_bolt" },
+        { "level": 24, "moveId": "astral_judgement" }
+      ],
+      "evolution": null,
+      "futureExpansion": { "stage3EvolutionCondition": "part2_cosmic_awakening", "awakeningTraitSlotReserved": true }
+    }
+  ]
+}

@@ -1,0 +1,547 @@
+{
+  "version": 1,
+  "moves": [
+    {
+      "id": "quick_paw",
+      "nameKey": "move.quick_paw.name",
+      "descKey": "move.quick_paw.desc",
+      "element": "earth",
+      "category": "physical",
+      "power": 32,
+      "accuracy": 100,
+      "staminaCost": 0,
+      "vfxId": "vfx_impact",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 620,
+        "goodWindowMs": 220,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "ember_dash",
+      "nameKey": "move.ember_dash.name",
+      "descKey": "move.ember_dash.desc",
+      "element": "fire",
+      "category": "physical",
+      "power": 46,
+      "accuracy": 100,
+      "staminaCost": 5,
+      "vfxId": "vfx_fire",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 650,
+        "goodWindowMs": 210,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "burn", "chance": 0.18 }
+    },
+    {
+      "id": "flame_pounce",
+      "nameKey": "move.flame_pounce.name",
+      "descKey": "move.flame_pounce.desc",
+      "element": "fire",
+      "category": "physical",
+      "power": 62,
+      "accuracy": 100,
+      "staminaCost": 8,
+      "vfxId": "vfx_fire",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 620,
+        "goodWindowMs": 200,
+        "perfectWindowMs": 85,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "burn", "chance": 0.25 }
+    },
+    {
+      "id": "blazing_howl",
+      "nameKey": "move.blazing_howl.name",
+      "descKey": "move.blazing_howl.desc",
+      "element": "fire",
+      "category": "special",
+      "power": 74,
+      "accuracy": 95,
+      "staminaCost": 11,
+      "vfxId": "vfx_fire",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 600,
+        "goodWindowMs": 195,
+        "perfectWindowMs": 85,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "solar_flare",
+      "nameKey": "move.solar_flare.name",
+      "descKey": "move.solar_flare.desc",
+      "element": "fire",
+      "category": "special",
+      "power": 88,
+      "accuracy": 95,
+      "staminaCost": 14,
+      "vfxId": "vfx_fire",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 580,
+        "goodWindowMs": 185,
+        "perfectWindowMs": 80,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "burn", "chance": 0.3 }
+    },
+    {
+      "id": "bubble_snap",
+      "nameKey": "move.bubble_snap.name",
+      "descKey": "move.bubble_snap.desc",
+      "element": "water",
+      "category": "special",
+      "power": 44,
+      "accuracy": 100,
+      "staminaCost": 5,
+      "vfxId": "vfx_water",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 650,
+        "goodWindowMs": 215,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "stream_surge",
+      "nameKey": "move.stream_surge.name",
+      "descKey": "move.stream_surge.desc",
+      "element": "water",
+      "category": "physical",
+      "power": 62,
+      "accuracy": 100,
+      "staminaCost": 8,
+      "vfxId": "vfx_water",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 620,
+        "goodWindowMs": 205,
+        "perfectWindowMs": 85,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "aqua_barrier",
+      "nameKey": "move.aqua_barrier.name",
+      "descKey": "move.aqua_barrier.desc",
+      "element": "water",
+      "category": "special",
+      "power": 48,
+      "accuracy": 100,
+      "staminaCost": 7,
+      "vfxId": "vfx_water",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 640,
+        "goodWindowMs": 215,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "heal_self", "chance": 1.0 }
+    },
+    {
+      "id": "tidal_crush",
+      "nameKey": "move.tidal_crush.name",
+      "descKey": "move.tidal_crush.desc",
+      "element": "water",
+      "category": "special",
+      "power": 86,
+      "accuracy": 95,
+      "staminaCost": 14,
+      "vfxId": "vfx_water",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 580,
+        "goodWindowMs": 190,
+        "perfectWindowMs": 80,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "leaf_flick",
+      "nameKey": "move.leaf_flick.name",
+      "descKey": "move.leaf_flick.desc",
+      "element": "grass",
+      "category": "physical",
+      "power": 44,
+      "accuracy": 100,
+      "staminaCost": 5,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 650,
+        "goodWindowMs": 220,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "vine_lash",
+      "nameKey": "move.vine_lash.name",
+      "descKey": "move.vine_lash.desc",
+      "element": "grass",
+      "category": "physical",
+      "power": 60,
+      "accuracy": 100,
+      "staminaCost": 8,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 620,
+        "goodWindowMs": 205,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "petal_waltz",
+      "nameKey": "move.petal_waltz.name",
+      "descKey": "move.petal_waltz.desc",
+      "element": "grass",
+      "category": "special",
+      "power": 54,
+      "accuracy": 100,
+      "staminaCost": 8,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 640,
+        "goodWindowMs": 215,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "heal_self", "chance": 1.0 }
+    },
+    {
+      "id": "gale_gust",
+      "nameKey": "move.gale_gust.name",
+      "descKey": "move.gale_gust.desc",
+      "element": "grass",
+      "category": "special",
+      "power": 58,
+      "accuracy": 100,
+      "staminaCost": 7,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 610,
+        "goodWindowMs": 200,
+        "perfectWindowMs": 88,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "emerald_storm",
+      "nameKey": "move.emerald_storm.name",
+      "descKey": "move.emerald_storm.desc",
+      "element": "grass",
+      "category": "special",
+      "power": 86,
+      "accuracy": 95,
+      "staminaCost": 14,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 580,
+        "goodWindowMs": 190,
+        "perfectWindowMs": 82,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "spark_zap",
+      "nameKey": "move.spark_zap.name",
+      "descKey": "move.spark_zap.desc",
+      "element": "electric",
+      "category": "special",
+      "power": 44,
+      "accuracy": 100,
+      "staminaCost": 5,
+      "vfxId": "vfx_electric",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 630,
+        "goodWindowMs": 210,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "paralysis", "chance": 0.15 }
+    },
+    {
+      "id": "static_arc",
+      "nameKey": "move.static_arc.name",
+      "descKey": "move.static_arc.desc",
+      "element": "electric",
+      "category": "special",
+      "power": 62,
+      "accuracy": 100,
+      "staminaCost": 8,
+      "vfxId": "vfx_electric",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 600,
+        "goodWindowMs": 200,
+        "perfectWindowMs": 85,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "paralysis", "chance": 0.2 }
+    },
+    {
+      "id": "thunder_rush",
+      "nameKey": "move.thunder_rush.name",
+      "descKey": "move.thunder_rush.desc",
+      "element": "electric",
+      "category": "physical",
+      "power": 74,
+      "accuracy": 100,
+      "staminaCost": 11,
+      "vfxId": "vfx_electric",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 580,
+        "goodWindowMs": 190,
+        "perfectWindowMs": 82,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "storm_bolt",
+      "nameKey": "move.storm_bolt.name",
+      "descKey": "move.storm_bolt.desc",
+      "element": "electric",
+      "category": "special",
+      "power": 90,
+      "accuracy": 95,
+      "staminaCost": 15,
+      "vfxId": "vfx_electric",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 560,
+        "goodWindowMs": 185,
+        "perfectWindowMs": 80,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "paralysis", "chance": 0.25 }
+    },
+    {
+      "id": "pebble_toss",
+      "nameKey": "move.pebble_toss.name",
+      "descKey": "move.pebble_toss.desc",
+      "element": "earth",
+      "category": "physical",
+      "power": 44,
+      "accuracy": 100,
+      "staminaCost": 5,
+      "vfxId": "vfx_earth",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 660,
+        "goodWindowMs": 220,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "stone_slam",
+      "nameKey": "move.stone_slam.name",
+      "descKey": "move.stone_slam.desc",
+      "element": "earth",
+      "category": "physical",
+      "power": 64,
+      "accuracy": 100,
+      "staminaCost": 9,
+      "vfxId": "vfx_earth",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 630,
+        "goodWindowMs": 205,
+        "perfectWindowMs": 88,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "terra_quake",
+      "nameKey": "move.terra_quake.name",
+      "descKey": "move.terra_quake.desc",
+      "element": "earth",
+      "category": "physical",
+      "power": 88,
+      "accuracy": 95,
+      "staminaCost": 14,
+      "vfxId": "vfx_earth",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 590,
+        "goodWindowMs": 190,
+        "perfectWindowMs": 82,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "aether_gleam",
+      "nameKey": "move.aether_gleam.name",
+      "descKey": "move.aether_gleam.desc",
+      "element": "aether",
+      "category": "special",
+      "power": 54,
+      "accuracy": 100,
+      "staminaCost": 7,
+      "vfxId": "vfx_aether",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 620,
+        "goodWindowMs": 210,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "star_pulse",
+      "nameKey": "move.star_pulse.name",
+      "descKey": "move.star_pulse.desc",
+      "element": "aether",
+      "category": "special",
+      "power": 74,
+      "accuracy": 100,
+      "staminaCost": 11,
+      "vfxId": "vfx_aether",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 590,
+        "goodWindowMs": 195,
+        "perfectWindowMs": 85,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "astral_judgement",
+      "nameKey": "move.astral_judgement.name",
+      "descKey": "move.astral_judgement.desc",
+      "element": "aether",
+      "category": "special",
+      "power": 98,
+      "accuracy": 100,
+      "staminaCost": 16,
+      "vfxId": "vfx_aether",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 550,
+        "goodWindowMs": 180,
+        "perfectWindowMs": 78,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "moss_shield",
+      "nameKey": "move.moss_shield.name",
+      "descKey": "move.moss_shield.desc",
+      "element": "grass",
+      "category": "status",
+      "power": 38,
+      "accuracy": 100,
+      "staminaCost": 6,
+      "vfxId": "vfx_grass",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 640,
+        "goodWindowMs": 215,
+        "perfectWindowMs": 95,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "heal_self", "chance": 1.0 }
+    },
+    {
+      "id": "sand_burst",
+      "nameKey": "move.sand_burst.name",
+      "descKey": "move.sand_burst.desc",
+      "element": "earth",
+      "category": "special",
+      "power": 52,
+      "accuracy": 100,
+      "staminaCost": 6,
+      "vfxId": "vfx_earth",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 640,
+        "goodWindowMs": 210,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    },
+    {
+      "id": "cinder_ring",
+      "nameKey": "move.cinder_ring.name",
+      "descKey": "move.cinder_ring.desc",
+      "element": "fire",
+      "category": "special",
+      "power": 54,
+      "accuracy": 100,
+      "staminaCost": 7,
+      "vfxId": "vfx_fire",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 630,
+        "goodWindowMs": 205,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      },
+      "secondaryEffect": { "type": "burn", "chance": 0.2 }
+    },
+    {
+      "id": "frost_ripple",
+      "nameKey": "move.frost_ripple.name",
+      "descKey": "move.frost_ripple.desc",
+      "element": "water",
+      "category": "special",
+      "power": 56,
+      "accuracy": 100,
+      "staminaCost": 7,
+      "vfxId": "vfx_water",
+      "actionCommand": {
+        "pattern": "shrink_ring",
+        "approachDurationMs": 630,
+        "goodWindowMs": 205,
+        "perfectWindowMs": 90,
+        "perfectBonusMultiplier": 1.25,
+        "goodBonusMultiplier": 1.12
+      }
+    }
+  ]
+}

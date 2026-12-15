@@ -4,6 +4,8 @@ import { UnifiedInputController } from './engine/input';
 import { GameLoop } from './engine/loop';
 import { loadSpriteAssets, WorldRenderer } from './engine/renderer';
 import { DialogueBoxView } from './ui/dialogueBox';
+import { BattleView } from './ui/battleView';
+import { CompanionMenuView } from './ui/companionMenu';
 import { HudView } from './ui/hud';
 import { SettingsModalView } from './ui/settingsModal';
 import { TitleScreenView } from './ui/titleScreen';
@@ -14,6 +16,7 @@ export interface AetherlingsDebugApi {
     screen: string;
     locale: string;
     settingsOpen: boolean;
+    companionTab: string | null;
     dialogueOpen: boolean;
     dialogueRevealing: boolean;
     dialogueTextVisibleLength: number;
@@ -32,8 +35,30 @@ export interface AetherlingsDebugApi {
     activeLightCount: number;
     critterCount: number;
     windTime: number;
+    battle: {
+      phase: string;
+      isTrainerBattle: boolean;
+      enemySpeciesId: string;
+      enemyHp: number;
+      enemyMaxHp: number;
+      playerSpeciesId: string;
+      playerHp: number;
+      playerMaxHp: number;
+      timingProgress01: number;
+      lastTimingGrade: string | null;
+    } | null;
+    roster: {
+      partyCount: number;
+      boxCount: number;
+      dexSeen: number;
+      dexCaught: number;
+      partySpecies: string[];
+    };
   };
   teleportTile: (tileX: number, tileY: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
+  startWildBattle: (speciesId: string, level: number) => void;
+  giveItem: (itemId: string, quantity: number) => void;
+  openCompanionTab: (tab: 'party' | 'bag' | 'dex' | null) => void;
 }
 
 declare global {
@@ -64,12 +89,30 @@ async function bootstrap(): Promise<void> {
   const renderer = new WorldRenderer(canvas, assets);
   new TitleScreenView(uiLayer, session);
   new HudView(uiLayer, session);
+  new BattleView(uiLayer, session);
+  new CompanionMenuView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
 
+  window.addEventListener('keydown', (ev) => {
+    if (
+      ev.key === 'Tab' &&
+      session.getScreen() === 'overworld' &&
+      !session.isSettingsOpen() &&
+      !session.sim.dialogue.isOpen()
+    ) {
+      ev.preventDefault();
+      session.audio.unlock();
+      session.setCompanionTab(session.getCompanionTab() ? null : 'party');
+    }
+  });
+
   session.onStateChange(() => {
-    const showPad = session.getScreen() === 'overworld' && !session.isSettingsOpen();
+    const showPad =
+      session.getScreen() === 'overworld' &&
+      !session.isSettingsOpen() &&
+      session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
   });
   virtualPad.setGameplayVisible(false);
@@ -81,17 +124,21 @@ async function bootstrap(): Promise<void> {
       virtualPad.setInteractHighlight(session.sim.getNearbyInteractableHint());
     },
     (realDeltaSec) => {
-      renderer.render(
-        realDeltaSec,
-        session.sim.map,
-        session.sim.player,
-        session.sim.objects,
-        session.camera,
-        session.particles,
-        session.transition,
-        session.wind,
-        session.critters.getStates()
-      );
+      if (session.getScreen() === 'battle' && session.battle) {
+        renderer.renderBattle(realDeltaSec, session.battle, session.wind, session.transition);
+      } else {
+        renderer.render(
+          realDeltaSec,
+          session.sim.map,
+          session.sim.player,
+          session.sim.objects,
+          session.camera,
+          session.particles,
+          session.transition,
+          session.wind,
+          session.critters.getStates()
+        );
+      }
     }
   );
 
@@ -99,10 +146,13 @@ async function bootstrap(): Promise<void> {
     getState: () => {
       const ctx = canvas.getContext('2d');
       const tel = renderer.getTelemetry();
+      const b = session.battle;
+      const dex = session.roster.getDexCounts();
       return {
         screen: session.getScreen(),
         locale: session.i18n.getLocale(),
         settingsOpen: session.isSettingsOpen(),
+        companionTab: session.getCompanionTab(),
         dialogueOpen: session.sim.dialogue.isOpen(),
         dialogueRevealing: session.sim.dialogue.isRevealing(),
         dialogueTextVisibleLength: session.sim.dialogue.getRevealedChars(),
@@ -126,13 +176,43 @@ async function bootstrap(): Promise<void> {
         lightingPassSmoothing: tel.lightingPassSmoothing,
         activeLightCount: tel.activeLightCount,
         critterCount: session.critters.getStates().length,
-        windTime: session.wind.getTime()
+        windTime: session.wind.getTime(),
+        battle: b
+          ? {
+              phase: b.phase,
+              isTrainerBattle: b.isTrainerBattle,
+              enemySpeciesId: b.enemy.speciesId,
+              enemyHp: b.enemy.hp,
+              enemyMaxHp: b.enemy.maxHp,
+              playerSpeciesId: b.getActivePlayer().speciesId,
+              playerHp: b.getActivePlayer().hp,
+              playerMaxHp: b.getActivePlayer().maxHp,
+              timingProgress01: b.timingProgress01,
+              lastTimingGrade: b.lastTimingGrade
+            }
+          : null,
+        roster: {
+          partyCount: session.roster.party.length,
+          boxCount: session.roster.box.length,
+          dexSeen: dex.seen,
+          dexCaught: dex.caught,
+          partySpecies: session.roster.party.map((m) => m.speciesId)
+        }
       };
     },
     teleportTile: (tileX, tileY, facing) => {
       const ts = session.sim.map.tileSize;
       session.sim.setPlayerPositionPx(tileX * ts + ts * 0.5, tileY * ts + ts * 0.5, facing);
       session.camera.snapTo(session.sim.player.x, session.sim.player.y);
+    },
+    startWildBattle: (speciesId, level) => {
+      session.startWildBattle(speciesId, level);
+    },
+    giveItem: (itemId, quantity) => {
+      session.sim.inventory[itemId] = (session.sim.inventory[itemId] ?? 0) + quantity;
+    },
+    openCompanionTab: (tab) => {
+      session.setCompanionTab(tab);
     }
   };
 

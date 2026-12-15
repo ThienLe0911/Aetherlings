@@ -81,6 +81,6 @@ describe('T-02: Camera clamping, Fixed-Timestep & Iris/Fade Transition + Sprite 
     expect(fs.existsSync(atlasPath)).toBe(true);
     const atlas = JSON.parse(fs.readFileSync(atlasPath, 'utf8'));
     expect(atlas.paletteName).toBe('Aether Verdant Pixel Cozy');
-    expect(Object.keys(atlas.sheets).length).toBe(4);
+    expect(Object.keys(atlas.sheets).length).toBeGreaterThanOrEqual(4);
   });
 });

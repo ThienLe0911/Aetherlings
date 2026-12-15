@@ -61,6 +61,114 @@
         "element": "fire",
         "multiplier": 1.15
       }
+    },
+    {
+      "id": "super_aether_orb",
+      "category": "capture",
+      "nameKey": "item.super_aether_orb.name",
+      "descKey": "item.super_aether_orb.desc",
+      "iconFrame": "orb_basic",
+      "buyPrice": 320,
+      "sellPrice": 160,
+      "usableInBattle": true,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "capture",
+        "catchMultiplier": 1.75
+      }
+    },
+    {
+      "id": "revive_leaf",
+      "category": "medicine",
+      "nameKey": "item.revive_leaf.name",
+      "descKey": "item.revive_leaf.desc",
+      "iconFrame": "potion_dew",
+      "buyPrice": 350,
+      "sellPrice": 175,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": {
+        "type": "revive",
+        "amount": 50
+      }
+    },
+    {
+      "id": "stamina_tea",
+      "category": "medicine",
+      "nameKey": "item.stamina_tea.name",
+      "descKey": "item.stamina_tea.desc",
+      "iconFrame": "berry_honey",
+      "buyPrice": 90,
+      "sellPrice": 45,
+      "usableInBattle": true,
+      "usableInOverworld": true,
+      "effect": {
+        "type": "restore_stamina",
+        "amount": 18
+      }
+    },
+    {
+      "id": "tidal_charm",
+      "category": "held",
+      "nameKey": "item.tidal_charm.name",
+      "descKey": "item.tidal_charm.desc",
+      "iconFrame": "charm_fire",
+      "buyPrice": 600,
+      "sellPrice": 300,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "element_boost",
+        "element": "water",
+        "multiplier": 1.15
+      }
+    },
+    {
+      "id": "verdant_charm",
+      "category": "held",
+      "nameKey": "item.verdant_charm.name",
+      "descKey": "item.verdant_charm.desc",
+      "iconFrame": "charm_fire",
+      "buyPrice": 600,
+      "sellPrice": 300,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "element_boost",
+        "element": "grass",
+        "multiplier": 1.15
+      }
+    },
+    {
+      "id": "volt_charm",
+      "category": "held",
+      "nameKey": "item.volt_charm.name",
+      "descKey": "item.volt_charm.desc",
+      "iconFrame": "charm_fire",
+      "buyPrice": 600,
+      "sellPrice": 300,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "element_boost",
+        "element": "electric",
+        "multiplier": 1.15
+      }
+    },
+    {
+      "id": "exp_share_ring",
+      "category": "held",
+      "nameKey": "item.exp_share_ring.name",
+      "descKey": "item.exp_share_ring.desc",
+      "iconFrame": "coin",
+      "buyPrice": 900,
+      "sellPrice": 450,
+      "usableInBattle": false,
+      "usableInOverworld": false,
+      "effect": {
+        "type": "exp_boost",
+        "multiplier": 1.25
+      }
     }
   ]
 }

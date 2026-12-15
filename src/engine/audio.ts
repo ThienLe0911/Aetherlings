@@ -1,11 +1,17 @@
-export type BgmTrackId = 'bgm_title_horizon' | 'bgm_village_breeze';
+export type BgmTrackId = 'bgm_title_horizon' | 'bgm_village_breeze' | 'bgm_battle_pulse';
 
 export type SfxCueId =
   | 'sfx_jump_boing'
   | 'sfx_qblock_ding'
   | 'sfx_qblock_empty'
   | 'sfx_ui_confirm'
-  | 'sfx_dialogue_blip';
+  | 'sfx_dialogue_blip'
+  | 'sfx_timing_perfect'
+  | 'sfx_timing_good'
+  | 'sfx_hit_impact'
+  | 'sfx_orb_throw'
+  | 'sfx_capture_success'
+  | 'sfx_level_up';
 
 // Warm pentatonic Kalimba / Acoustic chill phrases (Fmaj9 -> Dm9 -> Bbmaj7 -> C6)
 const VILLAGE_KALIMBA_HZ = [
@@ -145,6 +151,25 @@ export class AudioEngine {
         this.playTone('sine', 880.0, 0.1, now + 0.05);
       } else if (cue === 'sfx_dialogue_blip') {
         this.playTone('sine', 520, 0.04, now);
+      } else if (cue === 'sfx_timing_perfect') {
+        this.playTone('sine', 880, 0.09, now);
+        this.playTone('sine', 1318.51, 0.16, now + 0.05);
+      } else if (cue === 'sfx_timing_good') {
+        this.playTone('triangle', 659.25, 0.1, now);
+      } else if (cue === 'sfx_hit_impact') {
+        this.playSweep('sawtooth', 180, 55, 0.14, now);
+      } else if (cue === 'sfx_orb_throw') {
+        this.playSweep('sine', 340, 720, 0.16, now);
+      } else if (cue === 'sfx_capture_success') {
+        this.playTone('sine', 523.25, 0.11, now);
+        this.playTone('sine', 659.25, 0.11, now + 0.09);
+        this.playTone('sine', 783.99, 0.14, now + 0.18);
+        this.playTone('sine', 1046.5, 0.28, now + 0.28);
+      } else if (cue === 'sfx_level_up') {
+        this.playTone('triangle', 587.33, 0.11, now);
+        this.playTone('triangle', 739.99, 0.11, now + 0.08);
+        this.playTone('triangle', 880, 0.12, now + 0.16);
+        this.playTone('sine', 1174.66, 0.28, now + 0.24);
       }
     } catch {
       // Ignore audio glitches on restricted devices
@@ -200,8 +225,14 @@ export class AudioEngine {
       this.bgmIntervalId = null;
     }
     this.noteIndex = 0;
-    const notes = track === 'bgm_title_horizon' ? TITLE_KALIMBA_HZ : VILLAGE_KALIMBA_HZ;
-    const stepMs = track === 'bgm_title_horizon' ? 420 : 480;
+    const notes =
+      track === 'bgm_title_horizon'
+        ? TITLE_KALIMBA_HZ
+        : track === 'bgm_battle_pulse'
+          ? [329.63, 392.0, 440.0, 493.88, 523.25, 493.88, 440.0, 392.0]
+          : VILLAGE_KALIMBA_HZ;
+    const stepMs =
+      track === 'bgm_title_horizon' ? 420 : track === 'bgm_battle_pulse' ? 280 : 480;
 
     this.bgmIntervalId = setInterval(() => {
       if (!this.ctx || !this.bgmGain || this.bgmVolume <= 0.001) return;

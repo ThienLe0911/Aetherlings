@@ -1,6 +1,12 @@
 import { moveWithCornerSlide, nudgeToNearestSafeGround } from './collision';
 import { DialogueController } from './dialogueController';
-import type { Direction, MapConfig, MapInteractiveObject, MapObjectReward } from './types';
+import {
+  CollisionType,
+  type Direction,
+  type MapConfig,
+  type MapInteractiveObject,
+  type MapObjectReward
+} from './types';
 
 export interface SimInputFrame {
   moveX: number;
@@ -17,7 +23,8 @@ export type SimEvent =
   | { type: 'qblock_opened'; uid: string; x: number; y: number; reward: MapObjectReward }
   | { type: 'qblock_empty'; uid: string; x: number; y: number }
   | { type: 'dialogue_opened'; speakerKey: string | null }
-  | { type: 'portal_blocked'; portalId: string };
+  | { type: 'portal_blocked'; portalId: string }
+  | { type: 'wild_encounter'; speciesId: string; level: number };
 
 export interface InteractiveObjectRuntime {
   config: MapInteractiveObject;
@@ -52,6 +59,8 @@ export class OverworldSimulation {
 
   private dustTimer = 0;
   private jumpStrikeConsumed = false;
+  private grassDistanceAccum = 0;
+  private encounterCooldown = 0;
 
   constructor(map: MapConfig, mapObjects: MapInteractiveObject[]) {
     this.map = map;
@@ -97,6 +106,7 @@ export class OverworldSimulation {
 
   step(dtSeconds: number, input: SimInputFrame): SimEvent[] {
     const events: SimEvent[] = [];
+    this.encounterCooldown = Math.max(0, this.encounterCooldown - dtSeconds);
 
     // Update bouncing '?' blocks smoothly regardless of dialogue lock
     for (const obj of this.objects) {
@@ -193,6 +203,7 @@ export class OverworldSimulation {
 
       if (this.player.isMoving) {
         this.player.walkAnimTimer += dtSeconds;
+        this.checkTallGrassEncounter(distMoved, events);
       }
 
       if (this.player.isDashing && this.player.z === 0) {
@@ -211,6 +222,50 @@ export class OverworldSimulation {
     this.checkPortals(events);
 
     return events;
+  }
+
+  private checkTallGrassEncounter(distMoved: number, events: SimEvent[]): void {
+    if (this.player.z > 0 || this.encounterCooldown > 0) return;
+    const table = this.map.encounterTable;
+    if (!table || table.length === 0) return;
+
+    const ts = this.map.tileSize;
+    const tx = Math.floor(this.player.x / ts);
+    const ty = Math.floor(this.player.y / ts);
+    if (tx < 0 || ty < 0 || tx >= this.map.width || ty >= this.map.height) return;
+
+    const col = this.map.layers.collision[ty * this.map.width + tx];
+    if (col !== CollisionType.TALL_GRASS) {
+      this.grassDistanceAccum = 0;
+      return;
+    }
+
+    this.grassDistanceAccum += distMoved;
+    if (this.grassDistanceAccum < 38) return;
+
+    this.grassDistanceAccum = 0;
+    this.encounterCooldown = 2.0;
+
+    const totalWeight = table.reduce((acc, entry) => acc + Math.max(1, entry.weight), 0);
+    let roll = Math.random() * totalWeight;
+    let picked = table[0];
+    for (const entry of table) {
+      roll -= Math.max(1, entry.weight);
+      if (roll <= 0) {
+        picked = entry;
+        break;
+      }
+    }
+
+    const span = Math.max(0, picked.maxLevel - picked.minLevel);
+    const level = picked.minLevel + Math.floor(Math.random() * (span + 1));
+    this.player.isMoving = false;
+    this.player.isDashing = false;
+    events.push({
+      type: 'wild_encounter',
+      speciesId: picked.speciesId,
+      level
+    });
   }
 
   private tryStrikeMysteryBlock(events: SimEvent[]): void {
