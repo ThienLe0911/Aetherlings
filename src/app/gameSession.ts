@@ -7,6 +7,15 @@ import {
   type CreatureDataBundle
 } from '../domain/dataLoader';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
+import {
+  createDefaultExpansionHooks,
+  parseAndValidateSaveJson,
+  serializeSaveDataV1,
+  type ExpansionHooksV1,
+  type SaveDataV1,
+  type SaveSlotId
+} from '../domain/saveSystem';
+import { buyShopItem, sellShopItem, type ShopTransactionResult } from '../domain/shopSystem';
 import type { GameDataBundle, GameSettings, Locale, TimingMode } from '../domain/types';
 import { AudioEngine } from '../engine/audio';
 import { Camera2D } from '../engine/camera';
@@ -15,6 +24,7 @@ import { ParticlePool } from '../engine/particles';
 import { TransitionController } from '../engine/transition';
 import { WindField } from '../engine/windField';
 import { createI18n, type I18nService } from '../i18n/i18n';
+import { SaveStorageService, type SaveStorageAdapter } from './saveStorage';
 
 export type ScreenMode = 'title' | 'overworld' | 'battle';
 export type CompanionTab = 'party' | 'bag' | 'dex';
@@ -32,12 +42,22 @@ export class GameSessionController {
   readonly transition = new TransitionController();
   readonly audio: AudioEngine;
   readonly settings: GameSettings;
+  readonly storage: SaveStorageService;
 
   battle: BattleSession | null = null;
   lastHavenRespawn: { mapId: string; x: number; y: number };
+  expansionHooks: ExpansionHooksV1 = createDefaultExpansionHooks();
+  playTimeSeconds = 0;
+  playerName = 'Lữ Khách';
+  readonly shrineSeals = new Set<string>();
+  readonly defeatedTrainers = new Set<string>();
+  readonly activeQuestIds = new Set<string>();
+  readonly completedQuestIds = new Set<string>();
 
   private screen: ScreenMode = 'title';
   private settingsOpen = false;
+  private saveModalOpen = false;
+  private shopOpen = false;
   private companionTab: CompanionTab | null = null;
   private smokeTimer = 0;
   private emberTimer = 0;
@@ -45,10 +65,11 @@ export class GameSessionController {
   private readonly toastListeners = new Set<(msg: string) => void>();
   private readonly stateListeners = new Set<() => void>();
 
-  constructor(initialLocale: Locale = 'vi') {
+  constructor(initialLocale: Locale = 'vi', storageAdapter?: SaveStorageAdapter) {
     this.bundle = loadStarterVillageBundle();
     this.creatureBundle = loadCreatureDataBundle();
     this.i18n = createI18n(initialLocale);
+    this.storage = new SaveStorageService(storageAdapter);
     this.settings = {
       locale: this.i18n.getLocale(),
       bgmVolume: 0.75,
@@ -388,7 +409,228 @@ export class GameSessionController {
     });
   }
 
+  isSaveModalOpen(): boolean {
+    return this.saveModalOpen;
+  }
+
+  setSaveModalOpen(open: boolean): void {
+    if (this.saveModalOpen === open) return;
+    if (open && this.screen === 'battle') return;
+    this.saveModalOpen = open;
+    if (open) {
+      this.companionTab = null;
+      this.shopOpen = false;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  isShopOpen(): boolean {
+    return this.shopOpen;
+  }
+
+  setShopOpen(open: boolean): void {
+    if (this.shopOpen === open) return;
+    if (open && this.screen !== 'overworld') return;
+    this.shopOpen = open;
+    if (open) {
+      this.companionTab = null;
+      this.saveModalOpen = false;
+    }
+    this.audio.playSfx('sfx_ui_confirm');
+    this.emitStateChange();
+  }
+
+  buyShopItemById(itemId: string, quantity = 1): ShopTransactionResult {
+    const item = this.bundle.items.items.find((i) => i.id === itemId);
+    if (!item) {
+      return { ok: false, coins: this.sim.coins, errorKey: 'shop.error_invalid_qty' };
+    }
+    const res = buyShopItem(this.sim.coins, this.sim.inventory, item, quantity);
+    if (res.ok) {
+      this.sim.coins = res.coins;
+      this.audio.playSfx('sfx_shop_coin');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
+  sellShopItemById(itemId: string, quantity = 1): ShopTransactionResult {
+    const item = this.bundle.items.items.find((i) => i.id === itemId);
+    if (!item) {
+      return { ok: false, coins: this.sim.coins, errorKey: 'shop.error_invalid_qty' };
+    }
+    const res = sellShopItem(this.sim.coins, this.sim.inventory, item, quantity);
+    if (res.ok) {
+      this.sim.coins = res.coins;
+      this.audio.playSfx('sfx_shop_coin');
+      this.emitStateChange();
+    } else {
+      this.audio.playSfx('sfx_qblock_empty');
+    }
+    return res;
+  }
+
+  buildSaveSnapshot(): SaveDataV1 {
+    const ts = this.sim.map.tileSize;
+    const dex = this.roster.exportDexIds();
+    const sealSet = new Set<string>(this.shrineSeals);
+    for (const key of Object.keys(this.sim.inventory)) {
+      if (key.endsWith('_seal') && this.sim.inventory[key] > 0) {
+        sealSet.add(key);
+      }
+    }
+
+    return {
+      schemaVersion: 1,
+      savedAtIso: new Date().toISOString(),
+      playTimeSeconds: Math.round(this.playTimeSeconds),
+      settings: structuredClone(this.settings),
+      player: {
+        name: this.playerName,
+        coins: this.sim.coins,
+        mapId: this.sim.map.id,
+        x: Math.floor(this.sim.player.x / ts),
+        y: Math.floor(this.sim.player.y / ts),
+        facing: this.sim.player.facing,
+        lastHavenRespawn: structuredClone(this.lastHavenRespawn),
+        shrineSeals: Array.from(sealSet)
+      },
+      party: structuredClone(this.roster.party),
+      sanctuaryBox: structuredClone(this.roster.box),
+      dex,
+      inventory: structuredClone(this.sim.inventory),
+      worldState: {
+        flags: Array.from(this.sim.worldFlags),
+        openedMapObjects: this.getOpenedBlockUids(),
+        defeatedTrainers: Array.from(this.defeatedTrainers),
+        activeQuestIds: Array.from(this.activeQuestIds),
+        completedQuestIds: Array.from(this.completedQuestIds)
+      },
+      expansionHooks: structuredClone(this.expansionHooks)
+    };
+  }
+
+  applySaveSnapshot(data: SaveDataV1): void {
+    this.setLocale(data.settings.locale);
+    this.setBgmVolume(data.settings.bgmVolume);
+    this.setSfxVolume(data.settings.sfxVolume);
+    this.setTimingMode(data.settings.timingMode);
+
+    this.playTimeSeconds = data.playTimeSeconds;
+    this.playerName = data.player.name;
+    this.shrineSeals.clear();
+    for (const s of data.player.shrineSeals) this.shrineSeals.add(s);
+
+    this.sim.coins = data.player.coins;
+    for (const k of Object.keys(this.sim.inventory)) {
+      delete this.sim.inventory[k];
+    }
+    for (const [k, qty] of Object.entries(data.inventory)) {
+      if (qty > 0) {
+        this.sim.inventory[k] = qty;
+      }
+    }
+
+    this.sim.worldFlags.clear();
+    for (const f of data.worldState.flags) {
+      this.sim.worldFlags.add(f);
+    }
+    const openedSet = new Set(data.worldState.openedMapObjects);
+    for (const obj of this.sim.objects) {
+      obj.opened = openedSet.has(obj.config.uid);
+    }
+    this.defeatedTrainers.clear();
+    for (const t of data.worldState.defeatedTrainers) this.defeatedTrainers.add(t);
+    this.activeQuestIds.clear();
+    for (const q of data.worldState.activeQuestIds) this.activeQuestIds.add(q);
+    this.completedQuestIds.clear();
+    for (const q of data.worldState.completedQuestIds) this.completedQuestIds.add(q);
+
+    const ts = this.sim.map.tileSize;
+    this.sim.setPlayerPositionPx(
+      data.player.x * ts + ts * 0.5,
+      data.player.y * ts + ts * 0.5,
+      data.player.facing
+    );
+    this.lastHavenRespawn = structuredClone(data.player.lastHavenRespawn);
+    this.expansionHooks = structuredClone(data.expansionHooks);
+
+    this.roster.restoreSnapshotState(
+      data.party,
+      data.sanctuaryBox,
+      data.dex.seenIds,
+      data.dex.caughtIds
+    );
+
+    this.battle = null;
+    this.saveModalOpen = false;
+    this.shopOpen = false;
+    this.companionTab = null;
+    this.settingsOpen = false;
+    this.sim.dialogue.close();
+
+    if (this.screen === 'title') {
+      this.audio.unlock();
+      this.screen = 'overworld';
+      this.audio.startBgm('bgm_village_breeze');
+    }
+    this.camera.snapTo(this.sim.player.x, this.sim.player.y);
+    this.emitStateChange();
+  }
+
+  hasAnySave(): boolean {
+    return this.storage.hasAnySave();
+  }
+
+  saveToSlot(slotId: SaveSlotId): boolean {
+    const ok = this.storage.saveToSlot(slotId, this.buildSaveSnapshot());
+    if (ok && slotId !== 'auto') {
+      this.audio.playSfx('sfx_ui_confirm');
+      this.pushToast(this.i18n.t('save.saved_toast'));
+    }
+    this.emitStateChange();
+    return ok;
+  }
+
+  loadFromSlot(slotId: SaveSlotId): boolean {
+    const data = this.storage.loadFromSlot(slotId);
+    if (!data) return false;
+    this.applySaveSnapshot(data);
+    this.audio.playSfx('sfx_ui_confirm');
+    this.pushToast(this.i18n.t('save.loaded_toast'));
+    return true;
+  }
+
+  continueLatestSave(): boolean {
+    const latest = this.storage.getLatestAvailableSlot();
+    if (!latest) return false;
+    return this.loadFromSlot(latest);
+  }
+
+  exportSaveJson(): string {
+    return serializeSaveDataV1(this.buildSaveSnapshot());
+  }
+
+  importSaveJson(jsonText: string): { ok: boolean; errors: string[] } {
+    const check = parseAndValidateSaveJson(jsonText);
+    if (!check.valid) {
+      this.audio.playSfx('sfx_qblock_empty');
+      return { ok: false, errors: check.errors };
+    }
+    this.applySaveSnapshot(check.data);
+    this.storage.saveToSlot('auto', check.data);
+    this.audio.playSfx('sfx_ui_confirm');
+    this.pushToast(this.i18n.t('save.import_ok'));
+    return { ok: true, errors: [] };
+  }
+
   tick(dtSeconds: number, input?: InputSnapshot): SimEvent[] {
+    if (this.screen === 'overworld' || this.screen === 'battle') {
+      this.playTimeSeconds += dtSeconds;
+    }
     this.wind.advance(dtSeconds);
     this.transition.update(dtSeconds * 1000);
     if (this.screen === 'overworld') {
@@ -422,7 +664,15 @@ export class GameSessionController {
     );
 
     if (input?.settingsPressed && !this.transition.isActive()) {
-      this.setSettingsOpen(!this.settingsOpen);
+      if (this.saveModalOpen) {
+        this.setSaveModalOpen(false);
+      } else if (this.shopOpen) {
+        this.setShopOpen(false);
+      } else if (this.companionTab !== null) {
+        this.setCompanionTab(null);
+      } else {
+        this.setSettingsOpen(!this.settingsOpen);
+      }
     }
 
     if (this.screen === 'battle' && this.battle && !this.settingsOpen && !this.transition.isActive()) {
@@ -444,6 +694,8 @@ export class GameSessionController {
     if (
       this.screen !== 'overworld' ||
       this.settingsOpen ||
+      this.saveModalOpen ||
+      this.shopOpen ||
       this.companionTab !== null ||
       this.transition.isActive()
     ) {
@@ -491,6 +743,16 @@ export class GameSessionController {
       } else if (ev.type === 'wild_encounter') {
         this.startWildBattle(ev.speciesId, ev.level);
         return events;
+      } else if (ev.type === 'haven_rested') {
+        this.roster.healAllParty();
+        this.lastHavenRespawn = { mapId: ev.mapId, x: ev.x, y: ev.y };
+        this.particles.emitQBlockBurst(this.sim.player.x, this.sim.player.y - 6);
+        this.audio.playSfx('sfx_heal_haven');
+        this.saveToSlot('auto');
+        this.pushToast(this.i18n.t('haven.rested_toast'));
+        this.emitStateChange();
+      } else if (ev.type === 'shop_opened') {
+        this.setShopOpen(true);
       }
     }
 

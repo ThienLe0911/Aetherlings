@@ -251,6 +251,35 @@ export class RosterManager {
     };
   }
 
+  exportDexIds(): { seenIds: string[]; caughtIds: string[] } {
+    const seenIds: string[] = [];
+    const caughtIds: string[] = [];
+    for (const [id, state] of this.dex.entries()) {
+      if (state.seen) seenIds.push(id);
+      if (state.caught) caughtIds.push(id);
+    }
+    return { seenIds, caughtIds };
+  }
+
+  restoreSnapshotState(
+    party: readonly CreatureInstance[],
+    box: readonly CreatureInstance[],
+    seenIds: readonly string[],
+    caughtIds: readonly string[]
+  ): void {
+    this.party.splice(0, this.party.length, ...structuredClone(party));
+    this.box.splice(0, this.box.length, ...structuredClone(box));
+    for (const s of this.speciesCatalog) {
+      this.dex.set(s.id, { seen: false, caught: false });
+    }
+    for (const id of seenIds) {
+      this.markSeen(id);
+    }
+    for (const id of caughtIds) {
+      this.markCaught(id);
+    }
+  }
+
   addCapturedCreature(creature: CreatureInstance): 'party' | 'box' {
     this.markCaught(creature.speciesId);
     if (this.party.length < MAX_PARTY_SIZE) {

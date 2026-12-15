@@ -241,5 +241,44 @@
   "menu.bag_target_label": "Target ally:",
   "menu.dex_seen": "Seen",
   "menu.dex_caught": "Caught",
-  "menu.dex_unknown": "Undiscovered"
+  "menu.dex_unknown": "Undiscovered",
+
+  "npc.merchant_lan.name": "Merchant Lan",
+  "npc.merchant_lan.line1": "Welcome traveler! Need Aether Orbs or elemental charms for the meadow?",
+
+  "hud.save_btn": "Save",
+  "hud.shop_btn": "Shop",
+  "title.continue_btn": "Continue Journey",
+  "title.import_btn": "Import Save (.json)",
+
+  "haven.rested_toast": "Cozy rest complete! Party healed 100% and Auto-saved.",
+
+  "shop.title": "Starter Village General Shop",
+  "shop.tab_buy": "Buy",
+  "shop.tab_sell": "Sell",
+  "shop.buy_btn": "Buy 1",
+  "shop.sell_btn": "Sell 1",
+  "shop.close_btn": "Close",
+  "shop.coins_balance": "Coins: {coins}",
+  "shop.error_invalid_qty": "Invalid transaction quantity.",
+  "shop.error_no_coins": "Not enough Coins!",
+  "shop.error_cannot_sell": "Key items cannot be sold!",
+  "shop.error_not_enough_item": "Not enough items in your bag to sell.",
+
+  "save.title": "Save Slots & JSON Transfer",
+  "save.slot_auto": "Auto-Save",
+  "save.slot_1": "Save Slot 1",
+  "save.slot_2": "Save Slot 2",
+  "save.slot_3": "Save Slot 3",
+  "save.empty": "Empty",
+  "save.save_btn": "Save Here",
+  "save.load_btn": "Load",
+  "save.export_btn": "Export JSON",
+  "save.import_label": "Import Save JSON (file or paste JSON text):",
+  "save.import_apply_btn": "Load Save JSON",
+  "save.saved_toast": "Progress saved successfully!",
+  "save.loaded_toast": "Journey state restored!",
+  "save.import_ok": "Save file imported cleanly!",
+  "save.import_err": "Invalid or corrupted Save JSON — current game state preserved.",
+  "save.close_btn": "Close"
 }

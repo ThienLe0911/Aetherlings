@@ -8,6 +8,7 @@ export class HudView {
   private readonly coinsEl: HTMLElement;
   private readonly lootEl: HTMLElement;
   private readonly companionBtn: HTMLButtonElement;
+  private readonly saveBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
   private readonly toastEl: HTMLElement;
   private readonly session: GameSessionController;
@@ -32,6 +33,7 @@ export class HudView {
           <div class="hud-stat-chip" data-testid="hud-coins"></div>
           <div class="hud-stat-chip" data-testid="hud-loot"></div>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-companion"></button>
+          <button type="button" class="hud-settings-btn" data-testid="btn-hud-save"></button>
           <button type="button" class="hud-settings-btn" data-testid="btn-hud-settings"></button>
         </div>
       </div>
@@ -44,12 +46,18 @@ export class HudView {
     this.coinsEl = this.root.querySelector('[data-testid="hud-coins"]')!;
     this.lootEl = this.root.querySelector('[data-testid="hud-loot"]')!;
     this.companionBtn = this.root.querySelector('[data-testid="btn-hud-companion"]')!;
+    this.saveBtn = this.root.querySelector('[data-testid="btn-hud-save"]')!;
     this.settingsBtn = this.root.querySelector('[data-testid="btn-hud-settings"]')!;
     this.toastEl = this.root.querySelector('[data-testid="hud-toast"]')!;
 
     this.companionBtn.addEventListener('click', () => {
       this.session.audio.unlock();
       this.session.setCompanionTab(this.session.getCompanionTab() ? null : 'party');
+    });
+
+    this.saveBtn.addEventListener('click', () => {
+      this.session.audio.unlock();
+      this.session.setSaveModalOpen(true);
     });
 
     this.settingsBtn.addEventListener('click', () => {
@@ -80,6 +88,7 @@ export class HudView {
     const openedBlocks = this.session.getOpenedBlockUids().length;
     this.lootEl.textContent = `🎁 ${t('hud.bag_summary')}: ${totalItems} (✦ ${openedBlocks}/${totalBlocks})`;
     this.companionBtn.textContent = `🐾 ${t('hud.companion_btn')}`;
+    this.saveBtn.textContent = `💾 ${t('hud.save_btn')}`;
     this.settingsBtn.textContent = `⚙ ${t('hud.settings_btn')}`;
   }
 

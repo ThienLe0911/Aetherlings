@@ -241,5 +241,44 @@
   "menu.bag_target_label": "Chọn đồng đội:",
   "menu.dex_seen": "Đã gặp",
   "menu.dex_caught": "Đã bắt",
-  "menu.dex_unknown": "Chưa khám phá"
+  "menu.dex_unknown": "Chưa khám phá",
+
+  "npc.merchant_lan.name": "Thương Nhân Lan",
+  "npc.merchant_lan.line1": "Chào bạn! Cần Ngọc Aether hay Bùa tăng lực trước khi ra đồng cỏ không?",
+
+  "hud.save_btn": "Lưu",
+  "hud.shop_btn": "Quầy Hàng",
+  "title.continue_btn": "Tiếp Tục Hành Trình",
+  "title.import_btn": "Nhập File Save (.json)",
+
+  "haven.rested_toast": "Đã nghỉ ngơi ấm áp! Đội hình hồi 100% sinh lực & Auto-save thành công.",
+
+  "shop.title": "Cửa Hàng Làng Khởi Nguyên",
+  "shop.tab_buy": "Mua Vật Phẩm",
+  "shop.tab_sell": "Bán Đồ",
+  "shop.buy_btn": "Mua 1",
+  "shop.sell_btn": "Bán 1",
+  "shop.close_btn": "Đóng",
+  "shop.coins_balance": "Số Xu hiện có: {coins}",
+  "shop.error_invalid_qty": "Số lượng giao dịch không hợp lệ.",
+  "shop.error_no_coins": "Không đủ Xu để mua vật phẩm này!",
+  "shop.error_cannot_sell": "Không thể bán vật phẩm cốt truyện!",
+  "shop.error_not_enough_item": "Trong túi không đủ số lượng để bán.",
+
+  "save.title": "Lưu & Chuyển Dữ Liệu Đa Thiết Bị",
+  "save.slot_auto": "Tự Động (Auto-Save)",
+  "save.slot_1": "Ô Lưu 1",
+  "save.slot_2": "Ô Lưu 2",
+  "save.slot_3": "Ô Lưu 3",
+  "save.empty": "Trống",
+  "save.save_btn": "Lưu Vào Đây",
+  "save.load_btn": "Tải",
+  "save.export_btn": "Xuất JSON",
+  "save.import_label": "Nhập Save JSON (từ thiết bị khác hoặc dán nội dung):",
+  "save.import_apply_btn": "Nạp Save JSON",
+  "save.saved_toast": "Đã lưu tiến độ thành công!",
+  "save.loaded_toast": "Đã khôi phục dữ liệu hành trình!",
+  "save.import_ok": "Nhập file Save thành công!",
+  "save.import_err": "File Save không hợp lệ hoặc bị hỏng — dữ liệu hiện tại vẫn an toàn.",
+  "save.close_btn": "Đóng"
 }

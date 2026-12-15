@@ -7,7 +7,9 @@ import { DialogueBoxView } from './ui/dialogueBox';
 import { BattleView } from './ui/battleView';
 import { CompanionMenuView } from './ui/companionMenu';
 import { HudView } from './ui/hud';
+import { SaveModalView } from './ui/saveModal';
 import { SettingsModalView } from './ui/settingsModal';
+import { ShopModalView } from './ui/shopModal';
 import { TitleScreenView } from './ui/titleScreen';
 import { VirtualTouchPad } from './ui/virtualPad';
 
@@ -59,6 +61,10 @@ export interface AetherlingsDebugApi {
   startWildBattle: (speciesId: string, level: number) => void;
   giveItem: (itemId: string, quantity: number) => void;
   openCompanionTab: (tab: 'party' | 'bag' | 'dex' | null) => void;
+  setSaveModalOpen: (open: boolean) => void;
+  setShopOpen: (open: boolean) => void;
+  exportSaveJson: () => string;
+  importSaveJson: (jsonText: string) => { ok: boolean; errors: string[] };
 }
 
 declare global {
@@ -91,6 +97,8 @@ async function bootstrap(): Promise<void> {
   new HudView(uiLayer, session);
   new BattleView(uiLayer, session);
   new CompanionMenuView(uiLayer, session);
+  new SaveModalView(uiLayer, session);
+  new ShopModalView(uiLayer, session);
   new DialogueBoxView(uiLayer, session);
   new SettingsModalView(uiLayer, session);
   const virtualPad = new VirtualTouchPad(uiLayer, input, session.i18n);
@@ -100,6 +108,8 @@ async function bootstrap(): Promise<void> {
       ev.key === 'Tab' &&
       session.getScreen() === 'overworld' &&
       !session.isSettingsOpen() &&
+      !session.isSaveModalOpen() &&
+      !session.isShopOpen() &&
       !session.sim.dialogue.isOpen()
     ) {
       ev.preventDefault();
@@ -112,6 +122,8 @@ async function bootstrap(): Promise<void> {
     const showPad =
       session.getScreen() === 'overworld' &&
       !session.isSettingsOpen() &&
+      !session.isSaveModalOpen() &&
+      !session.isShopOpen() &&
       session.getCompanionTab() === null;
     virtualPad.setGameplayVisible(showPad);
   });
@@ -213,7 +225,15 @@ async function bootstrap(): Promise<void> {
     },
     openCompanionTab: (tab) => {
       session.setCompanionTab(tab);
-    }
+    },
+    setSaveModalOpen: (open) => {
+      session.setSaveModalOpen(open);
+    },
+    setShopOpen: (open) => {
+      session.setShopOpen(open);
+    },
+    exportSaveJson: () => session.exportSaveJson(),
+    importSaveJson: (jsonText) => session.importSaveJson(jsonText)
   };
 
   loop.start();

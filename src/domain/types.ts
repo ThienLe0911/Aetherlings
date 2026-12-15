@@ -109,6 +109,7 @@ export interface MapNpcConfig {
   y: number;
   facing: Direction;
   dialogueKeys: string[];
+  shopId?: string;
 }
 
 export type DecorPropKind = 'campfire' | 'brazier' | 'barrel' | 'crate' | 'stump' | 'boulder';
@@ -181,7 +182,7 @@ export interface MapObjectReward {
 export interface MapInteractiveObject {
   uid: string;
   mapId: string;
-  type: 'mystery_block' | 'signpost' | 'rest_bench';
+  type: 'mystery_block' | 'signpost' | 'rest_bench' | 'rest_campfire';
   x: number;
   y: number;
   elevationZ?: number;

@@ -11,7 +11,9 @@ export type SfxCueId =
   | 'sfx_hit_impact'
   | 'sfx_orb_throw'
   | 'sfx_capture_success'
-  | 'sfx_level_up';
+  | 'sfx_level_up'
+  | 'sfx_heal_haven'
+  | 'sfx_shop_coin';
 
 // Warm pentatonic Kalimba / Acoustic chill phrases (Fmaj9 -> Dm9 -> Bbmaj7 -> C6)
 const VILLAGE_KALIMBA_HZ = [
@@ -170,6 +172,14 @@ export class AudioEngine {
         this.playTone('triangle', 739.99, 0.11, now + 0.08);
         this.playTone('triangle', 880, 0.12, now + 0.16);
         this.playTone('sine', 1174.66, 0.28, now + 0.24);
+      } else if (cue === 'sfx_heal_haven') {
+        this.playTone('sine', 523.25, 0.12, now);
+        this.playTone('sine', 659.25, 0.12, now + 0.09);
+        this.playTone('sine', 783.99, 0.18, now + 0.18);
+        this.playTone('sine', 1046.5, 0.26, now + 0.27);
+      } else if (cue === 'sfx_shop_coin') {
+        this.playTone('sine', 1174.66, 0.06, now);
+        this.playTone('sine', 1567.98, 0.12, now + 0.06);
       }
     } catch {
       // Ignore audio glitches on restricted devices
@@ -313,7 +323,7 @@ export class AudioEngine {
   }
 
   private clamp01(val: number): number {
-    if (Number.isNaN(val)) return 0;
+    if (typeof val !== 'number' || Number.isNaN(val)) return 0;
     return Math.max(0, Math.min(1, val));
   }
 }

@@ -4569,6 +4569,18 @@
         "npc.elder_mai.line1",
         "npc.elder_mai.line2"
       ]
+    },
+    {
+      "id": "npc_merchant_lan",
+      "nameKey": "npc.merchant_lan.name",
+      "spriteId": "npc_architect",
+      "x": 15,
+      "y": 19,
+      "facing": "up",
+      "shopId": "starter_village_shop",
+      "dialogueKeys": [
+        "npc.merchant_lan.line1"
+      ]
     }
   ],
   "decorProps": [

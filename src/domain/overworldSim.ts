@@ -24,7 +24,9 @@ export type SimEvent =
   | { type: 'qblock_empty'; uid: string; x: number; y: number }
   | { type: 'dialogue_opened'; speakerKey: string | null }
   | { type: 'portal_blocked'; portalId: string }
-  | { type: 'wild_encounter'; speciesId: string; level: number };
+  | { type: 'wild_encounter'; speciesId: string; level: number }
+  | { type: 'haven_rested'; uid: string; mapId: string; x: number; y: number }
+  | { type: 'shop_opened'; npcId: string; shopId: string };
 
 export interface InteractiveObjectRuntime {
   config: MapInteractiveObject;
@@ -130,14 +132,28 @@ export class OverworldSimulation {
       return events;
     }
 
-    // 1. Trigger NPC / Signpost / Bench interaction (also prioritize Space when strictly facing target at z===0)
+    // 1. Trigger NPC / Signpost / Bench / Campfire / Shop interaction
     if (input.interactPressed || (input.jumpPressed && this.player.z === 0)) {
       const target = this.findFacingTarget(!input.interactPressed);
       if (target) {
-        this.dialogue.open(target.speakerKey, target.dialogueKeys);
-        events.push({ type: 'dialogue_opened', speakerKey: target.speakerKey });
         this.player.isMoving = false;
         this.player.isDashing = false;
+        if (target.shopId && target.npcId) {
+          events.push({ type: 'shop_opened', npcId: target.npcId, shopId: target.shopId });
+          return events;
+        }
+        this.dialogue.open(target.speakerKey, target.dialogueKeys);
+        events.push({ type: 'dialogue_opened', speakerKey: target.speakerKey });
+        if (target.havenUid) {
+          const ts = this.map.tileSize;
+          events.push({
+            type: 'haven_rested',
+            uid: target.havenUid,
+            mapId: this.map.id,
+            x: Math.floor(this.player.x / ts),
+            y: Math.floor(this.player.y / ts)
+          });
+        }
         return events;
       }
     }
@@ -302,7 +318,13 @@ export class OverworldSimulation {
     }
   }
 
-  private findFacingTarget(strictFacing = false): { speakerKey: string | null; dialogueKeys: string[] } | null {
+  private findFacingTarget(strictFacing = false): {
+    speakerKey: string | null;
+    dialogueKeys: string[];
+    havenUid?: string;
+    shopId?: string;
+    npcId?: string;
+  } | null {
     const ts = this.map.tileSize;
     const reach = 16;
     const fx =
@@ -320,21 +342,32 @@ export class OverworldSimulation {
       if (inFront || nearby) {
         return {
           speakerKey: npc.nameKey,
-          dialogueKeys: npc.dialogueKeys
+          dialogueKeys: npc.dialogueKeys,
+          shopId: npc.shopId,
+          npcId: npc.id
         };
       }
     }
 
     for (const obj of this.objects) {
-      if (obj.config.type === 'signpost' || obj.config.type === 'rest_bench') {
+      if (
+        obj.config.type === 'signpost' ||
+        obj.config.type === 'rest_bench' ||
+        obj.config.type === 'rest_campfire'
+      ) {
         const ox = obj.config.x * ts + ts * 0.5;
         const oy = obj.config.y * ts + ts * 0.5;
         const inFront = Math.hypot(fx - ox, fy - oy) <= 13;
         const nearby = !strictFacing && Math.hypot(this.player.x - ox, this.player.y - oy) <= 18;
-        if (obj.config.dialogueKeys && (inFront || nearby)) {
+        const lines = obj.config.dialogueKeys ?? ['hud.bench_rest_toast'];
+        if (inFront || nearby) {
           return {
             speakerKey: null,
-            dialogueKeys: obj.config.dialogueKeys
+            dialogueKeys: lines,
+            havenUid:
+              obj.config.type === 'rest_bench' || obj.config.type === 'rest_campfire'
+                ? obj.config.uid
+                : undefined
           };
         }
       }
