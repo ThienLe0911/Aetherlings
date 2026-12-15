@@ -1,4 +1,12 @@
-export type ParticleKind = 'petal' | 'dust' | 'sparkle' | 'leaf' | 'pollen' | 'smoke';
+export type ParticleKind =
+  | 'petal'
+  | 'dust'
+  | 'sparkle'
+  | 'leaf'
+  | 'pollen'
+  | 'smoke'
+  | 'ember'
+  | 'firefly';
 
 export interface ParticleSlot {
   active: boolean;
@@ -18,7 +26,7 @@ export class ParticlePool {
   private petalTimer = 0;
   private pollenTimer = 0;
 
-  constructor(capacity = 140) {
+  constructor(capacity = 180) {
     this.slots = Array.from({ length: capacity }, () => ({
       active: false,
       kind: 'petal',
@@ -70,7 +78,7 @@ export class ParticlePool {
       -5 - Math.random() * 7,
       0.34,
       2.2,
-      '#e7dcc5'
+      '#e5c59c'
     );
   }
 
@@ -79,16 +87,30 @@ export class ParticlePool {
       'smoke',
       worldX + (Math.random() * 2 - 1),
       worldY,
-      3 + Math.random() * 4,
-      -9 - Math.random() * 4,
+      2.5 + Math.random() * 3.5,
+      -8 - Math.random() * 4,
       2.4,
-      3.5,
-      '#ffffff'
+      3.0,
+      '#efe2c8'
+    );
+  }
+
+  emitFireEmber(worldX: number, worldY: number): void {
+    const color = Math.random() > 0.4 ? '#f9ba3f' : '#ee762d';
+    this.spawn(
+      'ember',
+      worldX + (Math.random() * 6 - 3),
+      worldY - 2,
+      (Math.random() - 0.5) * 7,
+      -10 - Math.random() * 9,
+      1.0 + Math.random() * 0.6,
+      1.3,
+      color
     );
   }
 
   emitQBlockBurst(worldX: number, worldY: number): void {
-    const colors = ['#ffe885', '#f4a236', '#ffffff', '#6fd3e8'];
+    const colors = ['#fff4a8', '#f9ba3f', '#ffffff', '#8ab8b4'];
     for (let i = 0; i < 14; i++) {
       const angle = (Math.PI * 2 * i) / 14;
       const speed = 26 + (i % 3) * 12;
@@ -99,7 +121,7 @@ export class ParticlePool {
         Math.cos(angle) * speed,
         Math.sin(angle) * speed - 14,
         0.65,
-        i % 2 === 0 ? 2.2 : 3.0,
+        i % 2 === 0 ? 2.0 : 2.8,
         colors[i % colors.length]
       );
     }
@@ -114,33 +136,34 @@ export class ParticlePool {
   ): void {
     if (enablePetals) {
       this.petalTimer += dtSeconds;
-      if (this.petalTimer >= 0.28) {
+      if (this.petalTimer >= 0.34) {
         this.petalTimer = 0;
-        const isLeaf = Math.random() > 0.55;
+        const isLeaf = Math.random() > 0.52;
         this.spawn(
           isLeaf ? 'leaf' : 'petal',
           camX + Math.random() * 510,
           camY - 6,
-          10 + windGust * 6 + Math.random() * 8,
-          12 + Math.random() * 9,
+          9 + windGust * 6 + Math.random() * 7,
+          11 + Math.random() * 8,
           4.8,
-          isLeaf ? 2.5 : 2.1,
-          isLeaf ? '#b7db79' : Math.random() > 0.4 ? '#f48c94' : '#ffe885'
+          isLeaf ? 2.2 : 1.9,
+          isLeaf ? '#98b66f' : Math.random() > 0.4 ? '#ee9ba6' : '#fff4a8'
         );
       }
 
       this.pollenTimer += dtSeconds;
-      if (this.pollenTimer >= 0.35) {
+      if (this.pollenTimer >= 0.42) {
         this.pollenTimer = 0;
+        const isFirefly = Math.random() > 0.45;
         this.spawn(
-          'pollen',
+          isFirefly ? 'firefly' : 'pollen',
           camX + Math.random() * 480,
           camY + Math.random() * 270,
-          (Math.random() - 0.3) * 6,
-          -3 - Math.random() * 4,
+          (Math.random() - 0.35) * 6,
+          -2.5 - Math.random() * 3.5,
           3.4,
-          1.4,
-          '#ffe885'
+          isFirefly ? 1.8 : 1.3,
+          '#fff4a8'
         );
       }
     }
@@ -161,7 +184,12 @@ export class ParticlePool {
         s.vy += 42 * dtSeconds;
       } else if (s.kind === 'smoke') {
         s.x += (Math.sin(s.life * 2.2) * 4 + windGust * 5) * dtSeconds;
-        s.size += 1.6 * dtSeconds;
+        s.size += 1.4 * dtSeconds;
+      } else if (s.kind === 'ember') {
+        s.x += (Math.sin(s.life * 6.5) * 6 + windGust * 4) * dtSeconds;
+      } else if (s.kind === 'firefly') {
+        s.x += Math.sin(s.life * 3.1) * 7 * dtSeconds;
+        s.y += Math.cos(s.life * 2.4) * 4 * dtSeconds;
       }
     }
   }

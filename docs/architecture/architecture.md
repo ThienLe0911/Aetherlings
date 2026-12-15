@@ -55,19 +55,13 @@ flowchart TD
 
 ---
 
-## 3. Pipeline Hiển thị "Cozy Illustrated HD-2D Nature" (Theo ADR-003)
-1. **High-DPI Retina Canvas (`1280×720` logic × `Math.min(devicePixelRatio, 2)`):**
-   - `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`, thế giới logic `480×270` được ánh xạ mượt bằng ma trận phóng đại vector/HD (`worldScale = 1280 / 480 ≈ 2.667x`) nên mọi đường cong lá cây, thân gỗ, đá cuội, bóng đổ mềm và nét vẽ nhân vật đều sắc nét từng điểm ảnh vật lý trên màn hình Retina & OLED.
-   - **Lớp 1 — Địa hình Tĩnh Hữu cơ (Pre-baked HD Terrain Cache):** Thảm cỏ pha nhiều sắc độ tự nhiên (không lộ lưới ô vuông), lối mòn đá cuội viền cỏ mềm, quảng trường đá phiến có rêu kẽ, bờ suối cong mềm mại lót sỏi cuội.
-   - **Lớp 2 — Dòng Suối Trong Suốt & Gợn Caustic:** Sỏi đáy mờ nhẹ dưới làn nước xanh ngọc, sóng gợn sáng phản chiếu nắng, bọt trắng lăn tăn quanh mố cầu gỗ & đá nhảy suối, lá bèo & cụm lau sậy đung đưa theo dòng chảy.
-   - **Lớp 3 — Thảm Cỏ & Hoa Dại Uốn Lượn Theo Trường Gió (`WindField`):** Hàng trăm cụm cỏ nhọn nhiều lá & hoa dại đung đưa theo sóng gió đa tần đồng thời **uốn cong dạt ra khỏi chân nhân vật** khi đi hoặc lướt ngang qua.
-   - **Lớp 4 — Thực thể Sắp xếp Chiều sâu (`Y-sorted` Zero-GC):**
-     - Nhân vật chính & NPC vẽ theo tỷ lệ minh họa 2D mềm mại (tóc đổ bóng mượt, mắt chớp tự nhiên, **khăn choàng bay phấp phới theo gió & vận tốc di chuyển**, bóng tiếp xúc mềm co giãn theo `z`).
-     - Nhà gỗ ấm cúng có mái ngói xếp lớp, cửa sổ tỏa nắng vàng, ống khói thả khói trắng bay lên nhẹ nhàng; Viện Nghiên Cứu mái vòm pha lê; hàng rào gỗ mộc có bụi hoa leo.
-     - **Đá Cổ Ngữ / Quả Tinh Linh Treo Cành (`mystery_block`):** Trụ đá cổ rêu phong khắc ký tự phát sáng ấm hoặc quả tinh linh tỏa hào quang dịu; khi bật nhảy chạm vào sẽ nảy lên, bừng sáng hạt nắng vàng và chuyển sang trạng thái đá tĩnh đã khai mở.
-     - Cây cổ thụ nhiều lớp: thân vỏ gỗ nổi vân, bóng tán lá loang lổ đung đưa trên cỏ, cụm tán lá xếp tầng rung rinh theo gió.
-   - **Lớp 5 — Tán cây / Mái nhà Phía trên (`Overhead` mờ dịu khi đi khuất) & Khí quyển Chill:** Cánh hoa/lá nắng rơi theo gió, bụi phấn sáng bay lơ lửng, **tia nắng xiên ấm áp (Diagonal Sunbeams)** trôi chầm chậm trên thung lũng, ánh đèn lồng tỏa hào quang mềm.
-2. **Crisp HD UI & Transition Layer:**
+## 3. Pipeline Hiển thị Dual-Layer Crisp Pixel + HD Dynamic Warm Lighting (Theo ADR-004 Accepted)
+1. **Lớp 1 — Offscreen Pixel World Buffer (`480×270`, `imageSmoothingEnabled = false`) & Static Terrain Cache:**
+   - Địa hình tĩnh (cỏ ô-liu/rêu dịu, lối mòn đá cuội, quảng trường đá phiến, **Bitmask Autotiling bờ nước đất nung 3D** + mặt nước 3 tầng độ sâu, gờ đá 3D) được vẽ trước vào Static Pixel Terrain Cache.
+   - Cỏ & hoa pixel uốn lượn và dạt sang hai bên theo `WindField` thời gian thực (`realDeltaSeconds`), cùng thực thể Y-sorted Zero-GC: cây thông xanh/mùa thu, nhà gỗ & Lab kiểu Stardew, 24 props đời sống (có collision footprint), 6 Tinh Linh làng, và nhân vật `32×32` Chibi-Heroic (hỗ trợ cả `grid_4dir` lẫn `strip_horizontal_2dir` kèm fallback an toàn).
+2. **Lớp 2 — HD Display Canvas (`1280×720 × Math.min(devicePixelRatio, 2)`):**
+   - Blit lớp Pixel World lên Display Canvas bằng nearest-neighbor (`imageSmoothingEnabled = false`) để giữ 100% độ sắc nét pixel, phủ vignette pre-baked (Zero-GC), rồi bật `imageSmoothingEnabled = true` vẽ **HD Dynamic Warm Lighting Pass** cho lửa trại, chậu đuốc đá, Đá Cổ Ngữ & cửa sổ nhà ấm.
+3. **Lớp 3 — Stardew-Style Wood & Parchment UI + Transition Layer:**
    - Hộp thoại sắc nét hỗ trợ **chạy chữ mượt 2 nhịp bấm** (bấm lần 1 hiện nhanh hết câu, bấm lần 2 chuyển câu/đóng), thanh HUD gọn, chuyển cảnh **Iris Wipe / Smooth Fade** 60fps.
 
 ---

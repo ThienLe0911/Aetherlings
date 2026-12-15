@@ -241,7 +241,7 @@ describe('T-10 (CHG-01): HD Botanical Textures & Ancient Relic Stone Data Compat
   it('TC-CHG1-07: verifies Aether Botanical HD-2D atlas.json & PNGs and Ancient Relic Stone reward behavior', () => {
     const atlasPath = path.resolve(process.cwd(), 'public/assets/sprites/atlas.json');
     const atlas = JSON.parse(fs.readFileSync(atlasPath, 'utf8'));
-    expect(atlas.paletteName).toBe('Aether Botanical HD-2D');
+    expect(atlas.paletteName).toBe('Aether Verdant Pixel Cozy');
 
     const session = new GameSessionController('vi');
     session.startNewJourney();

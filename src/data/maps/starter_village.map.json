@@ -4570,5 +4570,215 @@
         "npc.elder_mai.line2"
       ]
     }
+  ],
+  "decorProps": [
+    {
+      "id": "camp_plaza_west",
+      "kind": "campfire",
+      "x": 12,
+      "y": 13,
+      "emitsLight": true
+    },
+    {
+      "id": "camp_park_south",
+      "kind": "campfire",
+      "x": 22,
+      "y": 23,
+      "emitsLight": true
+    },
+    {
+      "id": "camp_east_glade",
+      "kind": "campfire",
+      "x": 33,
+      "y": 18,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_cottage_path",
+      "kind": "brazier",
+      "x": 13,
+      "y": 9,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_elder_courtyard",
+      "kind": "brazier",
+      "x": 25,
+      "y": 9,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_bridge_nw",
+      "kind": "brazier",
+      "x": 26,
+      "y": 12,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_bridge_sw",
+      "kind": "brazier",
+      "x": 26,
+      "y": 16,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_bridge_ne",
+      "kind": "brazier",
+      "x": 31,
+      "y": 12,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_bridge_se",
+      "kind": "brazier",
+      "x": 31,
+      "y": 16,
+      "emitsLight": true
+    },
+    {
+      "id": "brazier_island_south",
+      "kind": "brazier",
+      "x": 35,
+      "y": 20,
+      "emitsLight": true
+    },
+    {
+      "id": "barrel_cottage_left",
+      "kind": "barrel",
+      "x": 5,
+      "y": 8
+    },
+    {
+      "id": "barrel_cottage_right",
+      "kind": "barrel",
+      "x": 5,
+      "y": 7
+    },
+    {
+      "id": "barrel_lab_east",
+      "kind": "barrel",
+      "x": 25,
+      "y": 7
+    },
+    {
+      "id": "barrel_east_woods",
+      "kind": "barrel",
+      "x": 31,
+      "y": 10
+    },
+    {
+      "id": "crate_cottage_yard",
+      "kind": "crate",
+      "x": 4,
+      "y": 9
+    },
+    {
+      "id": "crate_lab_west",
+      "kind": "crate",
+      "x": 15,
+      "y": 7
+    },
+    {
+      "id": "crate_stream_bend",
+      "kind": "crate",
+      "x": 26,
+      "y": 17
+    },
+    {
+      "id": "stump_west_woods",
+      "kind": "stump",
+      "x": 3,
+      "y": 13
+    },
+    {
+      "id": "stump_park_south",
+      "kind": "stump",
+      "x": 14,
+      "y": 24
+    },
+    {
+      "id": "stump_east_grove",
+      "kind": "stump",
+      "x": 33,
+      "y": 11
+    },
+    {
+      "id": "boulder_west_grass",
+      "kind": "boulder",
+      "x": 4,
+      "y": 11,
+      "variant": 0
+    },
+    {
+      "id": "boulder_ranch_east",
+      "kind": "boulder",
+      "x": 13,
+      "y": 16,
+      "variant": 1
+    },
+    {
+      "id": "boulder_south_edge",
+      "kind": "boulder",
+      "x": 25,
+      "y": 24,
+      "variant": 0
+    },
+    {
+      "id": "boulder_east_pine",
+      "kind": "boulder",
+      "x": 35,
+      "y": 9,
+      "variant": 1
+    }
+  ],
+  "ambientCritters": [
+    {
+      "id": "slime_campfire_1",
+      "species": "meadow_slime",
+      "variant": 0,
+      "homeX": 10,
+      "homeY": 13,
+      "wanderRadius": 1.8
+    },
+    {
+      "id": "slime_campfire_2",
+      "species": "meadow_slime",
+      "variant": 1,
+      "homeX": 11,
+      "homeY": 14,
+      "wanderRadius": 1.6
+    },
+    {
+      "id": "bloom_pasture_1",
+      "species": "bloom_bud",
+      "variant": 0,
+      "homeX": 7,
+      "homeY": 20,
+      "wanderRadius": 1.6
+    },
+    {
+      "id": "bloom_pasture_2",
+      "species": "bloom_bud",
+      "variant": 0,
+      "homeX": 9,
+      "homeY": 19,
+      "wanderRadius": 1.5
+    },
+    {
+      "id": "slime_east_meadow",
+      "species": "meadow_slime",
+      "variant": 0,
+      "homeX": 34,
+      "homeY": 15,
+      "wanderRadius": 1.8
+    },
+    {
+      "id": "bloom_park_south",
+      "species": "bloom_bud",
+      "variant": 0,
+      "homeX": 20,
+      "homeY": 22,
+      "wanderRadius": 1.4
+    }
   ]
 }

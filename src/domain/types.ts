@@ -111,6 +111,28 @@ export interface MapNpcConfig {
   dialogueKeys: string[];
 }
 
+export type DecorPropKind = 'campfire' | 'brazier' | 'barrel' | 'crate' | 'stump' | 'boulder';
+
+export interface MapDecorProp {
+  id: string;
+  kind: DecorPropKind;
+  x: number;
+  y: number;
+  emitsLight?: boolean;
+  variant?: number;
+}
+
+export type CritterSpecies = 'meadow_slime' | 'bloom_bud';
+
+export interface MapAmbientCritterConfig {
+  id: string;
+  species: CritterSpecies;
+  variant: number;
+  homeX: number;
+  homeY: number;
+  wanderRadius: number;
+}
+
 export interface MapConfig {
   id: string;
   nameKey: string;
@@ -136,6 +158,8 @@ export interface MapConfig {
   };
   portals: MapPortal[];
   npcs: MapNpcConfig[];
+  decorProps?: MapDecorProp[];
+  ambientCritters?: MapAmbientCritterConfig[];
 }
 
 export interface MapObjectReward {
@@ -171,4 +195,49 @@ export interface GameDataBundle {
 export interface DataValidationReport {
   valid: boolean;
   errors: string[];
+}
+
+export type CharacterAnimState = 'idle' | 'walk' | 'dash' | 'jump';
+
+export interface CharacterGridConfig {
+  mode: 'grid_4dir';
+  sheet: string;
+  row: number;
+  frameWidth: number;
+  frameHeight: number;
+  anchorX: number;
+  anchorY: number;
+  idleCols: number[];
+  walkCols: Record<Direction, number[]>;
+  blinkCol: number;
+  jumpCol: number;
+}
+
+export interface CharacterStripAnim {
+  imagePath: string;
+  frameCount: number;
+  fps: number;
+}
+
+export interface CharacterStripConfig {
+  mode: 'strip_horizontal_2dir';
+  frameWidth: number;
+  frameHeight: number;
+  anchorX: number;
+  anchorY: number;
+  defaultFacingRight?: boolean;
+  anims: {
+    idle: CharacterStripAnim;
+    walk: CharacterStripAnim;
+    jump?: CharacterStripAnim;
+    attack?: CharacterStripAnim;
+  };
+}
+
+export type CharacterSpriteConfig = CharacterGridConfig | CharacterStripConfig;
+
+export interface CharactersConfigFile {
+  version: number;
+  characters: Record<string, CharacterSpriteConfig>;
+  externalPresets?: Record<string, CharacterSpriteConfig>;
 }

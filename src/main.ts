@@ -25,6 +25,12 @@ export interface AetherlingsDebugApi {
     canvasWidth: number;
     canvasHeight: number;
     canvasSmoothing: boolean;
+    pixelBufferWidth: number;
+    pixelBufferHeight: number;
+    pixelSmoothing: boolean;
+    lightingPassSmoothing: boolean;
+    activeLightCount: number;
+    critterCount: number;
     windTime: number;
   };
   teleportTile: (tileX: number, tileY: number, facing?: 'up' | 'down' | 'left' | 'right') => void;
@@ -83,7 +89,8 @@ async function bootstrap(): Promise<void> {
         session.camera,
         session.particles,
         session.transition,
-        session.wind
+        session.wind,
+        session.critters.getStates()
       );
     }
   );
@@ -91,6 +98,7 @@ async function bootstrap(): Promise<void> {
   window.__AETHERLINGS_DEBUG__ = {
     getState: () => {
       const ctx = canvas.getContext('2d');
+      const tel = renderer.getTelemetry();
       return {
         screen: session.getScreen(),
         locale: session.i18n.getLocale(),
@@ -112,6 +120,12 @@ async function bootstrap(): Promise<void> {
         canvasWidth: canvas.width,
         canvasHeight: canvas.height,
         canvasSmoothing: ctx ? ctx.imageSmoothingEnabled : true,
+        pixelBufferWidth: tel.pixelBufferWidth,
+        pixelBufferHeight: tel.pixelBufferHeight,
+        pixelSmoothing: tel.pixelSmoothing,
+        lightingPassSmoothing: tel.lightingPassSmoothing,
+        activeLightCount: tel.activeLightCount,
+        critterCount: session.critters.getStates().length,
         windTime: session.wind.getTime()
       };
     },

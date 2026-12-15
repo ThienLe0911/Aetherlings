@@ -1,3 +1,4 @@
+import { AmbientCritterSystem } from '../domain/ambientCritters';
 import { loadStarterVillageBundle } from '../domain/dataLoader';
 import { OverworldSimulation, type SimEvent } from '../domain/overworldSim';
 import type { GameDataBundle, GameSettings, Locale, TimingMode } from '../domain/types';
@@ -16,8 +17,9 @@ export class GameSessionController {
   readonly i18n: I18nService;
   readonly sim: OverworldSimulation;
   readonly camera: Camera2D;
-  readonly particles = new ParticlePool(140);
+  readonly particles = new ParticlePool(180);
   readonly wind = new WindField();
+  readonly critters: AmbientCritterSystem;
   readonly transition = new TransitionController();
   readonly audio: AudioEngine;
   readonly settings: GameSettings;
@@ -25,6 +27,7 @@ export class GameSessionController {
   private screen: ScreenMode = 'title';
   private settingsOpen = false;
   private smokeTimer = 0;
+  private emberTimer = 0;
   private lastToastMessage: string | null = null;
   private readonly toastListeners = new Set<(msg: string) => void>();
   private readonly stateListeners = new Set<() => void>();
@@ -40,6 +43,7 @@ export class GameSessionController {
     };
     this.audio = new AudioEngine(this.settings.bgmVolume, this.settings.sfxVolume);
     this.sim = new OverworldSimulation(this.bundle.map, this.bundle.mapItems.mapObjects);
+    this.critters = new AmbientCritterSystem(this.bundle.map);
     this.camera = new Camera2D(
       480,
       270,
@@ -130,11 +134,26 @@ export class GameSessionController {
   tick(dtSeconds: number, input?: InputSnapshot): SimEvent[] {
     this.wind.advance(dtSeconds);
     this.transition.update(dtSeconds * 1000);
+    if (this.screen === 'overworld') {
+      this.critters.step(dtSeconds);
+    }
     if (this.sim.map.id === 'starter_village') {
       this.smokeTimer += dtSeconds;
       if (this.smokeTimer >= 0.45) {
         this.smokeTimer = 0;
         this.particles.emitChimneySmoke(9 * 16 + 10, 4 * 16 - 4);
+      }
+    }
+    this.emberTimer += dtSeconds;
+    if (this.emberTimer >= 0.24 && this.sim.map.decorProps) {
+      this.emberTimer = 0;
+      const ts = this.sim.map.tileSize;
+      for (const prop of this.sim.map.decorProps) {
+        if (prop.kind === 'campfire' || prop.kind === 'brazier') {
+          if (Math.random() > 0.35) {
+            this.particles.emitFireEmber((prop.x + 0.5) * ts, (prop.y + 0.45) * ts);
+          }
+        }
       }
     }
     this.particles.update(

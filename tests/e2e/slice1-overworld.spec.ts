@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 const ARTIFACT_DIR =
   '/Users/thienlehoang/.gemini/antigravity/brain/c5f1e8ca-fb43-4f2e-9933-80083cce72b1';
 
-test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter, One-Way Ledges & Mobile Touch', () => {
-  test('TC-S1-14 & TC-CHG1-08 (HD-2D): Desktop 1280x720 Retina canvas, WindField, Iris <= 800ms, Dash, Ledge Jump & Relic Stone', async ({
+test.describe('Slice 1 + CHG-03 E2E: Tiny RPG 32x32 Characters, Crisp Pixel x Stardew & HD Warm Lighting', () => {
+  test('TC-S1-14, TC-CHG2-06 & TC-CHG3-04: Desktop 1280x720 Dual-Layer, 32x32 Characters, WindField, Iris <= 800ms, Dash, Ledge Jump & Relic Stone', async ({
     page
   }) => {
     const errors: string[] = [];
@@ -17,7 +17,7 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     await page.goto('/');
 
     await expect(page.getByTestId('title-screen')).toBeVisible();
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_title_desktop.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_pixel_title_desktop.png` });
 
     // Esc toggles Settings directly on Title Screen (MEDIUM-02)
     await page.getByTestId('btn-title-settings').click();
@@ -29,16 +29,27 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     await expect(page.getByTestId('hud-overlay')).toBeVisible({ timeout: 850 });
     await page.waitForTimeout(450);
 
-    // Verify Retina HD-2D Nature canvas & WindField running smoothly
+    // Verify Dual-Layer Crisp Pixel + HD Lighting telemetry & WindField & Critters
     const s1 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
     expect(s1.screen).toBe('overworld');
     expect(s1.canvasWidth).toBeGreaterThanOrEqual(1280);
     expect(s1.canvasHeight).toBeGreaterThanOrEqual(720);
-    expect(s1.canvasSmoothing).toBe(true);
+    expect(s1.pixelBufferWidth).toBe(480);
+    expect(s1.pixelBufferHeight).toBe(270);
+    expect(s1.pixelSmoothing).toBe(false);
+    expect(s1.lightingPassSmoothing).toBe(true);
+    expect(s1.activeLightCount).toBeGreaterThanOrEqual(10);
+    expect(s1.critterCount).toBeGreaterThanOrEqual(4);
+
     const wind0 = s1.windTime;
     await page.waitForTimeout(220);
     const s2 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
     expect(s2.windTime).toBeGreaterThan(wind0 + 0.1);
+
+    // Capture primary scenic overworld shot around spawn (campfire, slimes, cottage, lab, braziers)
+    await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(15, 12, 'down'));
+    await page.waitForTimeout(260);
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_pixel_overworld_desktop.png` });
 
     // Strike Ancient Relic Stone at (20, 17)
     await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.teleportTile(20, 17, 'down'));
@@ -73,13 +84,18 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     const afterReverse = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
     expect(afterReverse.player.y).toBeGreaterThanOrEqual(20 * 16);
 
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_overworld_desktop.png` });
     expect(errors).toEqual([]);
   });
 
-  test('TC-S1-15 & TC-CHG1-08 (Dialogue/Anti-softlock): Space opens 2-beat typewriter dialogue, live VI <-> EN switch, and safe stream island exit', async ({
+  test('TC-S1-15 & TC-CHG2-06 (Dialogue/Anti-softlock): Space opens 2-beat typewriter dialogue, live VI <-> EN switch, and safe stream island exit', async ({
     page
   }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await page.getByTestId('btn-start-journey').click();
@@ -108,15 +124,15 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     expect(afterRevealPress.dialogueRevealing).toBe(false);
     await expect(page.getByTestId('dialogue-text')).toContainText('Làng Khởi Nguyên');
 
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_dialogue_desktop.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_pixel_dialogue_desktop.png` });
 
     // 2nd press -> advances to line2; then skip reveal + close
     await page.keyboard.press('Space');
     await page.waitForTimeout(60);
     const onLine2 = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState());
     expect(onLine2.dialogueLineKey).toBe('npc.prof_linh.line2');
-    await page.keyboard.press('KeyE'); // finish line2 reveal
-    await page.keyboard.press('KeyE'); // close
+    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyE');
     await expect(page.getByTestId('dialogue-box')).toBeHidden();
 
     // Open Settings -> Switch to English -> Close with Esc
@@ -162,11 +178,12 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     await page.waitForTimeout(350);
     await page.keyboard.up('KeyD');
     await expect(page.getByTestId('dialogue-box')).toBeVisible();
-    await page.keyboard.press('KeyE'); // finish reveal
+    await page.keyboard.press('KeyE');
     await expect(page.getByTestId('dialogue-text')).toContainText('Emerald Meadow');
+    expect(errors).toEqual([]);
   });
 
-  test('TC-S1-16: Mobile Touch viewports (390x844 portrait & 844x390 landscape) with >=48px buttons and touch D-Pad + Jump', async ({
+  test('TC-S1-16 & TC-CHG2-06: Mobile Touch viewports (390x844 portrait & 844x390 landscape) with >=48px buttons and touch D-Pad + Jump', async ({
     browser
   }) => {
     const context = await browser.newContext({
@@ -175,6 +192,11 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
       isMobile: true
     });
     const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
     await page.goto('/');
     await page.getByTestId('btn-start-journey').tap();
     await expect(page.getByTestId('hud-overlay')).toBeVisible({ timeout: 850 });
@@ -200,7 +222,6 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     const bodyTouchAction = await page.evaluate(() => getComputedStyle(document.body).touchAction);
     expect(bodyTouchAction).toBe('none');
 
-    // Drag Virtual D-Pad rightward
     const startPos = await page.evaluate(() => window.__AETHERLINGS_DEBUG__!.getState().player);
     const dpadBox = (await dpad.boundingBox())!;
     const cx = dpadBox.x + dpadBox.width / 2;
@@ -236,13 +257,14 @@ test.describe('Slice 1 + CHG-01 E2E: Cozy HD-2D Nature, Wind, 2-Beat Typewriter,
     });
 
     await expect(page.getByTestId('hud-coins')).toContainText('50');
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_mobile_portrait.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_pixel_mobile_portrait.png` });
 
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForTimeout(150);
     await expect(dpad).toBeVisible();
     await expect(jumpBtn).toBeVisible();
-    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_hd_mobile_landscape.png` });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/slice1_pixel_mobile_landscape.png` });
+    expect(errors).toEqual([]);
 
     await context.close();
   });

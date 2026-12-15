@@ -1,6 +1,6 @@
 # ADR 003: Chuyển Pipeline Dựng Hình sang Cozy Illustrated HD-2D Nature (Retina Canvas2D + Sóng Gió Thiên Nhiên Thời Gian Thực)
 
-- Status: Accepted
+- Status: Superseded by 004
 - Date: 2026-12-15
 - Người đề xuất: PM / Agent (theo chỉ đạo đổi phong cách mỹ thuật từ Owner sau kiểm chứng Lát 1)
 - Supersedes: ADR 001 *(chỉ cập nhật trạng thái `Superseded by 003` tại `ADR 001` khi ADR này được Owner duyệt sang `Accepted`)*

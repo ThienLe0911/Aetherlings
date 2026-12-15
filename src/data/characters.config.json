@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "characters": {
+    "hero": {
+      "mode": "grid_4dir",
+      "sheet": "characters_sheet.png",
+      "row": 0,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "anchorX": 16,
+      "anchorY": 28,
+      "idleCols": [0, 1, 2, 3],
+      "walkCols": {
+        "down": [4, 5, 6, 7],
+        "up": [8, 9, 10, 11],
+        "left": [12, 13, 14, 15],
+        "right": [16, 17, 18, 19]
+      },
+      "blinkCol": 20,
+      "jumpCol": 21
+    },
+    "npc_professor": {
+      "mode": "grid_4dir",
+      "sheet": "characters_sheet.png",
+      "row": 1,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "anchorX": 16,
+      "anchorY": 28,
+      "idleCols": [0, 1, 2, 3],
+      "walkCols": {
+        "down": [4, 5, 6, 7],
+        "up": [8, 9, 10, 11],
+        "left": [12, 13, 14, 15],
+        "right": [16, 17, 18, 19]
+      },
+      "blinkCol": 20,
+      "jumpCol": 21
+    },
+    "npc_scout": {
+      "mode": "grid_4dir",
+      "sheet": "characters_sheet.png",
+      "row": 2,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "anchorX": 16,
+      "anchorY": 28,
+      "idleCols": [0, 1, 2, 3],
+      "walkCols": {
+        "down": [4, 5, 6, 7],
+        "up": [8, 9, 10, 11],
+        "left": [12, 13, 14, 15],
+        "right": [16, 17, 18, 19]
+      },
+      "blinkCol": 20,
+      "jumpCol": 21
+    },
+    "npc_architect": {
+      "mode": "grid_4dir",
+      "sheet": "characters_sheet.png",
+      "row": 3,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "anchorX": 16,
+      "anchorY": 28,
+      "idleCols": [0, 1, 2, 3],
+      "walkCols": {
+        "down": [4, 5, 6, 7],
+        "up": [8, 9, 10, 11],
+        "left": [12, 13, 14, 15],
+        "right": [16, 17, 18, 19]
+      },
+      "blinkCol": 20,
+      "jumpCol": 21
+    },
+    "npc_elder": {
+      "mode": "grid_4dir",
+      "sheet": "characters_sheet.png",
+      "row": 4,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "anchorX": 16,
+      "anchorY": 28,
+      "idleCols": [0, 1, 2, 3],
+      "walkCols": {
+        "down": [4, 5, 6, 7],
+        "up": [8, 9, 10, 11],
+        "left": [12, 13, 14, 15],
+        "right": [16, 17, 18, 19]
+      },
+      "blinkCol": 20,
+      "jumpCol": 21
+    }
+  },
+  "externalPresets": {
+    "tiny_rpg_soldier": {
+      "mode": "strip_horizontal_2dir",
+      "frameWidth": 100,
+      "frameHeight": 100,
+      "anchorX": 50,
+      "anchorY": 64,
+      "defaultFacingRight": true,
+      "anims": {
+        "idle": {
+          "imagePath": "/assets/sprites/external/Soldier-Idle.png",
+          "frameCount": 6,
+          "fps": 7
+        },
+        "walk": {
+          "imagePath": "/assets/sprites/external/Soldier-Walk.png",
+          "frameCount": 8,
+          "fps": 10
+        },
+        "attack": {
+          "imagePath": "/assets/sprites/external/Soldier-Attack01.png",
+          "frameCount": 6,
+          "fps": 12
+        }
+      }
+    },
+    "tiny_rpg_orc": {
+      "mode": "strip_horizontal_2dir",
+      "frameWidth": 100,
+      "frameHeight": 100,
+      "anchorX": 50,
+      "anchorY": 64,
+      "defaultFacingRight": true,
+      "anims": {
+        "idle": {
+          "imagePath": "/assets/sprites/external/Orc-Idle.png",
+          "frameCount": 6,
+          "fps": 7
+        },
+        "walk": {
+          "imagePath": "/assets/sprites/external/Orc-Walk.png",
+          "frameCount": 8,
+          "fps": 10
+        },
+        "attack": {
+          "imagePath": "/assets/sprites/external/Orc-Attack01.png",
+          "frameCount": 6,
+          "fps": 12
+        }
+      }
+    }
+  }
+}

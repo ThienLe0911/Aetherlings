@@ -1,6 +1,6 @@
 > Status: Approved (2026-12-15)
 
-*(Cập nhật 2026-12-15: chuyển phong cách hiển thị sang Cozy Illustrated HD-2D Nature theo ADR-003 & CHG-01 — chờ Owner duyệt lại).*
+*(Cập nhật 2026-12-15: đồng bộ kiến trúc Dual-Layer Crisp Pixel `480×270` + HD Warm Lighting `1280×720 × DPR` theo `ADR-004 Accepted`).*
 
 # Spec Mẹ — Feature: Aetherlings Phần 1 (`part-1-island-awakening`)
 
@@ -41,7 +41,7 @@ Theo quy tắc SPDD, feature được quản lý bằng **Spec mẹ** này và t
 - **BR-04 (Quy tắc Thu phục):** Chỉ được tung Ngọc Aether lên Tinh Linh hoang dã (hoặc trận tái đấu Tinh Linh Huyền Thoại sau phá đảo); không thể thu phục Tinh Linh của Huấn luyện viên khác (ném ngọc sẽ bị chặn nhưng không mất lượt/không mất ngọc, kèm thông báo rõ ràng).
 - **BR-05 (Trợ năng Căn nhịp Action Command):** Cài đặt luôn có 2 chế độ căn nhịp: `Chuẩn (Standard)` (cửa sổ bấm phản xạ kiểu Mario RPG) và `Thư Giãn (Relaxed)` (mở rộng cửa sổ bấm `×1.6` và tự đỡ đòn cơ bản) để phù hợp mọi thời điểm chơi.
 - **BR-06 (Chuẩn Lưu Trữ & Tương thích Phần 2):** Mọi dữ liệu lưu đều gắn `schemaVersion: 1` và khối `expansionHooks` (`part1Cleared`, `northernAstralGateInspected`, `astralRelicShards`). Trình nạp file Save JSON bên ngoài phải kiểm tra hợp lệ trước khi ghi đè; nếu file hỏng thì từ chối an toàn và giữ nguyên state hiện hành.
-- **BR-07 (Độ sắc nét HD-2D Nature & Hiệu năng):** Khung hình thế giới dựng ở độ phân giải Retina gốc (`1280×720 × Math.min(devicePixelRatio, 2)`, `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`), sử dụng cache địa hình tĩnh + Zero-GC hot path + sóng gió thiên nhiên thời gian thực (`WindField`) tính theo `realDeltaSeconds` độc lập tần số quét 60Hz/120Hz/144Hz, UI chữ sắc nét theo `devicePixelRatio`, duy trì 60fps ổn định và chuyển cảnh mượt không nháy trắng. *(CHG-01 2026-12-15: cập nhật từ pixel 480×270 sang HD-2D Nature; đổi tạo hình Khối `?` sang Đá Cổ Ngữ / Quả Tinh Linh phát sáng tự nhiên).*
+- **BR-07 (Độ sắc nét Dual-Layer Crisp Pixel + HD Lighting & Hiệu năng):** Thế giới dựng trên Pixel World Buffer (`480×270`, `imageSmoothingEnabled = false`, autotile bờ nước đất nung 3D, viền `#262335`, nhân vật `32×32` Chibi-Heroic) rồi blit sắc nét lên Display Canvas (`1280×720 × Math.min(devicePixelRatio, 2)`) và phủ HD Dynamic Warm Lighting (`imageSmoothingEnabled = true`, pre-baked glow sprites Zero-GC); sóng gió thiên nhiên thời gian thực (`WindField`) tính theo `realDeltaSeconds` độc lập 60Hz/120Hz/144Hz; UI khung gỗ/giấy da Stardew sắc nét và duy trì 60fps ổn định. *(Cập nhật theo ADR-004 Accepted, thay thế ADR-003).*
 
 ---
 

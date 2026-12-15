@@ -71,6 +71,18 @@ export function canOccupyPosition(
     }
   }
 
+  // Solid decorProp footprints (campfires, braziers, barrels, crates, stumps, boulders)
+  if (map.decorProps) {
+    for (let i = 0; i < map.decorProps.length; i++) {
+      const prop = map.decorProps[i];
+      const px = prop.x * ts + ts * 0.5;
+      const py = prop.y * ts + ts * 0.5;
+      if (Math.abs(x - px) < PLAYER_HALF_W + 5 && Math.abs(y - py) < PLAYER_HALF_H + 5) {
+        return false;
+      }
+    }
+  }
+
   return true;
 }
 

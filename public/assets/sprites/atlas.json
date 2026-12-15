@@ -1,49 +1,262 @@
 {
-  "paletteName": "Aether Botanical HD-2D",
-  "renderPipeline": "Cozy Illustrated HD-2D Nature (1280x720 x DPR)",
+  "paletteName": "Aether Verdant Pixel Cozy",
+  "renderPipeline": "Dual-Layer Crisp Pixel World (480x270) + HD Warm Lighting (1280x720 x DPR)",
+  "tileSize": 16,
   "generatedAt": "2026-12-15",
   "sheets": {
     "tileset_overworld": {
       "file": "tileset_overworld.png",
-      "tileWidth": 32,
-      "tileHeight": 32,
-      "columns": 16
+      "width": 256,
+      "height": 256
     },
     "objects_interactive": {
       "file": "objects_interactive.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": {
-        "ancient_relic_active": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "ancient_relic_awakened": [
-          4
-        ],
-        "signpost": [
-          5
-        ]
-      }
+      "width": 256,
+      "height": 128
     },
     "characters_sheet": {
       "file": "characters_sheet.png",
-      "frameWidth": 40,
-      "frameHeight": 48
+      "width": 704,
+      "height": 192
     },
     "vfx_and_ui_icons": {
       "file": "vfx_and_ui_icons.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": {
-        "orb_basic": 0,
-        "potion_dew": 1,
-        "berry_honey": 2,
-        "charm_fire": 3,
-        "coin": 4
-      }
+      "width": 128,
+      "height": 64
+    }
+  },
+  "regions": {
+    "grass_variants": {
+      "sheet": "tileset_overworld.png",
+      "x": 0,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "water_autotile_3d": {
+      "sheet": "tileset_overworld.png",
+      "x": 64,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "water_foam": {
+      "sheet": "tileset_overworld.png",
+      "x": 128,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "stone_path": {
+      "sheet": "tileset_overworld.png",
+      "x": 192,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "wood_bridge": {
+      "sheet": "tileset_overworld.png",
+      "x": 208,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "pine_tree": {
+      "sheet": "tileset_overworld.png",
+      "x": 0,
+      "y": 18,
+      "w": 24,
+      "h": 30,
+      "frames": 1
+    },
+    "autumn_tree": {
+      "sheet": "tileset_overworld.png",
+      "x": 24,
+      "y": 18,
+      "w": 24,
+      "h": 30,
+      "frames": 1
+    },
+    "stardew_cottage": {
+      "sheet": "tileset_overworld.png",
+      "x": 0,
+      "y": 64,
+      "w": 80,
+      "h": 80,
+      "frames": 1
+    },
+    "stardew_lab": {
+      "sheet": "tileset_overworld.png",
+      "x": 80,
+      "y": 64,
+      "w": 112,
+      "h": 88,
+      "frames": 1
+    },
+    "campfire": {
+      "sheet": "objects_interactive.png",
+      "x": 0,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "barrel": {
+      "sheet": "objects_interactive.png",
+      "x": 64,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "crate": {
+      "sheet": "objects_interactive.png",
+      "x": 80,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "stump": {
+      "sheet": "objects_interactive.png",
+      "x": 96,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "boulder": {
+      "sheet": "objects_interactive.png",
+      "x": 112,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 2
+    },
+    "signpost": {
+      "sheet": "objects_interactive.png",
+      "x": 144,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "bench": {
+      "sheet": "objects_interactive.png",
+      "x": 160,
+      "y": 0,
+      "w": 32,
+      "h": 16,
+      "frames": 1
+    },
+    "brazier": {
+      "sheet": "objects_interactive.png",
+      "x": 0,
+      "y": 24,
+      "w": 16,
+      "h": 24,
+      "frames": 4
+    },
+    "lantern": {
+      "sheet": "objects_interactive.png",
+      "x": 64,
+      "y": 24,
+      "w": 16,
+      "h": 24,
+      "frames": 1
+    },
+    "relic_closed": {
+      "sheet": "objects_interactive.png",
+      "x": 80,
+      "y": 24,
+      "w": 16,
+      "h": 20,
+      "frames": 4
+    },
+    "relic_open": {
+      "sheet": "objects_interactive.png",
+      "x": 144,
+      "y": 24,
+      "w": 16,
+      "h": 20,
+      "frames": 1
+    },
+    "hero_walk": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "frames": 22
+    },
+    "npc_professor": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 32,
+      "w": 32,
+      "h": 32,
+      "frames": 22
+    },
+    "npc_scout": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "frames": 22
+    },
+    "npc_architect": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 96,
+      "w": 32,
+      "h": 32,
+      "frames": 22
+    },
+    "npc_elder": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 128,
+      "w": 32,
+      "h": 32,
+      "frames": 22
+    },
+    "meadow_slime": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 160,
+      "w": 16,
+      "h": 16,
+      "frames": 8
+    },
+    "bloom_bud": {
+      "sheet": "characters_sheet.png",
+      "x": 0,
+      "y": 176,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "icon_orb": {
+      "sheet": "vfx_and_ui_icons.png",
+      "x": 0,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
+    },
+    "icon_coin": {
+      "sheet": "vfx_and_ui_icons.png",
+      "x": 64,
+      "y": 0,
+      "w": 16,
+      "h": 16,
+      "frames": 1
     }
   }
 }

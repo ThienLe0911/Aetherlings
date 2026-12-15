@@ -118,3 +118,128 @@
 4. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `25.01 kB` gzip, CSS `2.43 kB` gzip).
 5. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`20.4s`, `0` console/page errors).
 - **So sánh với nền:** Lỗi cũ `0` · Lỗi mới `0`. Ca `TC-S1-17` (`kiểm tay`) giữ nguyên **chưa chạy**.
+
+---
+
+## 7. Bảng Ca Kiểm Thử Đề Xuất cho `CHG-02` (`2026-12-15`)
+
+*(Phủ ca đúng, ca sai, ca biên cho phong cách Modern Crisp Pixel Art × Stardew Valley + HD Warm Lighting `AC-10`, props & Tinh Linh dạo quanh an toàn không soft-lock `AC-11`)*.
+
+| Mã ca | AC liên quan | Loại | File Test | Input / Điều kiện | Kết quả mong đợi | Tự kiểm (`/implement`) |
+|---|---|---|---|---|---|---|
+| `TC-CHG2-01` | `AC-10` | `unit` | `tests/unit/chg2-pixel-stardew.spec.ts` | Đọc `public/assets/sprites/atlas.json` và header/kích thước 4 file PNG sau khi chạy `generate-sprites`. | `paletteName === "Aether Verdant Pixel Cozy"`; đủ 4 PNG hợp lệ; atlas khai báo đầy đủ region autotile bờ nước 3D, thảm cỏ, rừng thông & cây mùa thu, nhà Stardew, campfire/brazier (4 frame), props, nhân vật `16×24` & 2 loài Tinh Linh. | **đạt** |
+| `TC-CHG2-02` | `AC-11` | `unit` *(đúng & sai)* | `tests/unit/chg2-pixel-stardew.spec.ts` | Nạp `starter_village.map.json` thật; sau đó truyền bản đồ giả có `decorProp` vượt biên `(99, 99)` hoặc `ambientCritter` mang `species` không hợp lệ vào `dataLoader`. | Bản đồ thật nạp thành công với đầy đủ `decorProps` & `ambientCritters`; dữ liệu sai tọa độ/loại bị từ chối bằng thông báo lỗi rõ ràng. | **đạt** |
+| `TC-CHG2-03` | `AC-11` | `unit` *(đúng & biên)* | `tests/unit/chg2-pixel-stardew.spec.ts` | Chạy `simulateAmbientCritters` trong `10s` ở 60Hz và 120Hz; kiểm tra vị trí từng Tinh Linh với lưới `collision` & vùng lối thoát `(27..28, 23)`; quét tĩnh `src/domain/**`. | Mọi Tinh Linh chỉ đứng/nhún trên ô đi được trong bán kính hợp lệ, không bước xuống nước/cổng, không chặn lối thoát đảo suối `(27..28, 23)` hay Đá Cổ Ngữ; `src/domain/` vẫn không import `../engine/`. | **đạt** |
+| `TC-CHG2-04` | `AC-10` | `unit` *(đúng & biên)* | `tests/unit/chg2-pixel-stardew.spec.ts` | Khởi tạo `WorldRenderer` / cấu hình Dual-Layer telemetry trong môi trường headless; đọc `pixelBufferWidth`, `pixelBufferHeight`, `pixelSmoothing`, `lightingPassSmoothing`, và nguồn sáng ấm active. | `pixelBufferWidth === 480`, `pixelBufferHeight === 270`, `pixelSmoothing === false`, `lightingPassSmoothing === true`, danh sách nguồn sáng gồm campfire + braziers + Relic Stones chưa mở; tái sử dụng pool Zero-GC. | **đạt** |
+| `TC-CHG2-05` | `AC-10` | `unit` *(đúng & biên)* | `tests/unit/chg2-pixel-stardew.spec.ts` | Kiểm tra `WindField` (cỏ pixel dạt quanh chân nhân vật ở `60Hz` vs `120Hz`) và đối chiếu 100% key song ngữ giữa `vi.json` & `en.json` cho giao diện Stardew. | Sai lệch pha gió `60Hz vs 120Hz < 0.001`; cỏ pixel dạt và đàn hồi đúng; `vi.json` & `en.json` khớp 100% khóa dịch không rỗng. | **đạt** |
+| `TC-CHG2-06` | `AC-10`, `AC-11` | `E2E Desktop & Mobile` | `tests/e2e/slice1-overworld.spec.ts` | Playwright trên Desktop `1280×720` và Mobile Touch `390×844` / `844×390`: kiểm tra telemetry Dual-Layer, UI khung gỗ/giấy da không đè canvas, nhảy húc Đá Cổ Ngữ, thoại 2 nhịp `Space`/`Esc`, gờ 1 chiều & thoát đảo suối `(27..28, 23)`. | Tất cả suite Playwright xanh 100%, `0` console/pageerror, xuất đủ 5 ảnh chụp phong cách Crisp Pixel × Stardew mới để Owner nghiệm thu. | **đạt** |
+
+### Nhật ký Chạy Lệnh Đợt 3 (`CHG-02` — `2026-12-15`)
+1. `npm run sprites` → Sinh 4 PNG pixel sắc nét (`Aether Verdant Pixel Cozy`) + `atlas.json`.
+2. `npm run typecheck` (`tsc --noEmit`) → **0 lỗi, 0 cảnh báo**.
+3. `npm test` (`vitest run`) → **9/9 test files passed, 35/35 tests passed** (`951ms`).
+4. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `25.07 kB` gzip, CSS `2.55 kB` gzip).
+5. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`19.0s`, `0` console/page errors).
+- **So sánh với nền:** Lỗi cũ `0` · Lỗi mới `0`. Ca `TC-S1-17` (`kiểm tay`) giữ nguyên **chưa chạy**.
+
+---
+
+## 8. Bảng Ca Kiểm Thử Đề Xuất cho `CHG-03` (`2026-12-15`)
+
+*(Phủ ca đúng, ca sai, ca biên cho nhân vật Chibi-Heroic `32×32` `AC-12` và cơ chế nạp asset ngoài `strip_horizontal_2dir` `AC-13`)*.
+
+| Mã ca | AC liên quan | Loại | File Test | Input / Điều kiện | Kết quả mong đợi | Tự kiểm (`/implement`) |
+|---|---|---|---|---|---|---|
+| `TC-CHG3-01` | `AC-12` | `unit` | `tests/unit/chg3-tiny-rpg-characters.spec.ts` | Đọc `public/assets/sprites/atlas.json` & kiểm tra kích thước `characters_sheet.png` sau `generate-sprites`. | `hero_walk` và 4 NPC khai báo `w: 32, h: 32`, có đủ cột cho Idle (`>= 4`), Walk 4 hướng (`>= 16`), blink & Jump pose; `meadow_slime` và `bloom_bud` vẫn giữ nguyên vùng pixel riêng không chồng lấn. | **đạt** |
+| `TC-CHG3-02` | `AC-13` | `unit` *(đúng & sai)* | `tests/unit/chg3-tiny-rpg-characters.spec.ts` | Gọi `resolveCharacterFrame` với `grid_4dir` (`32×32`, các state `idle`/`walk`/`jump` cả 4 hướng) và `strip_horizontal_2dir` (Tiny RPG `100×100`, 6-frame Idle / 8-frame Walk khi quay trái/phải); truyền cấu hình sai (`frameWidth: 0`, `frameCount: 0`) vào `validateCharactersConfig`. | `grid_4dir` trả tọa độ nguồn không tràn sheet; `strip_horizontal_2dir` trả `flipX: true` khi quay trái và anchor dưới chân chính xác; cấu hình sai bị từ chối rõ ràng; `src/domain/` không import `../engine/`. | **đạt** |
+| `TC-CHG3-03` | `AC-12`, `AC-13` | `unit` *(biên)* | `tests/unit/chg3-tiny-rpg-characters.spec.ts` | Đối chiếu mọi `spriteId` trong `starter_village.map.json` với `src/data/characters.config.json`; thử chuyển trạng thái liên tục `idle -> walk -> dash -> jump` với `animTimer` lớn/âm. | 100% `hero` và NPC trên bản đồ đều có định nghĩa trong `characters.config.json`; mọi chỉ số frame sau modulo luôn hợp lệ trong `[0..maxFrame-1]`. | **đạt** |
+| `TC-CHG3-04` | `AC-12`, `AC-13` | `E2E Desktop & Mobile` | `tests/e2e/slice1-overworld.spec.ts` | Playwright trên Desktop `1280×720` và Mobile Touch `390×844` / `844×390`: di chuyển, nhảy, thoại NPC, kiểm tra telemetry & xuất 5 ảnh chụp mới + bản phóng 4× bảng nhân vật. | Toàn bộ suite Playwright xanh 100%, `0` console/pageerror, nhân vật `32×32` hiển thị rõ phụ kiện & hoạt ảnh trên màn hình thật. | **đạt** |
+
+### Nhật ký Chạy Lệnh Đợt 4 (`CHG-03` — `2026-12-15`)
+1. `npm run sprites` → Sinh `characters_sheet.png` (`704×192`, `32×32` Chibi-Heroic × 22 cột) + `atlas.json`.
+2. `npm run typecheck` (`tsc --noEmit`) → **0 lỗi, 0 cảnh báo**.
+3. `npm test` (`vitest run`) → **10/10 test files passed, 38/38 tests passed** (`832ms`).
+4. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `26.02 kB` gzip, CSS `2.55 kB` gzip).
+5. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`17.2s`, `0` console/page errors).
+- **So sánh với nền:** Lỗi cũ `0` · Lỗi mới `0`. Ca `TC-S1-17` (`kiểm tay`) giữ nguyên **chưa chạy**.
+
+---
+
+## 9. Báo cáo `/validate` Độc Lập Đợt 2 (`CHG-01` + `CHG-02` + `CHG-03` — `2026-12-15`)
+
+- **Ngày chạy `/validate` độc lập:** `2026-12-15` (bởi 2 subagent mới không kế thừa hội thoại: `spdd-reviewer` chỉ đọc & `spdd-qa` chỉ bổ sung/chạy kiểm thử trong `tests/**`).
+
+### 9.1 Tổng hợp Kết quả Thực tế Theo Phương thức Kiểm chứng
+
+| Phần / Nhóm Ca | Cách kiểm & Lệnh thực thi | Kết quả |
+|---|---|---|
+| **Typecheck & Build tĩnh** | `npm run typecheck` (`tsc --noEmit`) & `npm run build` | **Đạt** (`0` lỗi, `0` cảnh báo) |
+| **Unit / Integration (Node/Vitest — Dev + QA cũ)** | `npm test` (10 file gốc `TC-S1-*`, `TC-QA-S1-*`, `TC-CHG1-*`, `TC-CHG2-*`, `TC-CHG3-*`) | **38/38 đạt** |
+| **Unit Biên & Ca Sai Bổ Sung (`CHG-02`/`03` — QA độc lập)** | `npm test` (`tests/unit/qa-chg2-chg3-edge-cases.spec.ts` — `TC-QA-CHG-01`..`06`) | **6/6 đạt** *(Tổng Vitest: **11/11 files, 44/44 tests đạt** trong `1.00s`)* |
+| **E2E Trình duyệt Thật (Playwright Chromium Sandbox)** | `npm run test:e2e` (`tests/e2e/slice1-overworld.spec.ts` trên Desktop `1280×720` & Mobile Touch `390×844` / `844×390`) | **3/3 đạt** (`17.9s` — test 1 `0` console/pageerror) |
+| **Kiểm tay Thiết bị Thật (`TC-S1-17`)** | Mở dev server qua LAN trên Safari iOS / Chrome Android | **Chưa chạy** *(chờ Owner kiểm tay — không tự đánh dấu đạt)* |
+
+### 9.2 Đánh giá Đạt / Không Đạt `AC-08` → `AC-13` *(kèm hồi quy `AC-01`..`AC-07`)*
+
+| AC | Kết luận | Đối chiếu của `reviewer` (`file:dòng`) & `qa` |
+|---|---|---|
+| **AC-01**..**AC-07** *(Hồi quy Lát 1)* | **Đạt** | Toàn bộ vật lý, nhảy Z, Đá Cổ Ngữ, thoại, song ngữ `VI ↔ EN`, WebAudio, Touch D-Pad giữ nguyên 100%; cập nhật điều kiện smoothing `AC-01` theo `ADR-004`/`AC-10`. |
+| **AC-08** *(HD Display, `WindField` thời gian thực & 60Hz/120Hz)* | **Đạt** | `renderer.ts:249-251,673-700`, `windField.ts:1-63`, `loop.ts:1-4,37-75`. Phủ bởi `TC-CHG1-05`, `TC-CHG2-05`. |
+| **AC-09** *(Gờ 1 chiều không soft-lock, thoại 2 nhịp, `Space`/`Esc`)* | **Đạt** | `collision.ts:17-20`, `starter_village.map.json:3211-3212`, `dialogueController.ts:40-88`, `gameSession.ts:167-169`. Phủ bởi `TC-CHG1-01..04`, `TC-S1-15`. |
+| **AC-10** *(Dual-Layer `480×270` + `1280×720×DPR` HD Lighting & UI Stardew)* | **Đạt** *(lưu ý `MEDIUM-01`)* | `generate-sprites.ts:7-94,1394-1443`, `renderer.ts:65-107,257-279,633-921`, `main.css:99-445`. Phủ bởi `TC-CHG2-01`, `TC-CHG2-04`, `TC-CHG2-05`, `TC-QA-CHG-03`, `TC-QA-CHG-06`. |
+| **AC-11** *(Props ấm áp & Tinh Linh dạo quanh không soft-lock)* | **Đạt** *(lưu ý `MEDIUM-02`)* | `starter_village.map.json:4574-4783`, `dataLoader.ts:98-136`, `ambientCritters.ts:47-58,88-191`. Phủ bởi `TC-CHG2-02`, `TC-CHG2-03`, `TC-QA-CHG-01`, `TC-QA-CHG-02`, `TC-QA-CHG-05`. |
+| **AC-12** *(Nhân vật Chibi-Heroic `32×32`, Idle/Walk/Blink/Jump)* | **Đạt** | `generate-sprites.ts:892-1228`, `atlas.json:17-20,189-244`, `renderer.ts:1049-1106`. Phủ bởi `TC-CHG3-01`, `TC-CHG3-03`, `TC-CHG3-04`. |
+| **AC-13** *(External Loader `strip_horizontal_2dir` & Pure Domain)* | **Đạt Domain; có `HIGH-01` tại Renderer** | `characterSpriteSpec.ts:1-157`, `characters.config.json:1-147`. Phủ bởi `TC-CHG3-02`, `TC-CHG3-03`, `TC-QA-CHG-04`. Xem `HIGH-01` khi ảnh ngoài 404/đang tải. |
+
+### 9.3 Bảng 6 Ca Biên & Sai Bổ Sung bởi QA Độc Lập (`tests/unit/qa-chg2-chg3-edge-cases.spec.ts`)
+
+| Mã ca | AC | Nội dung kiểm chứng | Kết quả `/validate` |
+|---|---|---|---|
+| `TC-QA-CHG-01` | `AC-11` | Bắt trùng `id` `decorProps` & `ambientCritters`, `wanderRadius <= 0`, `home` trên `WATER`/`SOLID`. | **đạt** |
+| `TC-QA-CHG-02` | `AC-11` | `AmbientCritterSystem` an toàn khi `dt <= 0`, spike `dt = 5.0`, và `ambientCritters` rỗng/`undefined`. | **đạt** |
+| `TC-QA-CHG-03` | `AC-10` | `collectActiveWarmLights` tôn trọng giới hạn `outPool.length` (`3` & `0`) và thiếu `decorProps`. | **đạt** |
+| `TC-QA-CHG-04` | `AC-12`, `AC-13` | `resolveCharacterFrame` với `NaN`/`±Infinity`/`-100`, `defaultFacingRight: false`, `jump` fallback `walk`; `validateCharactersConfig` bắt `idleCols`/`walkCols` rỗng, `frameCount <= 0`, `row < 0`. | **đạt** |
+| `TC-QA-CHG-05` | `AC-11` | Kiểm 0 `decorProp` chồng cổng Đông `x >= 38`, lối thoát `(27..28, 23)` hay 3 Đá Cổ Ngữ. | **đạt** |
+| `TC-QA-CHG-06` | `AC-10` | `ParticlePool` đầy `180` slot không ném lỗi và `emitFireEmber` tái sử dụng slot sau khi hết `maxLife`. | **đạt** |
+
+### 9.4 Phát hiện của `spdd-reviewer` & Điểm Còn Mở / Lệch Spec
+
+- **`BLOCKER` (`0`):** Không có.
+- **`HIGH` (`1`):**
+  - **`[HIGH-01]` Fallback sai sheet khi dùng asset ngoài `strip_horizontal_2dir` (`src/engine/renderer.ts:1077-1125`):** Khi ảnh ngoài đang tải hoặc bị 404, `resolveCharacterImage` trả về `this.assets.characters` (`characters_sheet.png` `32×32`), nhưng `drawEntityPixel` vẫn dùng tọa độ `frame.sx/sy/sw/sh` (ví dụ `100×100`) của strip ngoài để cắt lên sheet mặc định, gây vỡ hình tạm thời hoặc khi lỗi đường dẫn.
+- **`MEDIUM` (`3`):**
+  - **`[MEDIUM-01]` Tạo `RadialGradient` mỗi frame trong `render()` (`src/engine/renderer.ts:860-871`):** `createRadialGradient(...)` được gọi lại mỗi frame cho vignette, cần pre-bake 1 lần để giữ Zero-GC tuyệt đối.
+  - **`[MEDIUM-02]` `decorProps` chưa có solid collision (`src/domain/collision.ts:65-72` & `starter_village.map.json:4574-4733`):** 24 `decorProps` hiện cho phép đi xuyên qua (cần chốt với Owner giữ trang trí đi xuyên hay bật collision trừ lửa trại/đá mà không làm kẹt đường).
+  - **`[MEDIUM-03]` `validateCharactersConfig` chưa bắt tường minh `mode` lạ & anim phụ (`src/domain/characterSpriteSpec.ts:32-55`):** Nhánh `else` giả định `strip_horizontal_2dir`, cần check tường minh `mode`, `imagePath` rỗng và `jump`/`attack` nếu khai báo.
+- **`LOW` (`6`):**
+  - `[LOW-01]` Tạo closure `pushEntity` & mảng `winSpots` mỗi frame (`renderer.ts:704-735,896-901`).
+  - `[LOW-02]` `'tree'` dùng `sampleGrassBend` thay vì `sampleTreeSway` (`renderer.ts:945`).
+  - `[LOW-03]` NPC quay `left`/`right`/`up` khi đứng yên chưa có idle thở riêng (`characterSpriteSpec.ts:112-115`).
+  - `[LOW-04]` `.hud-settings-btn` cao `38px` trên HUD (`main.css:300`).
+  - `[LOW-05]` `checkPortals` chưa có nhánh đẩy lùi trục Y cho Lát 4+ (`overworldSim.ts:309-315`) & `__AETHERLINGS_DEBUG__` bật luôn (`main.ts:98-137`).
+  - `[LOW-06]` Comment cũ `y=120`/`y=136` trong `generate-sprites.ts:1230,1279`, `title.badge` cũ trong `vi.json:4`, và test 2/3 trong `slice1-overworld.spec.ts` chưa gắn console/pageerror listener.
+- **Mục lệch / cần đồng bộ tài liệu:**
+  - `ADR-004` đã ghi `Status: Accepted` nhưng mục `## Decision` bên dưới vẫn để chú thích trống; `AGENTS.md` và `BR-07` trong Spec mẹ vẫn mô tả `ADR-003` cũ; `AC-01` / `FR-06` (`hud-location-pill` cố định thay vì trượt ẩn) chưa đồng bộ câu chữ sau `ADR-004`.
+
+### 9.5 Kịch bản Kiểm Tay Bổ Sung (`TC-S1-17`) cho Giao diện & Nhân vật Mới
+- Ngoài các bước kiểm LAN trên Safari iOS / Chrome Android ở Mục 5, kiểm thêm:
+  1. Quan sát rõ **quầng sáng vàng cam ấm** quanh 3 đống lửa trại & 7 chậu đuốc đá phủ lên nền pixel sắc nét (không mờ nhòe chữ/viền `#262335`).
+  2. Kiểm tra **5 nhân vật `32×32`** có nhịp thở Idle, Hero đeo ba lô Ngọc Aether, Giáo sư cầm gậy pha lê, Minh đeo ống tên, An đội kính + cuộn bản vẽ, Mai cầm trượng đèn vàng, và **6 Tinh Linh** (Meadow Slime & Bloom Bud) nhún nhảy quanh bãi cỏ không chắn lối đi.
+
+---
+
+## 10. Chốt Lát 1 — `CHG-04` (`2026-12-15`)
+
+| Mã ca | Phát hiện xử lý | Loại | File Test | Kết quả mong đợi | Kết quả cuối |
+|---|---|---|---|---|---|
+| `TC-CHG4-01` | `MEDIUM-02` *(Va chạm `decorProps`)* | `unit` & `integration` | `tests/unit/chg4-slice1-wrapup.spec.ts` | Người chơi bị chặn khi đi vào lửa trại/chậu đuốc; Tinh Linh không bước vào ô `decorProps`; đường thoát đảo suối `(27..28, 23)` vẫn thông suốt. | **đạt** |
+| `TC-CHG4-02` | `HIGH-01` *(Fallback asset ngoài)* | `unit` *(đúng & sai)* | `tests/unit/chg4-slice1-wrapup.spec.ts` | `resolveSafeCharacterRenderFrame` trả `32×32` `characters_sheet.png` khi ảnh ngoài chưa tải/lỗi 404, và trả `100×100` strip ngoài khi ảnh đã sẵn sàng. | **đạt** |
+| `TC-CHG4-03` | `MEDIUM-03` *(Validate mode & anim phụ)* | `unit` *(ca sai)* | `tests/unit/chg4-slice1-wrapup.spec.ts` | `validateCharactersConfig` từ chối rõ ràng `mode` lạ, `imagePath` rỗng, `jump`/`attack` có `frameCount <= 0` mà không văng `TypeError`. | **đạt** |
+| `TC-CHG4-04` | `MEDIUM-01`, `LOW-01..02` | `static` & `unit` | `tests/unit/chg4-slice1-wrapup.spec.ts` | `renderer.ts` không gọi `createRadialGradient` trong `render()`, pre-bake vignette một lần và dùng `wind.sampleTreeSway` cho cây. | **đạt** |
+
+### Nhật ký Chạy Lệnh Chốt Lát 1 (`CHG-04` — `2026-12-15`)
+1. `npm run typecheck` (`tsc --noEmit`) → **0 lỗi, 0 cảnh báo**.
+2. `npm test` (`vitest run`) → **12/12 test files passed, 48/48 tests passed** (`841ms`).
+3. `npm run build` (`tsc --noEmit && vite build`) → **Thành công** (`dist/` JS `26.30 kB` gzip, CSS `2.55 kB` gzip).
+4. `npm run test:e2e` (`playwright test`) → **3/3 E2E suites passed** (`14.9s`, `0` console/page errors trên cả 3 suite).
+- **So sánh với nền:** Lỗi cũ `0` · Lỗi mới `0`. Ca `TC-S1-17` (`kiểm tay`) giữ nguyên **chưa chạy**.

@@ -1,13 +1,27 @@
 import itemsData from '../data/items.config.json';
 import mapItemsData from '../data/map-items.config.json';
 import starterVillageData from '../data/maps/starter_village.map.json';
-import type {
-  DataValidationReport,
-  GameDataBundle,
-  ItemsConfigFile,
-  MapConfig,
-  MapItemsConfigFile
+import {
+  CollisionType,
+  type CritterSpecies,
+  type DataValidationReport,
+  type DecorPropKind,
+  type GameDataBundle,
+  type ItemsConfigFile,
+  type MapConfig,
+  type MapItemsConfigFile
 } from './types';
+
+const VALID_DECOR_PROP_KINDS = new Set<DecorPropKind>([
+  'campfire',
+  'brazier',
+  'barrel',
+  'crate',
+  'stump',
+  'boulder'
+]);
+
+const VALID_CRITTER_SPECIES = new Set<CritterSpecies>(['meadow_slime', 'bloom_bud']);
 
 export function loadStarterVillageBundle(): GameDataBundle {
   return {
@@ -78,6 +92,46 @@ export function validateGameDataBundle(
   for (const portal of map.portals) {
     if (portal.blockedDialogueKey) {
       checkKey(portal.blockedDialogueKey, `portal:${portal.id}.blockedDialogueKey`);
+    }
+  }
+
+  if (map.decorProps) {
+    const seenProps = new Set<string>();
+    for (const prop of map.decorProps) {
+      if (seenProps.has(prop.id)) {
+        errors.push(`Duplicate decorProp id '${prop.id}'.`);
+      }
+      seenProps.add(prop.id);
+      if (!VALID_DECOR_PROP_KINDS.has(prop.kind)) {
+        errors.push(`DecorProp '${prop.id}' has unknown kind '${String(prop.kind)}'.`);
+      }
+      if (prop.x < 0 || prop.x >= map.width || prop.y < 0 || prop.y >= map.height) {
+        errors.push(`DecorProp '${prop.id}' out of bounds (${prop.x}, ${prop.y}).`);
+      }
+    }
+  }
+
+  if (map.ambientCritters) {
+    const seenCritters = new Set<string>();
+    for (const critter of map.ambientCritters) {
+      if (seenCritters.has(critter.id)) {
+        errors.push(`Duplicate ambientCritter id '${critter.id}'.`);
+      }
+      seenCritters.add(critter.id);
+      if (!VALID_CRITTER_SPECIES.has(critter.species)) {
+        errors.push(`AmbientCritter '${critter.id}' has unknown species '${String(critter.species)}'.`);
+      }
+      if (critter.homeX < 0 || critter.homeX >= map.width || critter.homeY < 0 || critter.homeY >= map.height) {
+        errors.push(`AmbientCritter '${critter.id}' home out of bounds (${critter.homeX}, ${critter.homeY}).`);
+      } else {
+        const col = map.layers.collision[critter.homeY * map.width + critter.homeX];
+        if (col !== CollisionType.WALKABLE) {
+          errors.push(`AmbientCritter '${critter.id}' home (${critter.homeX}, ${critter.homeY}) is not walkable.`);
+        }
+      }
+      if (!(critter.wanderRadius > 0)) {
+        errors.push(`AmbientCritter '${critter.id}' wanderRadius must be > 0.`);
+      }
     }
   }
 
