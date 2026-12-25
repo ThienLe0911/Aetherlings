@@ -974,7 +974,7 @@ body,
   width: 64px;
   height: 64px;
   flex-shrink: 0;
-  background-image: url('/assets/sprites/creatures_sheet.png');
+  background-image: var(--creatures-sheet-url, url('/assets/sprites/creatures_sheet.png'));
   background-size: 1024px 192px;
   background-repeat: no-repeat;
   image-rendering: pixelated;

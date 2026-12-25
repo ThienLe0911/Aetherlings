@@ -1827,7 +1827,11 @@ export class WorldRenderer {
     img.onerror = () => {
       this.failedExternalImages.add(imagePath);
     };
-    img.src = imagePath;
+    const baseUrl = import.meta.env?.BASE_URL ?? '/';
+    const resolvedSrc = imagePath.startsWith('/')
+      ? `${baseUrl}${imagePath.slice(1)}`
+      : imagePath;
+    img.src = resolvedSrc;
     this.externalImages.set(imagePath, img);
     return false;
   }

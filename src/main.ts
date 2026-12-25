@@ -125,7 +125,10 @@ async function bootstrap(): Promise<void> {
     throw new Error('Missing #world-canvas or #ui-layer mount elements');
   }
 
-  const assets = await loadSpriteAssets('/assets/sprites');
+  const baseUrl = import.meta.env.BASE_URL;
+  const creaturesSheetUrl = new URL(`${baseUrl}assets/sprites/creatures_sheet.png`, window.location.href).href;
+  document.documentElement.style.setProperty('--creatures-sheet-url', `url("${creaturesSheetUrl}")`);
+  const assets = await loadSpriteAssets(`${baseUrl}assets/sprites`);
   const session = new GameSessionController('vi');
   const input = new UnifiedInputController();
   input.attachKeyboard(window);
