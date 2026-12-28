@@ -1,6 +1,6 @@
 > Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V4.6 Thung Lũng Cổ Thụ (2 Chân ↔ 4 Chân, Đánh Đuôi 3 Đốt, Nhảy Tự Nhiên, Bệ Gỗ Rõ & Camera `Z = 40.5`)
+# Spec — V4.9 Thung Lũng Cổ Thụ (Nền Đất Đặc Khít Chân, Bóng Tiếp Xúc Thẳng Đứng & Camera Siêu Xa `Z = 56.0`)
 
 ## Goal
 Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
@@ -39,9 +39,9 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- Nhịp độ chắc tay (khử lơ lửng): `moveSpeed` (`4.8 / 5.8 / 4.3`), trọng lực bất đối xứng (**`32.0` bật / `44.0` rơi**), `jumpVel` (`14.8 / 15.4 / 14.2`), `dashTimer = 0.26s`, Sói windup `0.78s`, gravity Sói `30.0`.
-- Mặc định **100% tư thế 4 chân** ở mọi trạng thái mặt đất (`idle`, `run`, `land`, `dash`, `attack*`) với 4 bàn chân chạm khít đất/bệ gỗ & bóng tiếp xúc `2.55×0.72`.
-- Camera toàn cảnh mặc định **`Z = 40.5`** (`fov = 42°`), nút/phím `[V]` chuyển `Toàn Cảnh [V]` ↔ `Cận Cảnh [V]` (`Z = 19.5`).
+- Nhịp độ chắc tay (khử lơ lửng): `moveSpeed` (`4.8 / 5.8 / 4.3`), trọng lực bất đối xứng (**`38.0` bật / `54.0` rơi**), `jumpVel` (`16.0 / 16.6 / 15.4`), `doubleJumpVel` (`14.5 / 15.0 / 13.8`), `dashTimer = 0.26s`, Sói windup `0.78s`, gravity Sói `30.0`, kèm hạt bụi rêu khi sải bước & tiếp đất (`#a7f3d0`).
+- Nền đất đặc (`createSolidForestFloorTexture`, `1024×1024`, viền rêu đặc tại `y = +0.02`, không hở vùng đất trong suốt), `heroShadow` & bóng Sói dạng billboard thẳng đứng quay về camera (`renderOrder = 6`, không `rotateX`) để hiện rõ trên mọi góc nhìn ngang & trên 14 bệ gỗ; `quadYOffset` hạ sát đất (`moonlit -0.44`, `fox -0.35`, `knight -0.49`).
+- Camera 3 nấc `[V]`: **`Siêu Xa [V]` (`Z = 56.0`, mặc định, `fov = 44°`, `far = 260`)** ↔ **`Vừa [V]` (`Z = 34.0`)** ↔ **`Cận Cảnh [V]` (`Z = 18.5`)**; mở rộng backdrop `275×140`, cổ thụ `26–42m`, nền đất `240m` (0 viền đen).
 - Mobile ngang `844×390` nút chạm `>= 48×48px`, `0` tràn ngang.
 
 ## Acceptance Criteria

@@ -40,3 +40,7 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 ## Update V4.8 (2026-12-29) — Chu kỳ phi nước đại 4 pha & Bù góc gốc từng chi
 - Bổ sung `calcLimbRestAngle()` tự động quy đổi góc gốc trái/phải của từng mảnh chi trên `hero_{a,b,c}_idle.png` về chuẩn thế giới `0 rad = -Y` (trừ cả `bodyTilt`), khắc phục triệt để lệch dáng trái/phải.
 - Thay công thức `sin` cứng bằng `evalQuadrupedLimb()` mô phỏng **rotary gallop thú rừng 4 pha** (chống đẩy đất duỗi chân → nhấc thu chân gập khuỷu/gối về sau), uốn lưng nhịp nhàng & ổn định góc đầu.
+
+## Update V4.9 (2026-12-29) — Nền đất đặc `y=+0.02`, bóng billboard & Camera Siêu Xa `Z = 56.0`
+- Thay texture nền trong suốt cũ bằng `createSolidForestFloorTexture()` (`1024×1024`, viền rêu đặc tại `y = +0.02`) + bóng tiếp xúc billboard thẳng đứng (bỏ `rotateX`) để cả 4 chân nhân vật và Sói neo chặt vào mặt đất/bệ gỗ; tăng trọng lực `38.0/54.0` + bụi rêu bước chạy/tiếp đất.
+- Kéo camera mặc định ra **`Z = 56.0`, `fov = 44°`** với chu kỳ 3 nấc `[V]` (`Siêu Xa`/`Vừa`/`Cận Cảnh`) và mở rộng toàn bộ cảnh quan (`bgMesh 275×140`, cổ thụ `26–42m`, nền đất `240m`, 0 viền đen).

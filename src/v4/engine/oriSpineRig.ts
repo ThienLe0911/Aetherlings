@@ -392,13 +392,13 @@ export class OriSpineRig {
     const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
     const cyc = h.runCycle;
 
-    // Grounded per-form 4-legged hip heights so all 4 paws touch y === 0 / p.y cleanly!
+    // Grounded per-form 4-legged hip heights so all 4 paws press firmly into y === 0 / p.y!
     const quadYOffset =
       h.form === 'knight'
-        ? -r.basePelvisY * 0.42
+        ? -r.basePelvisY * 0.49
         : h.form === 'fox'
-          ? -r.basePelvisY * 0.25
-          : -r.basePelvisY * 0.34;
+          ? -r.basePelvisY * 0.35
+          : -r.basePelvisY * 0.44;
     const baseTilt = h.form === 'fox' ? -1.04 : h.form === 'knight' ? -1.06 : -1.16;
     const baseHead = -baseTilt - 0.12;
 
@@ -424,7 +424,7 @@ export class OriSpineRig {
     // Realistic feline/fox rotary gallop (stance push + backward knee/elbow tuck + spine flex!)
     if (!isAtk && h.grounded && h.action === 'run') {
       const stride = Math.max(0.25, speedRatio);
-      const gallopBob = Math.abs(Math.sin(cyc)) * 0.065 * stride;
+      const gallopBob = Math.sin(cyc * 2) * 0.025 * stride - 0.02;
       tPelvisY = quadYOffset + gallopBob;
       // Organic spine pitch wave: extends long when leaping, arches softly when gathering legs!
       tTilt = baseTilt + Math.sin(cyc) * 0.11 * stride;

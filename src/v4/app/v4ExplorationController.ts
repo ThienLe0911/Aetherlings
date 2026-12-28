@@ -81,7 +81,7 @@ export class V4ExplorationController {
     status.append(row, hpTrack, sealRow);
 
     const controls = el('div', 'v4-controls');
-    this.camBtn = el('button', 'v4-btn', 'Toàn Cảnh [V]');
+    this.camBtn = el('button', 'v4-btn', 'Siêu Xa [V]');
     this.camBtn.dataset.testid = 'v4-btn-cam';
     this.camBtn.addEventListener('click', () => this.toggleCam());
 
@@ -200,8 +200,13 @@ export class V4ExplorationController {
       },
       setCameraWide: (wide: boolean) => {
         this.renderer.setWideMode(wide);
-        this.camBtn.textContent = wide ? 'Toàn Cảnh [V]' : 'Cận Cảnh [V]';
+        this.syncCamLabel();
       },
+      setZoomLevel: (level: 0 | 1 | 2) => {
+        this.renderer.setZoomLevel(level);
+        this.syncCamLabel();
+      },
+      getZoomLevel: () => this.renderer.getZoomLevel(),
       collectAllSeals: () => {
         this.state.seals.forEach((s) => (s.collected = true));
       },
@@ -223,10 +228,14 @@ export class V4ExplorationController {
     };
   }
 
+  private syncCamLabel(): void {
+    const lvl = this.renderer.getZoomLevel();
+    this.camBtn.textContent = lvl === 0 ? 'Siêu Xa [V]' : lvl === 1 ? 'Vừa [V]' : 'Cận Cảnh [V]';
+  }
+
   private toggleCam(): void {
-    const next = !this.renderer.isWideMode();
-    this.renderer.setWideMode(next);
-    this.camBtn.textContent = next ? 'Toàn Cảnh [V]' : 'Cận Cảnh [V]';
+    this.renderer.cycleZoom();
+    this.syncCamLabel();
   }
 
   private doSwitch(f: V4FormId): boolean {

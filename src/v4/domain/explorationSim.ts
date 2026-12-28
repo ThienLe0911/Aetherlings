@@ -41,8 +41,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 1,
     name: 'Nguyệt Linh',
     moveSpeed: 4.8,
-    jumpVel: 14.8,
-    doubleJumpVel: 13.4,
+    jumpVel: 16.0,
+    doubleJumpVel: 14.5,
     dashSpeed: 11.8,
     dashCooldown: 0.78,
     atk: 26,
@@ -55,8 +55,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 2,
     name: 'Hồ Ly',
     moveSpeed: 5.8,
-    jumpVel: 15.4,
-    doubleJumpVel: 14.0,
+    jumpVel: 16.6,
+    doubleJumpVel: 15.0,
     dashSpeed: 14.5,
     dashCooldown: 0.54,
     atk: 28,
@@ -69,8 +69,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 3,
     name: 'Hiệp Sĩ Lá',
     moveSpeed: 4.3,
-    jumpVel: 14.2,
-    doubleJumpVel: 12.8,
+    jumpVel: 15.4,
+    doubleJumpVel: 13.8,
     dashSpeed: 10.8,
     dashCooldown: 0.92,
     atk: 34,
@@ -706,7 +706,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   const prevX = h.x;
   const prevY = h.y;
   // Grounded asymmetric platformer gravity: crisp takeoff, heavier snappy descent!
-  const grav = h.vy < 0 ? 44.0 : 32.0;
+  const grav = h.vy < 0 ? 54.0 : 38.0;
   if (h.dashTimer <= 0) h.vy -= grav * dt;
   h.x += h.vx * dt;
   h.y += h.vy * dt;
@@ -759,12 +759,17 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   }
   if (h.grounded && !wasGrounded) {
     h.landTimer = 0.16;
+    spawnParticles(state, h.x, h.y + 0.08, '#a7f3d0', 6, 3.0);
     state.events.push({ type: 'land' });
   }
 
-  // Continuous quadrupedal gallop phase proportional to horizontal speed!
+  // Continuous quadrupedal gallop phase proportional to horizontal speed + mossy footstep dust!
+  const prevRunCycle = h.runCycle;
   if (h.grounded && Math.abs(h.vx) > 0.45) {
     h.runCycle += Math.abs(h.vx) * dt * 1.65;
+    if (Math.floor(prevRunCycle / Math.PI) !== Math.floor(h.runCycle / Math.PI)) {
+      spawnParticles(state, h.x - h.facing * 0.25, h.y + 0.06, '#a7f3d0', 3, 2.2);
+    }
   }
 
   if (h.dashTimer <= 0 && !isAttack(h.action)) {
