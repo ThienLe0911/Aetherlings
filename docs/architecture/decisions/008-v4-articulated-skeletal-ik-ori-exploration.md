@@ -36,3 +36,7 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 ## Update V4.7 (2026-12-29) — Trọng lực đầm tay & Mặc định 4 chân
 - Chuyển mặc định 100% trạng thái mặt đất sang dáng **4 chân chạm đất khít** (cả 3 dạng A/B/C), bỏ dáng đứng 2 chân; siết bóng tiếp xúc `2.55 × 0.72` bám sát `supportY`.
 - Áp trọng lực bất đối xứng chuẩn platformer (`32.0` bật / `44.0` rơi, `jumpVel: 14.8/15.4/14.2`) để khử hoàn toàn cảm giác lơ lửng khi nhảy/rơi.
+
+## Update V4.8 (2026-12-29) — Chu kỳ phi nước đại 4 pha & Bù góc gốc từng chi
+- Bổ sung `calcLimbRestAngle()` tự động quy đổi góc gốc trái/phải của từng mảnh chi trên `hero_{a,b,c}_idle.png` về chuẩn thế giới `0 rad = -Y` (trừ cả `bodyTilt`), khắc phục triệt để lệch dáng trái/phải.
+- Thay công thức `sin` cứng bằng `evalQuadrupedLimb()` mô phỏng **rotary gallop thú rừng 4 pha** (chống đẩy đất duỗi chân → nhấc thu chân gập khuỷu/gối về sau), uốn lưng nhịp nhàng & ổn định góc đầu.

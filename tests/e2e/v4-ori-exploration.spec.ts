@@ -50,46 +50,34 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
     // 1. Wide Exploration Vista (Moonlit Brook + high canopy + Spirit Seal beacon)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
 
-    // 2. 6-Frame V4.6 Proof Strip (pause live RAF so screenshots capture exact mid-frame poses!)
+    // 2. 6-Frame V4.8 Proof Strip: Idle 4-leg -> 4 consecutive rotary gallop phases -> Platform flush!
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setPaused(true);
       d.setCameraWide(false);
       d.switchForm('moonlit');
-      d.teleport(-34.5, 0, 1);
+      d.teleport(-36.5, 0, 1);
       d.step(35, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m1_run_a.png') });
 
-    // 4-legged gallop Stride A
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(28, 1, 0.02));
+    // Gallop Phase 1 — Extended Reach
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(22, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m2_run_b.png') });
 
-    // 4-legged gallop Stride B (front & hind legs swapped!)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(16, 1, 0.02));
+    // Gallop Phase 2 — Front Plant / Drive
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m3_jump.png') });
 
-    // Natural Airborne Double Jump (ZERO spin + expanding 3D air-kick ring!)
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.triggerAction('jump');
-      d.step(12, 0.5, 0.02);
-      d.triggerAction('jump');
-      d.step(6, 0.4, 0.02);
-    });
+    // Gallop Phase 3 — Gather / Tuck
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
 
-    // 3-Segment Tail-Whip peak swing + glowing 3D crescent ribbon!
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.teleport(-33.5, 0, 1);
-      d.step(20, 0, 0.016);
-      d.triggerAction('attack');
-      d.step(15, 0, 0.016);
-    });
+    // Gallop Phase 4 — Hind Push-Off
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m5_swing_smear.png') });
 
-    // Standing flush on elevated mossy bough platform (p_start_l: x=-34.5, y=2.2) — zero floating gap!
+    // Grounded 4-paw stance flush on elevated mossy bough platform (p_start_l: x=-34.5, y=2.2)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.teleport(-34.5, 2.2, 1);

@@ -764,7 +764,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
 
   // Continuous quadrupedal gallop phase proportional to horizontal speed!
   if (h.grounded && Math.abs(h.vx) > 0.45) {
-    h.runCycle += Math.abs(h.vx) * dt * 1.42;
+    h.runCycle += Math.abs(h.vx) * dt * 1.65;
   }
 
   if (h.dashTimer <= 0 && !isAttack(h.action)) {

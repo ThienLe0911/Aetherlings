@@ -44,6 +44,11 @@ interface ArticulatedFormRig {
   shinL: DeformableSpriteMesh;
   thighR: DeformableSpriteMesh;
   shinR: DeformableSpriteMesh;
+  // Intrinsic rest angles (radians, 0 = straight down -Y) so left/right limbs swing symmetrically!
+  restUarmL: number;
+  restUarmR: number;
+  restThighL: number;
+  restThighR: number;
   tail1: DeformableSpriteMesh;
   tail2: DeformableSpriteMesh;
   tail3: DeformableSpriteMesh;
@@ -65,6 +70,48 @@ function mk(
   tint = 0xffffff
 ): DeformableSpriteMesh {
   return new DeformableSpriteMesh(getSpineSpec(key), tex[key], px, order, sx, sy, tint);
+}
+
+/**
+ * Computes the intrinsic orientation (in radians, 0 = straight down -Y,
+ * positive = swung forward +X) of an upper limb from its shoulder/hip -> elbow/knee vector.
+ */
+function calcLimbRestAngle(spec: { childDxPx?: number; childDyPx?: number }): number {
+  const dx = spec.childDxPx ?? 0;
+  const dy = spec.childDyPx ?? 60;
+  return Math.atan2(dx, Math.max(1, dy));
+}
+
+/**
+ * Evaluates a realistic 4-phase quadruped limb stride (feline/fox rotary gallop):
+ *  - Stance [0..0.52]: paw sweeps steadily from front to back while nearly straight (pushes ground!)
+ *  - Swing  [0.52..1]: upper limb drives smoothly forward while knee/elbow tucks BACK (negative bend!)
+ */
+function evalQuadrupedLimb(
+  phase: number,
+  isFront: boolean,
+  speedRatio: number
+): { upper: number; lower: number } {
+  const twoPi = Math.PI * 2;
+  const u = (((phase % twoPi) + twoPi) % twoPi) / twoPi;
+  const frontSwing = (isFront ? 0.62 : 0.5) * speedRatio;
+  const backSwing = (isFront ? -0.52 : -0.62) * speedRatio;
+  const stanceEnd = 0.52;
+
+  if (u < stanceEnd) {
+    const s = u / stanceEnd;
+    const upper = frontSwing + (backSwing - frontSwing) * s;
+    // Slight weight-bearing bend around mid-stance, straightens cleanly on push-off!
+    const lower = -Math.sin(s * Math.PI) * 0.16 * speedRatio;
+    return { upper, lower };
+  }
+  const s = (u - stanceEnd) / (1 - stanceEnd);
+  const ease = 0.5 - 0.5 * Math.cos(s * Math.PI);
+  const upper = backSwing + (frontSwing - backSwing) * ease;
+  // Clean backward knee/elbow fold to lift paw gracefully off the grass!
+  const tuck = isFront ? 0.88 : 0.94;
+  const lower = -Math.sin(s * Math.PI) * tuck * speedRatio;
+  return { upper, lower };
 }
 
 /**
@@ -91,18 +138,19 @@ export class OriSpineRig {
   private lastX = 0;
   private wasDoubleJump = false;
 
-  // Damped continuous kinematics (default 100% grounded 4-legged spirit!)
+  // Damped continuous kinematics in WORLD-relative limb angles (0 = straight down -Y!)
   private pelvisYOff = 0;
-  private bodyTilt = -1.04;
-  private headRot = 0.94;
-  private uarmLRot = 1.06;
+  private bodyTilt = -1.08;
+  private bodySquash = 1.0;
+  private headRot = 0.96;
+  private uarmLRot = 0.08;
   private farmLRot = -0.04;
-  private uarmRRot = 0.96;
-  private farmRRot = 0.04;
-  private thighLRot = 1.08;
-  private shinLRot = -0.52;
-  private thighRRot = 0.98;
-  private shinRRot = -0.46;
+  private uarmRRot = -0.08;
+  private farmRRot = -0.04;
+  private thighLRot = 0.08;
+  private shinLRot = -0.14;
+  private thighRRot = -0.08;
+  private shinRRot = -0.1;
   private tail1Rot = 1.02;
   private tail2Rot = 0.06;
   private tail3Rot = 0.08;
@@ -284,6 +332,10 @@ export class OriSpineRig {
       shinL,
       thighR,
       shinR,
+      restUarmL: calcLimbRestAngle(uarmL.spec),
+      restUarmR: calcLimbRestAngle(uarmR.spec),
+      restThighL: calcLimbRestAngle(thighL.spec),
+      restThighR: calcLimbRestAngle(thighR.spec),
       tail1,
       tail2,
       tail3,
@@ -350,64 +402,71 @@ export class OriSpineRig {
     const baseTilt = h.form === 'fox' ? -1.04 : h.form === 'knight' ? -1.06 : -1.16;
     const baseHead = -baseTilt - 0.12;
 
-    // Default 100% 4-legged grounded idle stance (zero upright bipedal pose!)
-    let tPelvisY = quadYOffset + Math.sin(this.breathPhase) * 0.016;
-    let tTilt = baseTilt + Math.sin(this.breathPhase * 0.7) * 0.018;
-    let tHead = baseHead + Math.sin(this.breathPhase * 0.85) * 0.035;
-    let tUarmL = -baseTilt - 0.06;
-    let tFarmL = -0.02;
-    let tUarmR = -baseTilt - 0.18;
-    let tFarmR = 0.04;
-    let tThighL = 1.16;
-    let tShinL = -0.58;
-    let tThighR = 1.04;
-    let tShinR = -0.48;
+    // Default 100% 4-legged grounded idle stance (WORLD angles: 0 = straight down -Y, + = forward!)
+    let tPelvisY = quadYOffset + Math.sin(this.breathPhase) * 0.015;
+    let tTilt = baseTilt + Math.sin(this.breathPhase * 0.7) * 0.016;
+    let tSquash = 1 + Math.sin(this.breathPhase) * 0.02;
+    let tHead = baseHead + Math.sin(this.breathPhase * 0.85) * 0.03;
+    let tUarmL = 0.08;
+    let tFarmL = -0.04;
+    let tUarmR = -0.08;
+    let tFarmR = -0.04;
+    let tThighL = 0.12;
+    let tShinL = -0.14;
+    let tThighR = -0.1;
+    let tShinR = -0.12;
     let tTail1 = 1.02 + Math.sin(t * 2.3) * 0.1;
     let tTail2 = 0.1 + Math.sin(t * 2.3 - 0.7) * 0.16;
     let tTail3 = 0.14 + Math.sin(t * 2.3 - 1.4) * 0.2;
     let tTailStretch = 1.0;
     let emitRibbon = false;
 
-    // Grounded 4-legged walk/gallop (tiny bob so paws hug the earth with zero floatiness!)
+    // Realistic feline/fox rotary gallop (stance push + backward knee/elbow tuck + spine flex!)
     if (!isAtk && h.grounded && h.action === 'run') {
-      const gallopBob = Math.abs(Math.sin(cyc)) * 0.055 * speedRatio;
+      const stride = Math.max(0.25, speedRatio);
+      const gallopBob = Math.abs(Math.sin(cyc)) * 0.065 * stride;
       tPelvisY = quadYOffset + gallopBob;
-      tTilt = baseTilt - 0.04 + Math.sin(cyc) * 0.035 * speedRatio;
-      tHead = baseHead + 0.04 + Math.sin(cyc * 2) * 0.035;
+      // Organic spine pitch wave: extends long when leaping, arches softly when gathering legs!
+      tTilt = baseTilt + Math.sin(cyc) * 0.11 * stride;
+      tSquash = 1 + Math.sin(cyc + 0.5) * 0.06 * stride;
+      // Counter-stabilize head so eyes remain smoothly locked ahead
+      tHead = -tTilt - 0.1 + Math.sin(cyc * 2) * 0.025;
 
-      const fPhaseL = cyc;
-      const fPhaseR = cyc + Math.PI;
-      const bPhaseL = cyc + Math.PI * 0.75;
-      const bPhaseR = cyc - Math.PI * 0.25;
+      // Rotary gallop phase offsets (front lead/trail + hind lead/trail)
+      const fL = evalQuadrupedLimb(cyc, true, stride);
+      const fR = evalQuadrupedLimb(cyc - 0.55, true, stride);
+      const bL = evalQuadrupedLimb(cyc + Math.PI, false, stride);
+      const bR = evalQuadrupedLimb(cyc + Math.PI - 0.55, false, stride);
 
-      tUarmL = -baseTilt + Math.sin(fPhaseL) * 0.48 * speedRatio;
-      tFarmL = 0.06 + Math.max(0, -Math.sin(fPhaseL + 0.35)) * 0.68 * speedRatio;
-      tUarmR = -baseTilt + Math.sin(fPhaseR) * 0.48 * speedRatio;
-      tFarmR = 0.06 + Math.max(0, -Math.sin(fPhaseR + 0.35)) * 0.68 * speedRatio;
+      tUarmL = fL.upper;
+      tFarmL = fL.lower;
+      tUarmR = fR.upper;
+      tFarmR = fR.lower;
+      tThighL = bL.upper;
+      tShinL = bL.lower;
+      tThighR = bR.upper;
+      tShinR = bR.lower;
 
-      tThighL = 1.12 + Math.sin(bPhaseL) * 0.5 * speedRatio;
-      tShinL = -0.48 - Math.max(0, Math.sin(bPhaseL + 0.3)) * 0.62 * speedRatio;
-      tThighR = 1.12 + Math.sin(bPhaseR) * 0.5 * speedRatio;
-      tShinR = -0.48 - Math.max(0, Math.sin(bPhaseR + 0.3)) * 0.62 * speedRatio;
-
-      tTail1 = 1.06 + Math.sin(cyc) * 0.12;
-      tTail2 = 0.05 + Math.sin(cyc - 0.7) * 0.18;
-      tTail3 = -0.02 + Math.sin(cyc - 1.4) * 0.22;
+      // Trailing whip-wave tail countering spine rhythm
+      tTail1 = 1.02 + Math.sin(cyc) * 0.16;
+      tTail2 = 0.08 + Math.sin(cyc - 0.65) * 0.22;
+      tTail3 = 0.04 + Math.sin(cyc - 1.3) * 0.28;
     }
 
     // Agile Dash (stretched low 4-legged pounce!)
     if (h.action === 'dash') {
-      tPelvisY = quadYOffset - 0.03;
-      tTilt = baseTilt - 0.1;
-      tHead = baseHead + 0.08;
-      tUarmL = 1.65;
-      tFarmL = 0.12;
-      tUarmR = 1.25;
-      tFarmR = 0.22;
-      tThighL = 0.42;
-      tShinL = -0.25;
-      tThighR = 0.22;
-      tShinR = -0.2;
+      tPelvisY = quadYOffset - 0.02;
+      tTilt = baseTilt - 0.08;
+      tSquash = 1.08;
+      tHead = -tTilt - 0.06;
+      tUarmL = 0.72;
+      tFarmL = -0.14;
+      tUarmR = 0.45;
+      tFarmR = -0.24;
+      tThighL = -0.68;
+      tShinL = -0.12;
+      tThighR = -0.82;
+      tShinR = -0.18;
       tTail1 = 1.12;
       tTail2 = 0.04;
       tTail3 = -0.04;
@@ -416,16 +475,16 @@ export class OriSpineRig {
     } else if (!h.grounded && !isAtk) {
       // Natural 5-phase Airborne 4-Legged Leap (ZERO sprite spin!)
       if (isDouble) {
-        tTilt = baseTilt + 0.35;
-        tHead = baseHead - 0.22;
+        tTilt = baseTilt + 0.34;
+        tHead = -tTilt - 0.1;
         tPelvisY = quadYOffset + 0.04;
-        tUarmL = 1.32;
-        tFarmL = 0.22;
-        tUarmR = 0.78;
-        tFarmR = 0.35;
-        tThighL = 0.52;
-        tShinL = -0.28;
-        tThighR = 0.92;
+        tUarmL = 0.52;
+        tFarmL = -0.35;
+        tUarmR = 0.2;
+        tFarmR = -0.5;
+        tThighL = -0.58;
+        tShinL = -0.22;
+        tThighR = -0.2;
         tShinR = -0.68;
         tTail1 = 0.45;
         tTail2 = -0.18;
@@ -433,44 +492,44 @@ export class OriSpineRig {
       } else if (h.vy > 2.2) {
         // Rising pounce
         tTilt = baseTilt + 0.28;
-        tHead = baseHead - 0.18;
-        tUarmL = 1.35;
-        tFarmL = 0.32;
-        tUarmR = 0.92;
-        tFarmR = 0.28;
-        tThighL = 1.22;
-        tShinL = -0.82;
-        tThighR = 0.86;
-        tShinR = -0.58;
+        tHead = -tTilt - 0.08;
+        tUarmL = 0.58;
+        tFarmL = -0.45;
+        tUarmR = 0.32;
+        tFarmR = -0.58;
+        tThighL = -0.12;
+        tShinL = -0.78;
+        tThighR = -0.42;
+        tShinR = -0.52;
         tTail1 = 0.65;
         tTail2 = 0.18;
         tTail3 = 0.14;
       } else if (h.vy < -2.2) {
         // Falling descent — all 4 paws reach cleanly toward the ground!
-        tTilt = baseTilt - 0.18;
-        tHead = baseHead + 0.16;
-        tUarmL = 0.98;
-        tFarmL = 0.02;
-        tUarmR = 0.78;
-        tFarmR = 0.08;
-        tThighL = 1.18;
-        tShinL = -0.45;
-        tThighR = 0.82;
-        tShinR = -0.3;
+        tTilt = baseTilt - 0.16;
+        tHead = -tTilt - 0.12;
+        tUarmL = 0.38;
+        tFarmL = -0.12;
+        tUarmR = 0.14;
+        tFarmR = -0.18;
+        tThighL = 0.28;
+        tShinL = -0.24;
+        tThighR = -0.05;
+        tShinR = -0.18;
         tTail1 = 1.35;
         tTail2 = 0.28;
         tTail3 = 0.22;
       } else {
         // Crisp apex arch
         tTilt = baseTilt + 0.06;
-        tHead = baseHead - 0.04;
-        tUarmL = 1.18;
-        tFarmL = 0.2;
-        tUarmR = 0.86;
-        tFarmR = 0.2;
-        tThighL = 0.95;
-        tShinL = -0.55;
-        tThighR = 0.72;
+        tHead = -tTilt - 0.1;
+        tUarmL = 0.4;
+        tFarmL = -0.28;
+        tUarmR = 0.1;
+        tFarmR = -0.38;
+        tThighL = 0.1;
+        tShinL = -0.52;
+        tThighR = -0.24;
         tShinR = -0.4;
         tTail1 = 1.0;
         tTail2 = 0.12;
@@ -478,17 +537,18 @@ export class OriSpineRig {
       }
     } else if (h.action === 'land') {
       // Heavy grounded 4-paw absorption crouch!
-      tPelvisY = quadYOffset - 0.11;
-      tTilt = baseTilt - 0.08;
-      tHead = baseHead + 0.08;
-      tUarmL = -baseTilt + 0.25;
-      tFarmL = -0.45;
-      tUarmR = -baseTilt + 0.18;
-      tFarmR = -0.38;
-      tThighL = 1.32;
-      tShinL = -0.82;
-      tThighR = 1.2;
-      tShinR = -0.72;
+      tPelvisY = quadYOffset - 0.1;
+      tTilt = baseTilt - 0.06;
+      tSquash = 0.92;
+      tHead = -tTilt - 0.1;
+      tUarmL = 0.28;
+      tFarmL = -0.48;
+      tUarmR = 0.16;
+      tFarmR = -0.42;
+      tThighL = 0.36;
+      tShinL = -0.68;
+      tThighR = 0.26;
+      tShinR = -0.6;
     }
 
     // --- 3-Segment Articulated Tail-Whip Attacks from grounded 4-legged stance! ---
@@ -536,19 +596,21 @@ export class OriSpineRig {
       }
     }
 
-    // Damped joint transitions (snappier on tail whip!)
-    const stiff = h.attackPhase === 'swing' ? 28 : isAtk ? 18 : 13;
-    this.pelvisYOff = damp(this.pelvisYOff, tPelvisY, 13, dt);
-    this.bodyTilt = damp(this.bodyTilt, tTilt, 13, dt);
-    this.headRot = damp(this.headRot, tHead, 12, dt);
-    this.uarmLRot = damp(this.uarmLRot, tUarmL, 14, dt);
-    this.farmLRot = damp(this.farmLRot, tFarmL, 14, dt);
-    this.uarmRRot = damp(this.uarmRRot, tUarmR, 14, dt);
-    this.farmRRot = damp(this.farmRRot, tFarmR, 14, dt);
-    this.thighLRot = damp(this.thighLRot, tThighL, 15, dt);
-    this.shinLRot = damp(this.shinLRot, tShinL, 15, dt);
-    this.thighRRot = damp(this.thighRRot, tThighR, 15, dt);
-    this.shinRRot = damp(this.shinRRot, tShinR, 15, dt);
+    // Damped joint transitions (crisp 24 lambda while galloping so strides stay vivid!)
+    const stiff = h.attackPhase === 'swing' ? 28 : isAtk ? 18 : 16;
+    const limbStiff = h.action === 'run' ? 24 : 16;
+    this.pelvisYOff = damp(this.pelvisYOff, tPelvisY, 16, dt);
+    this.bodyTilt = damp(this.bodyTilt, tTilt, 16, dt);
+    this.bodySquash = damp(this.bodySquash, tSquash, 16, dt);
+    this.headRot = damp(this.headRot, tHead, 14, dt);
+    this.uarmLRot = damp(this.uarmLRot, tUarmL, limbStiff, dt);
+    this.farmLRot = damp(this.farmLRot, tFarmL, limbStiff, dt);
+    this.uarmRRot = damp(this.uarmRRot, tUarmR, limbStiff, dt);
+    this.farmRRot = damp(this.farmRRot, tFarmR, limbStiff, dt);
+    this.thighLRot = damp(this.thighLRot, tThighL, limbStiff, dt);
+    this.shinLRot = damp(this.shinLRot, tShinL, limbStiff, dt);
+    this.thighRRot = damp(this.thighRRot, tThighR, limbStiff, dt);
+    this.shinRRot = damp(this.shinRRot, tShinR, limbStiff, dt);
     this.tail1Rot = damp(this.tail1Rot, tTail1, stiff, dt);
     this.tail2Rot = damp(this.tail2Rot, tTail2, stiff, dt);
     this.tail3Rot = damp(this.tail3Rot, tTail3, stiff + 2, dt);
@@ -559,18 +621,23 @@ export class OriSpineRig {
 
     r.pelvis.position.y = r.basePelvisY + this.pelvisYOff;
     r.pelvis.rotation.z = this.bodyTilt;
+    if (!r.isCloak) {
+      r.body.pivot.scale.set(1 / Math.sqrt(Math.max(0.85, this.bodySquash)), this.bodySquash, 1);
+    }
     r.head.pivot.rotation.z = this.headRot;
     r.earL.pivot.rotation.z = this.earLag;
     r.earR.pivot.rotation.z = this.earLag * 0.85;
 
-    r.uarmL.pivot.rotation.z = this.uarmLRot;
+    // Compensate each limb's intrinsic artwork restAngle AND parent bodyTilt!
+    // Result: 0 rad = straight down (-Y) symmetrically on ALL 3 forms A/B/C!
+    r.uarmL.pivot.rotation.z = this.uarmLRot - this.bodyTilt - r.restUarmL;
     r.farmL.pivot.rotation.z = this.farmLRot;
-    r.uarmR.pivot.rotation.z = this.uarmRRot;
+    r.uarmR.pivot.rotation.z = this.uarmRRot - this.bodyTilt - r.restUarmR;
     r.farmR.pivot.rotation.z = this.farmRRot;
 
-    r.thighL.pivot.rotation.z = this.thighLRot;
+    r.thighL.pivot.rotation.z = this.thighLRot - this.bodyTilt - r.restThighL;
     r.shinL.pivot.rotation.z = this.shinLRot;
-    r.thighR.pivot.rotation.z = this.thighRRot;
+    r.thighR.pivot.rotation.z = this.thighRRot - this.bodyTilt - r.restThighR;
     r.shinR.pivot.rotation.z = this.shinRRot;
 
     r.tail1.pivot.rotation.z = this.tail1Rot;
