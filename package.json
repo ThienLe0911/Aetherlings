@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Aetherlings — Modern Crisp 2D Pixel Exploration & Creature Training RPG",
+  "description": "Aetherlings: Bóng Tối Rừng Cổ — Three.js 2.5D Dark Enchanted Forest Action RPG (3 Ori-inspired Spirit Forms)",
   "scripts": {
     "sprites": "node scripts/generate-sprites.ts",
     "dev": "vite",
@@ -16,8 +16,12 @@
   "devDependencies": {
     "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
+    "@types/three": "^0.188.0",
     "typescript": "^5.8.2",
     "vite": "^6.2.0",
     "vitest": "^3.0.8"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
   }
 }

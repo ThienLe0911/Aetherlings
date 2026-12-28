@@ -1,0 +1,272 @@
+[
+  {
+    "id": "1-1",
+    "chapter": 1,
+    "order": 1,
+    "biome": "moonlit_grove",
+    "nameKey": "stage.1-1.name",
+    "chapterNameKey": "chapter.1.name",
+    "arenaRadius": 12.5,
+    "recommendedPower": 1,
+    "essenceReward": 55,
+    "isBossStage": false,
+    "storyBannerKey": "story.ch1_intro",
+    "pillars": [
+      { "id": "p1", "x": -6.2, "z": -3.2, "radius": 0.9 },
+      { "id": "p2", "x": 6.2, "z": -3.2, "radius": 0.9 },
+      { "id": "p3", "x": -5.6, "z": 5.0, "radius": 0.85 },
+      { "id": "p4", "x": 5.6, "z": 5.0, "radius": 0.85 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "stalker", "count": 3 }] },
+      { "spawns": [{ "archetype": "stalker", "count": 3 }, { "archetype": "spore", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "1-2",
+    "chapter": 1,
+    "order": 2,
+    "biome": "moonlit_grove",
+    "nameKey": "stage.1-2.name",
+    "chapterNameKey": "chapter.1.name",
+    "arenaRadius": 13.0,
+    "recommendedPower": 2,
+    "essenceReward": 72,
+    "isBossStage": false,
+    "pillars": [
+      { "id": "p1", "x": -4.8, "z": -4.4, "radius": 1.0 },
+      { "id": "p2", "x": 4.8, "z": 4.4, "radius": 1.0 },
+      { "id": "p3", "x": 5.2, "z": -4.2, "radius": 0.9 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "stalker", "count": 4 }, { "archetype": "spore", "count": 1 }] },
+      { "spawns": [{ "archetype": "golem", "count": 1 }, { "archetype": "stalker", "count": 3 }] },
+      { "spawns": [{ "archetype": "spore", "count": 3 }, { "archetype": "stalker", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "1-3",
+    "chapter": 1,
+    "order": 3,
+    "biome": "moonlit_grove",
+    "nameKey": "stage.1-3.name",
+    "chapterNameKey": "chapter.1.name",
+    "arenaRadius": 14.0,
+    "recommendedPower": 3,
+    "essenceReward": 130,
+    "isBossStage": true,
+    "bossId": "stag_lord",
+    "storyBannerKey": "story.boss_stag_lord",
+    "pillars": [
+      { "id": "p1", "x": -6.5, "z": -5.0, "radius": 1.05 },
+      { "id": "p2", "x": 6.5, "z": -5.0, "radius": 1.05 },
+      { "id": "p3", "x": -6.5, "z": 5.0, "radius": 1.05 },
+      { "id": "p4", "x": 6.5, "z": 5.0, "radius": 1.05 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "stalker", "count": 2 }], "bossId": "stag_lord" }
+    ]
+  },
+  {
+    "id": "2-1",
+    "chapter": 2,
+    "order": 4,
+    "biome": "spore_marsh",
+    "nameKey": "stage.2-1.name",
+    "chapterNameKey": "chapter.2.name",
+    "arenaRadius": 13.0,
+    "recommendedPower": 4,
+    "essenceReward": 88,
+    "isBossStage": false,
+    "storyBannerKey": "story.ch2_intro",
+    "pillars": [
+      { "id": "p1", "x": -4.2, "z": 0, "radius": 1.0 },
+      { "id": "p2", "x": 4.2, "z": 0, "radius": 1.0 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "spore", "count": 3 }, { "archetype": "stalker", "count": 3 }] },
+      { "spawns": [{ "archetype": "golem", "count": 1 }, { "archetype": "spore", "count": 3 }, { "archetype": "weaver", "count": 1 }] }
+    ]
+  },
+  {
+    "id": "2-2",
+    "chapter": 2,
+    "order": 5,
+    "biome": "spore_marsh",
+    "nameKey": "stage.2-2.name",
+    "chapterNameKey": "chapter.2.name",
+    "arenaRadius": 13.5,
+    "recommendedPower": 5,
+    "essenceReward": 105,
+    "isBossStage": false,
+    "pillars": [
+      { "id": "p1", "x": 0, "z": -5.5, "radius": 1.0 },
+      { "id": "p2", "x": -5.8, "z": 3.5, "radius": 1.0 },
+      { "id": "p3", "x": 5.8, "z": 3.5, "radius": 1.0 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "weaver", "count": 2 }, { "archetype": "spore", "count": 3 }] },
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "stalker", "count": 3 }] },
+      { "spawns": [{ "archetype": "weaver", "count": 2 }, { "archetype": "spore", "count": 3 }, { "archetype": "golem", "count": 1 }] }
+    ]
+  },
+  {
+    "id": "2-3",
+    "chapter": 2,
+    "order": 6,
+    "biome": "spore_marsh",
+    "nameKey": "stage.2-3.name",
+    "chapterNameKey": "chapter.2.name",
+    "arenaRadius": 14.5,
+    "recommendedPower": 6,
+    "essenceReward": 180,
+    "isBossStage": true,
+    "bossId": "spore_sovereign",
+    "storyBannerKey": "story.boss_spore_sovereign",
+    "pillars": [
+      { "id": "p1", "x": -6.8, "z": 0, "radius": 1.05 },
+      { "id": "p2", "x": 6.8, "z": 0, "radius": 1.05 },
+      { "id": "p3", "x": 0, "z": -6.5, "radius": 1.05 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "spore", "count": 2 }], "bossId": "spore_sovereign" }
+    ]
+  },
+  {
+    "id": "3-1",
+    "chapter": 3,
+    "order": 7,
+    "biome": "runic_ruins",
+    "nameKey": "stage.3-1.name",
+    "chapterNameKey": "chapter.3.name",
+    "arenaRadius": 13.5,
+    "recommendedPower": 7,
+    "essenceReward": 124,
+    "isBossStage": false,
+    "storyBannerKey": "story.ch3_intro",
+    "pillars": [
+      { "id": "p1", "x": -5.0, "z": -4.0, "radius": 1.1 },
+      { "id": "p2", "x": 5.0, "z": -4.0, "radius": 1.1 },
+      { "id": "p3", "x": -5.0, "z": 4.0, "radius": 1.1 },
+      { "id": "p4", "x": 5.0, "z": 4.0, "radius": 1.1 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "weaver", "count": 2 }] },
+      { "spawns": [{ "archetype": "stalker", "count": 4 }, { "archetype": "weaver", "count": 2 }, { "archetype": "spore", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "3-2",
+    "chapter": 3,
+    "order": 8,
+    "biome": "runic_ruins",
+    "nameKey": "stage.3-2.name",
+    "chapterNameKey": "chapter.3.name",
+    "arenaRadius": 14.0,
+    "recommendedPower": 8,
+    "essenceReward": 142,
+    "isBossStage": false,
+    "pillars": [
+      { "id": "p1", "x": 0, "z": 0, "radius": 1.2 },
+      { "id": "p2", "x": -6.5, "z": -4.5, "radius": 0.95 },
+      { "id": "p3", "x": 6.5, "z": 4.5, "radius": 0.95 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "spore", "count": 3 }] },
+      { "spawns": [{ "archetype": "weaver", "count": 3 }, { "archetype": "stalker", "count": 4 }] },
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "weaver", "count": 2 }, { "archetype": "spore", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "3-3",
+    "chapter": 3,
+    "order": 9,
+    "biome": "runic_ruins",
+    "nameKey": "stage.3-3.name",
+    "chapterNameKey": "chapter.3.name",
+    "arenaRadius": 15.0,
+    "recommendedPower": 9,
+    "essenceReward": 235,
+    "isBossStage": true,
+    "bossId": "runic_colossus",
+    "storyBannerKey": "story.boss_runic_colossus",
+    "pillars": [
+      { "id": "p1", "x": -7.2, "z": -4.8, "radius": 1.15 },
+      { "id": "p2", "x": 7.2, "z": -4.8, "radius": 1.15 },
+      { "id": "p3", "x": -7.2, "z": 4.8, "radius": 1.15 },
+      { "id": "p4", "x": 7.2, "z": 4.8, "radius": 1.15 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "weaver", "count": 2 }], "bossId": "runic_colossus" }
+    ]
+  },
+  {
+    "id": "4-1",
+    "chapter": 4,
+    "order": 10,
+    "biome": "aetherion_sanctum",
+    "nameKey": "stage.4-1.name",
+    "chapterNameKey": "chapter.4.name",
+    "arenaRadius": 14.0,
+    "recommendedPower": 10,
+    "essenceReward": 165,
+    "isBossStage": false,
+    "storyBannerKey": "story.ch4_intro",
+    "pillars": [
+      { "id": "p1", "x": -5.5, "z": -4.5, "radius": 1.0 },
+      { "id": "p2", "x": 5.5, "z": -4.5, "radius": 1.0 },
+      { "id": "p3", "x": -5.5, "z": 4.5, "radius": 1.0 },
+      { "id": "p4", "x": 5.5, "z": 4.5, "radius": 1.0 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "weaver", "count": 3 }, { "archetype": "golem", "count": 2 }] },
+      { "spawns": [{ "archetype": "stalker", "count": 4 }, { "archetype": "spore", "count": 3 }, { "archetype": "weaver", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "4-2",
+    "chapter": 4,
+    "order": 11,
+    "biome": "aetherion_sanctum",
+    "nameKey": "stage.4-2.name",
+    "chapterNameKey": "chapter.4.name",
+    "arenaRadius": 14.5,
+    "recommendedPower": 11,
+    "essenceReward": 195,
+    "isBossStage": false,
+    "pillars": [
+      { "id": "p1", "x": -6.2, "z": -2.5, "radius": 1.0 },
+      { "id": "p2", "x": 6.2, "z": -2.5, "radius": 1.0 },
+      { "id": "p3", "x": -5.6, "z": 5.8, "radius": 0.95 },
+      { "id": "p4", "x": 5.6, "z": 5.8, "radius": 0.95 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "weaver", "count": 3 }] },
+      { "spawns": [{ "archetype": "stalker", "count": 5 }, { "archetype": "spore", "count": 3 }] },
+      { "spawns": [{ "archetype": "golem", "count": 2 }, { "archetype": "weaver", "count": 3 }, { "archetype": "spore", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "4-3",
+    "chapter": 4,
+    "order": 12,
+    "biome": "aetherion_sanctum",
+    "nameKey": "stage.4-3.name",
+    "chapterNameKey": "chapter.4.name",
+    "arenaRadius": 15.5,
+    "recommendedPower": 12,
+    "essenceReward": 360,
+    "isBossStage": true,
+    "bossId": "aetherion_reborn",
+    "storyBannerKey": "story.boss_aetherion",
+    "pillars": [
+      { "id": "p1", "x": -7.8, "z": -5.5, "radius": 1.05 },
+      { "id": "p2", "x": 7.8, "z": -5.5, "radius": 1.05 },
+      { "id": "p3", "x": -7.8, "z": 5.5, "radius": 1.05 },
+      { "id": "p4", "x": 7.8, "z": 5.5, "radius": 1.05 }
+    ],
+    "waves": [
+      { "spawns": [{ "archetype": "weaver", "count": 2 }], "bossId": "aetherion_reborn" }
+    ]
+  }
+]
