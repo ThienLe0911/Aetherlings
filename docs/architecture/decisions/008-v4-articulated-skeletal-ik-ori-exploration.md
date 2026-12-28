@@ -17,5 +17,13 @@ Chủ dự án phản hồi bản V3 vẫn có cảm giác "ghép tấm hình r�
 Triển khai **Option A** trong `src/v4/` (giữ nguyên `src/v1..v3` và toàn bộ 187 unit tests). `src/v4/domain/**` thuần TypeScript 100%, không import DOM hay Three.js.
 
 ## Consequences
-- Không dùng cutout PNG tĩnh cho nhân vật hay quái nữa; mọi khung đều là chuyển động khớp xương 2-Bone IK & Verlet liên tục.
+- Không dùng cutout PNG tĩnh nguyên người cho nhân vật hay quái nữa; mọi chuyển động đều là khớp xương liên tục.
 - Bổ sung loop khám phá thực thụ: 14 bệ rễ cây, 1 tường gai phá được, 3 Bia Ký Ức, 3 Ấn Linh Hồn, Bệ Cổ Ngữ mở Cổng Phong Ấn và Trái Tim Ký Ức ở Thánh Địa phía Đông.
+
+## Update V4.5 (2026-12-28) — Nâng cấp lên GPU Three.js Spine/Live2D Painted Multi-Part Bone Tree
+Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cần xử lý Spine/Live2D tách sprite thành từng mảnh nhỏ", "góc chơi hơi to"), hệ thống hiển thị nhân vật & Sói đã được nâng cấp từ Canvas2D procedural vector (`OriSkeletonPainter`/`WolfSkeletonPainter`) sang **GPU-native Three.js Spine/Live2D Multi-Part Painted Sprite Rig**:
+- `scripts/slice-spine-parts.py` tách 4 bức artwork đã duyệt thành **39 mảnh PNG mềm biên** tại `public/assets/v4/spine/*.png` + `src/v4/engine/spineManifest.ts`.
+- `src/v4/engine/spineRigUtils.ts`: `DeformableSpriteMesh` (biến dạng đỉnh Live2D cho đuôi, khăn quàng Hồ Ly, áo choàng Hiệp Sĩ Lá, co duỗi chi) + `DynamicBladeRibbon` (ShaderMaterial dải vệt kiếm 3D mềm).
+- `src/v4/engine/oriSpineRig.ts` & `src/v4/engine/wolfSpineRig.ts`: cây xương phân cấp `THREE.Group` dùng damping hàm mũ `60–120fps`.
+- `src/v4/domain/explorationSim.ts`: giảm ~35% tốc độ & trọng lực (`gravity = 22.0`) cho cảm giác *Ori* êm ái dễ đọc.
+- `src/v4/engine/oriWorldRenderer.ts`: kéo camera mặc định từ `Z = 22.0` ra **`Z = 31.5`** (`fov = 40°`) kèm cổ thụ `18.5–25.5m` & lớp dương xỉ tiền cảnh.

@@ -11,13 +11,12 @@ import {
   createSoftShadowTexture,
   createWispTexture
 } from '../../v3/engine/vfxTextures';
-import { OriSkeletonPainter } from './oriSkeletonPainter';
-import { WolfSkeletonPainter } from './wolfSkeletonPainter';
+import { OriSpineRig } from './oriSpineRig';
+import type { SpinePartKey } from './spineManifest';
+import { WolfSpineRig, loadWolfSpineTextures } from './wolfSpineRig';
 
 interface WolfVisualNode {
-  painter: WolfSkeletonPainter;
-  tex: THREE.CanvasTexture;
-  mesh: THREE.Mesh;
+  rig: WolfSpineRig;
   shadow: THREE.Mesh;
   hpBg: THREE.Mesh;
   hpFill: THREE.Mesh;
@@ -103,37 +102,88 @@ function createPaintedGateArchTexture(): THREE.CanvasTexture {
   c.width = 512;
   c.height = 640;
   const ctx = c.getContext('2d')!;
-  // Ornate ancient carved mossy stone archway
-  const sg = ctx.createLinearGradient(0, 0, 512, 640);
-  sg.addColorStop(0, '#365458');
-  sg.addColorStop(0.5, '#1f333a');
-  sg.addColorStop(1, '#101d24');
+  // Ornate ancient carved mossy stone archway with painterly chisel shading & hanging vines
+  const sg = ctx.createLinearGradient(76, 20, 436, 640);
+  sg.addColorStop(0, '#446a6d');
+  sg.addColorStop(0.35, '#253c43');
+  sg.addColorStop(0.75, '#15252c');
+  sg.addColorStop(1, '#0b151a');
   ctx.fillStyle = sg;
-  // Left & Right carved pillars + gothic arch top
   ctx.beginPath();
-  ctx.moveTo(76, 640);
-  ctx.lineTo(76, 230);
-  ctx.quadraticCurveTo(76, 42, 256, 24);
-  ctx.quadraticCurveTo(436, 42, 436, 230);
-  ctx.lineTo(436, 640);
+  ctx.moveTo(64, 640);
+  ctx.lineTo(72, 230);
+  ctx.quadraticCurveTo(72, 34, 256, 16);
+  ctx.quadraticCurveTo(440, 34, 440, 230);
+  ctx.lineTo(448, 640);
   ctx.lineTo(348, 640);
   ctx.lineTo(348, 242);
-  ctx.quadraticCurveTo(348, 128, 256, 114);
-  ctx.quadraticCurveTo(164, 128, 164, 242);
+  ctx.quadraticCurveTo(348, 126, 256, 112);
+  ctx.quadraticCurveTo(164, 126, 164, 242);
   ctx.lineTo(164, 640);
   ctx.closePath();
   ctx.fill();
 
+  // Inner stone bevel highlight
+  ctx.strokeStyle = 'rgba(148, 215, 224, 0.24)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(164, 640);
+  ctx.lineTo(164, 242);
+  ctx.quadraticCurveTo(164, 126, 256, 112);
+  ctx.quadraticCurveTo(348, 126, 348, 242);
+  ctx.lineTo(348, 640);
+  ctx.stroke();
+
+  // Subtle carved stone masonry joints
+  ctx.strokeStyle = 'rgba(6, 16, 22, 0.5)';
+  ctx.lineWidth = 3;
+  for (const ry of [280, 360, 445, 535]) {
+    ctx.beginPath();
+    ctx.moveTo(72, ry);
+    ctx.lineTo(164, ry);
+    ctx.moveTo(348, ry);
+    ctx.lineTo(440, ry);
+    ctx.stroke();
+  }
+
+  // Lush moss cushions draping across arch crown & ledges
+  for (const [mx, my, rx, ry] of [
+    [168, 86, 56, 22], [256, 40, 74, 26], [344, 88, 52, 22],
+    [118, 246, 48, 18], [394, 264, 48, 18], [116, 468, 42, 16], [404, 492, 42, 16]
+  ]) {
+    const mg = ctx.createRadialGradient(mx, my - 4, 4, mx, my, rx);
+    mg.addColorStop(0, 'rgba(110, 188, 128, 0.85)');
+    mg.addColorStop(0.6, 'rgba(48, 108, 76, 0.82)');
+    mg.addColorStop(1, 'rgba(20, 46, 36, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Hanging glowing cyan spirit vines
+  ctx.lineCap = 'round';
+  for (const [vx, vy, len] of [[126, 246, 95], [148, 198, 72], [362, 196, 86], [388, 266, 110]]) {
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy);
+    ctx.quadraticCurveTo(vx + 8, vy + len * 0.5, vx - 4, vy + len);
+    ctx.stroke();
+  }
+
   // Glowing cyan carved rune sigils
-  ctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+  ctx.strokeStyle = 'rgba(110, 238, 255, 0.84)';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(256, 68, 22, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(120, 260);
+  ctx.moveTo(256, 38);
+  ctx.lineTo(256, 98);
+  ctx.moveTo(120, 270);
   ctx.lineTo(120, 560);
-  ctx.moveTo(392, 260);
+  ctx.moveTo(392, 270);
   ctx.lineTo(392, 560);
   ctx.stroke();
 
@@ -147,29 +197,36 @@ function createPaintedLoreStoneTexture(): THREE.CanvasTexture {
   c.width = 160;
   c.height = 256;
   const ctx = c.getContext('2d')!;
-  const g = ctx.createLinearGradient(0, 0, 160, 256);
-  g.addColorStop(0, '#3a575b');
-  g.addColorStop(0.6, '#1f3339');
-  g.addColorStop(1, '#101d23');
+  const g = ctx.createLinearGradient(28, 20, 132, 256);
+  g.addColorStop(0, '#466a6d');
+  g.addColorStop(0.55, '#20373f');
+  g.addColorStop(1, '#0c171d');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(28, 256);
-  ctx.lineTo(36, 64);
-  ctx.quadraticCurveTo(80, 14, 124, 64);
-  ctx.lineTo(132, 256);
+  ctx.moveTo(24, 256);
+  ctx.lineTo(34, 68);
+  ctx.quadraticCurveTo(80, 12, 126, 68);
+  ctx.lineTo(136, 256);
   ctx.closePath();
   ctx.fill();
-  // Mossy crown
-  ctx.fillStyle = 'rgba(72, 134, 96, 0.78)';
+  // Soft moss crown & base ferns
+  const mg = ctx.createRadialGradient(80, 44, 6, 80, 54, 52);
+  mg.addColorStop(0, 'rgba(112, 192, 128, 0.9)');
+  mg.addColorStop(0.7, 'rgba(42, 98, 70, 0.78)');
+  mg.addColorStop(1, 'rgba(18, 42, 34, 0)');
+  ctx.fillStyle = mg;
   ctx.beginPath();
-  ctx.ellipse(80, 48, 38, 16, 0, 0, Math.PI * 2);
+  ctx.ellipse(80, 54, 50, 26, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Subtle carved lines
-  ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
+  // Delicate glowing cyan rune glyph
+  ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(80, 88);
-  ctx.lineTo(80, 210);
+  ctx.moveTo(80, 92);
+  ctx.lineTo(80, 212);
+  ctx.moveTo(62, 122);
+  ctx.lineTo(80, 102);
+  ctx.lineTo(98, 122);
   ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -222,13 +279,12 @@ export class OriWorldRenderer {
   private fireflyBase: Float32Array | null = null;
   private particlePoints: THREE.Points | null = null;
 
-  private heroPainter: OriSkeletonPainter;
-  private heroTex: THREE.CanvasTexture;
-  private heroMesh: THREE.Mesh;
+  private heroRig: OriSpineRig;
   private heroShadow: THREE.Mesh;
   private heroLight: THREE.PointLight;
   private slashLight: THREE.PointLight;
 
+  private wolfTexMap: Record<SpinePartKey, THREE.Texture>;
   private wolfNodes = new Map<string, WolfVisualNode>();
   private brambleMesh!: THREE.Mesh;
   private sealNodes = new Map<string, SealNode>();
@@ -256,11 +312,11 @@ export class OriWorldRenderer {
     const baseUrl = import.meta.env?.BASE_URL ?? './';
     const loader = new THREE.TextureLoader();
 
-    this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 140);
-    this.camera.position.set(initialState.hero.x, 4.4, 22.0);
+    this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 180);
+    this.camera.position.set(initialState.hero.x, 6.2, 31.5);
 
     this.scene.background = new THREE.Color(0x06131c);
-    this.scene.fog = new THREE.FogExp2(0x071824, 0.013);
+    this.scene.fog = new THREE.FogExp2(0x071824, 0.0105);
     this.scene.add(this.worldGroup);
     this.worldGroup.add(this.fxGroup);
 
@@ -272,21 +328,15 @@ export class OriWorldRenderer {
     this.wispTex = createWispTexture();
     this.shadowTex = createSoftShadowTexture();
 
-    // Dynamic articulated Ori Hero Skeleton (512x512 Retina CanvasTexture)
-    this.heroPainter = new OriSkeletonPainter();
-    this.heroTex = new THREE.CanvasTexture(this.heroPainter.canvas);
-    this.heroTex.colorSpace = THREE.SRGBColorSpace;
-    this.heroTex.minFilter = THREE.LinearFilter;
-    this.heroTex.magFilter = THREE.LinearFilter;
+    // GPU-native Spine/Live2D Multi-Part Painted Ori Hero Rig (Forms A/B/C)
+    this.heroRig = new OriSpineRig(loader, baseUrl, this.wispTex);
+    this.worldGroup.add(this.heroRig.root);
+    this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh);
 
-    this.heroMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.35, 4.35),
-      new THREE.MeshBasicMaterial({ map: this.heroTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
-    );
-    this.heroMesh.position.z = 0.25;
-    this.worldGroup.add(this.heroMesh);
+    // Preload shared 7-part painted Shadow Briar Wolf Spine textures
+    this.wolfTexMap = loadWolfSpineTextures(loader, baseUrl);
 
-    const shGeo = new THREE.PlaneGeometry(2.6, 0.8);
+    const shGeo = new THREE.PlaneGeometry(2.1, 0.65);
     shGeo.rotateX(-Math.PI / 2);
     this.heroShadow = new THREE.Mesh(
       shGeo,
@@ -294,9 +344,9 @@ export class OriWorldRenderer {
     );
     this.worldGroup.add(this.heroShadow);
 
-    this.heroLight = new THREE.PointLight(0x7ef9ff, 3.4, 12, 1.5);
+    this.heroLight = new THREE.PointLight(0x7ef9ff, 3.8, 14, 1.45);
     this.worldGroup.add(this.heroLight);
-    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 14, 1.4);
+    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 16, 1.35);
     this.worldGroup.add(this.slashLight);
 
     this.buildValleyWorld(baseUrl, loader, initialState);
@@ -304,14 +354,14 @@ export class OriWorldRenderer {
   }
 
   private buildValleyWorld(baseUrl: string, loader: THREE.TextureLoader, state: V4ExplorationState): void {
-    // Parallax Forest Backdrop (follows camera gently so valley feels infinite)
+    // Expansive Parallax Forest Backdrop sized for wide Z=31.5 panoramic camera
     const bgTex = loader.load(`${baseUrl}assets/v3/bg_forest_wide.jpg`);
     bgTex.colorSpace = THREE.SRGBColorSpace;
     this.bgMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(118, 52),
+      new THREE.PlaneGeometry(170, 82),
       new THREE.MeshBasicMaterial({ map: bgTex, depthWrite: false })
     );
-    this.bgMesh.position.set(0, 9.0, -24);
+    this.bgMesh.position.set(0, 14.5, -26);
     this.worldGroup.add(this.bgMesh);
 
     const treeTex = loader.load(`${baseUrl}assets/v3/tree_ancient.png`);
@@ -323,47 +373,59 @@ export class OriWorldRenderer {
     const rootTex = loader.load(`${baseUrl}assets/v3/prop_3.png`);
     rootTex.colorSpace = THREE.SRGBColorSpace;
 
-    // Far misty ancient trees spanning the entire 95m valley
-    for (let x = -48; x <= 50; x += 11.5) {
-      const idx = Math.round((x + 48) / 11.5);
-      const h = 16.0 + (idx % 3) * 1.9;
+    // Towering far misty ancient trees spanning beyond both edges of the valley
+    for (let x = -58; x <= 60; x += 12.5) {
+      const idx = Math.round((x + 58) / 12.5);
+      const h = 21.5 + (idx % 3) * 2.2;
       const flip = idx % 2 === 0 ? 1 : -1;
-      const mat = createTreeWindMaterial(treeTex, new THREE.Color(0.56, 0.74, 0.84), 0.24, 0.82, idx * 1.3);
+      const mat = createTreeWindMaterial(treeTex, new THREE.Color(0.54, 0.74, 0.85), 0.28, 0.78, idx * 1.3);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 1.6, -10.5);
+      mesh.position.set(x, h * 0.5 - 2.0, -11.5);
       this.worldGroup.add(mesh);
       this.swayMats.push(mat);
     }
 
-    // Midground majestic framing ancient trees
-    const midXs = [-43, -30, -16, -2, 12, 26, 38, 46];
+    // Midground majestic framing ancient trees (tall cathedral canopy!)
+    const midXs = [-53, -43, -30, -16, -2, 12, 26, 38, 46, 54];
     midXs.forEach((x, i) => {
-      const h = 14.5 + (i % 3) * 1.8;
+      const h = 18.5 + (i % 3) * 2.25;
       const flip = i % 2 === 0 ? 1 : -1;
       const tint = x > 32 ? new THREE.Color(1.05, 1.08, 0.96) : new THREE.Color(0.92, 0.98, 1.0);
-      const mat = createTreeWindMaterial(treeTex, tint, 0.28, 1.0, i * 1.7);
+      const mat = createTreeWindMaterial(treeTex, tint, 0.34, 0.95, i * 1.7);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 0.9, -4.0);
+      mesh.position.set(x, h * 0.5 - 1.0, -4.2);
       this.worldGroup.add(mesh);
       this.swayMats.push(mat);
     });
 
-    // Seamless velvety mossy ground across entire valley
+    // Seamless velvety mossy ground across entire expanded valley (150m)
     const groundTex = createMossGroundTexture();
-    groundTex.repeat.set(9, 1);
+    groundTex.repeat.set(11, 1);
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(118, 7.6),
+      new THREE.PlaneGeometry(150, 8.8),
       new THREE.MeshBasicMaterial({ map: groundTex, transparent: true })
     );
-    ground.position.set(1, -3.55, 0.05);
+    ground.position.set(1, -4.1, 0.05);
     this.worldGroup.add(ground);
 
     const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(120, 4.5),
-      new THREE.MeshBasicMaterial({ color: 0x050e17, transparent: true, opacity: 0.92 })
+      new THREE.PlaneGeometry(152, 6.0),
+      new THREE.MeshBasicMaterial({ color: 0x050e17, transparent: true, opacity: 0.94 })
     );
-    water.position.set(1, -5.9, 0.5);
+    water.position.set(1, -6.9, 0.5);
     this.worldGroup.add(water);
+
+    // Subtle dark foreground swaying ferns for rich Ori multi-plane parallax depth
+    for (let x = -48; x <= 52; x += 14.5) {
+      const idx = Math.round((x + 48) / 14.5);
+      const fw = 5.4 + (idx % 2) * 1.3;
+      const mat = createTreeWindMaterial(fernTex, new THREE.Color(0.085, 0.165, 0.2), 0.2, 1.15, idx * 2.1);
+      const fg = new THREE.Mesh(new THREE.PlaneGeometry(fw * (idx % 2 === 0 ? 1 : -1), fw * 0.68), mat);
+      fg.position.set(x, -1.65, 3.2);
+      fg.renderOrder = 40;
+      this.worldGroup.add(fg);
+      this.swayMats.push(mat);
+    }
 
     // Lush ferns & glowing mushrooms lining the ground
     for (let x = -42; x <= 44; x += 6.8) {
@@ -658,21 +720,11 @@ export class OriWorldRenderer {
     const found = this.wolfNodes.get(w.id);
     if (found) return found;
 
-    const painter = new WolfSkeletonPainter();
-    const tex = new THREE.CanvasTexture(painter.canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-
+    const rig = new WolfSpineRig(this.wolfTexMap, w.scale, this.wispTex);
     const group = new THREE.Group();
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.2 * w.scale, 3.15 * w.scale),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
-    );
-    mesh.position.y = 1.25 * w.scale;
-    group.add(mesh);
+    group.add(rig.group);
 
-    const shGeo = new THREE.PlaneGeometry(3.0 * w.scale, 0.85 * w.scale);
+    const shGeo = new THREE.PlaneGeometry(3.2 * w.scale, 0.82 * w.scale);
     shGeo.rotateX(-Math.PI / 2);
     const shadow = new THREE.Mesh(
       shGeo,
@@ -694,12 +746,12 @@ export class OriWorldRenderer {
     group.add(hpBg, hpFill);
 
     this.worldGroup.add(group);
-    const node: WolfVisualNode = { painter, tex, mesh, shadow, hpBg, hpFill, group };
+    const node: WolfVisualNode = { rig, shadow, hpBg, hpFill, group };
     this.wolfNodes.set(w.id, node);
     return node;
   }
 
-  public render(state: V4ExplorationState, dt: number): void {
+  public render(state: V4ExplorationState, dt: number, drawFrame = true): void {
     const t = state.time;
 
     for (const m of this.swayMats) m.uniforms.uTime.value = t;
@@ -715,75 +767,62 @@ export class OriWorldRenderer {
       attr.needsUpdate = true;
     }
 
-    // Hero dynamic 2-Bone IK + Verlet skeletal frame update!
+    // Hero GPU Spine/Live2D multi-part painted rig + 3D swept blade ribbon!
     const h = state.hero;
     const fCfg = V4_FORMS[h.form];
-    this.heroPainter.draw(state, dt);
-    this.heroTex.needsUpdate = true;
-
-    this.heroMesh.position.set(h.x, h.y + 1.84, 0.25);
-    this.heroMesh.scale.x = h.facing;
+    this.heroRig.update(state, dt);
     this.heroShadow.position.set(h.x, 0.04, 0.1);
     this.heroShadow.scale.setScalar(Math.max(0.32, 1 - h.y * 0.08));
 
     this.heroLight.color.set(fCfg.glow);
-    this.heroLight.position.set(h.x, h.y + 1.8, 2.5);
+    this.heroLight.position.set(h.x, h.y + 1.5, 2.5);
     this.slashLight.color.set(fCfg.glow);
-    this.slashLight.position.set(h.x + h.facing * 2.2, h.y + 1.8, 2.2);
+    this.slashLight.position.set(h.x + h.facing * 1.9, h.y + 1.5, 2.2);
     this.slashLight.intensity =
-      h.attackPhase === 'swing' ? (h.action === 'skill1' ? 11 : 7) : Math.max(0, this.slashLight.intensity - dt * 28);
+      h.attackPhase === 'swing' ? (h.action === 'skill1' ? 12 : 7.5) : Math.max(0, this.slashLight.intensity - dt * 26);
 
-    // Dash afterimage trail snapshot
+    // Soft luminous dash echo rings (zero Canvas2D snapshot cost!)
     this.afterimageTimer -= dt;
     if ((h.action === 'dash' || (h.action === 'skill1' && h.attackPhase === 'swing')) && this.afterimageTimer <= 0) {
-      this.afterimageTimer = 0.04;
-      const cCopy = document.createElement('canvas');
-      cCopy.width = 256;
-      cCopy.height = 256;
-      cCopy.getContext('2d')!.drawImage(this.heroPainter.canvas, 0, 0, 256, 256);
-      const gt = new THREE.CanvasTexture(cCopy);
-      gt.colorSpace = THREE.SRGBColorSpace;
+      this.afterimageTimer = 0.05;
       const gm = new THREE.Mesh(
-        new THREE.PlaneGeometry(4.35, 4.35),
+        new THREE.PlaneGeometry(2.6, 2.8),
         new THREE.MeshBasicMaterial({
-          map: gt,
+          map: this.wispTex,
           color: fCfg.glow,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.45,
           blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
+          depthWrite: false
         })
       );
-      gm.position.set(h.x, h.y + 1.84, 0.12);
-      gm.scale.x = h.facing;
+      gm.position.set(h.x - h.facing * 0.3, h.y + 1.35, 0.12);
+      gm.renderOrder = 8;
       this.fxGroup.add(gm);
-      this.afterimages.push({ mesh: gm, age: 0, maxAge: 0.25 });
+      this.afterimages.push({ mesh: gm, age: 0, maxAge: 0.28 });
     }
     this.afterimages = this.afterimages.filter((a) => {
       a.age += dt;
       if (a.age >= a.maxAge) {
         this.fxGroup.remove(a.mesh);
         a.mesh.geometry.dispose();
-        (a.mesh.material as THREE.MeshBasicMaterial).map?.dispose();
         (a.mesh.material as THREE.Material).dispose();
         return false;
       }
-      (a.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - a.age / a.maxAge) * 0.4;
+      const p = a.age / a.maxAge;
+      (a.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.45;
+      a.mesh.scale.setScalar(1 + p * 0.35);
       return true;
     });
 
-    // Update 4-Legged Articulated Shadow Wolves
+    // Update 7-Part Articulated Painted Shadow Wolves
     for (const w of state.wolves) {
       const node = this.getOrCreateWolfNode(w);
       node.group.visible = w.alive || w.dissolveTimer > 0;
       if (!node.group.visible) continue;
 
-      node.painter.draw(w, dt);
-      node.tex.needsUpdate = true;
-
+      node.rig.update(w, dt);
       node.group.position.set(w.x, w.y, 0.18);
-      node.mesh.scale.x = w.facing;
       node.hpBg.visible = w.alive;
       node.hpFill.visible = w.alive;
       if (w.alive) {
@@ -923,30 +962,35 @@ export class OriWorldRenderer {
       }
     }
 
-    // Predictive wide scrolling camera
-    const targetZ = this.wideMode ? 22.0 : 14.5;
+    // Panoramic wide scrolling camera (Ori vast forest vista!)
+    const targetZ = this.wideMode ? 31.5 : 17.0;
     const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity : 0;
     const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.6 : 0;
-    const camTargetX = Math.max(-34, Math.min(36, h.x + h.facing * 2.8)) + shakeX;
-    const camTargetY = Math.max(3.6, (this.wideMode ? 4.4 : 3.2) + h.y * 0.52) + shakeY;
+    const minCamX = this.wideMode ? -30 : -38;
+    const maxCamX = this.wideMode ? 32 : 40;
+    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 3.4)) + shakeX;
+    const camTargetY = (this.wideMode ? Math.max(5.4, 6.2 + h.y * 0.44) : Math.max(2.9, 3.3 + h.y * 0.48)) + shakeY;
 
-    this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 4.5);
-    this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 4.5);
-    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 4.0);
-    this.camera.lookAt(this.camera.position.x, this.camera.position.y - 0.85, 0);
+    this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 3.8);
+    this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 3.8);
+    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 3.2);
+    this.camera.lookAt(this.camera.position.x, this.camera.position.y - (this.wideMode ? 1.5 : 0.7), 0);
 
     // Subtle parallax background drift following camera
-    this.bgMesh.position.x = this.camera.position.x * 0.68;
+    this.bgMesh.position.x = this.camera.position.x * 0.72;
 
-    if (this.composer) this.composer.render();
-    else if (this.renderer) this.renderer.render(this.scene, this.camera);
+    if (drawFrame) {
+      if (this.composer) this.composer.render();
+      else if (this.renderer) this.renderer.render(this.scene, this.camera);
+    }
   }
 
   public dispose(): void {
-    this.heroTex.dispose();
+    this.heroRig.dispose();
     this.wispTex.dispose();
     this.shadowTex.dispose();
-    for (const wn of this.wolfNodes.values()) wn.tex.dispose();
+    for (const wn of this.wolfNodes.values()) wn.rig.dispose();
+    for (const t of Object.values(this.wolfTexMap)) t.dispose();
     this.composer?.dispose();
     this.renderer?.dispose();
   }

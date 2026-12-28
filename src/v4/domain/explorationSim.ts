@@ -40,11 +40,11 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'moonlit',
     order: 1,
     name: 'Nguyệt Linh',
-    moveSpeed: 9.8,
-    jumpVel: 15.6,
-    doubleJumpVel: 14.2,
-    dashSpeed: 22.0,
-    dashCooldown: 0.65,
+    moveSpeed: 6.4,
+    jumpVel: 12.2,
+    doubleJumpVel: 11.2,
+    dashSpeed: 15.0,
+    dashCooldown: 0.72,
     atk: 26,
     brambleDmg: 1,
     color: '#e8fbff',
@@ -54,11 +54,11 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'fox',
     order: 2,
     name: 'Hồ Ly',
-    moveSpeed: 12.2,
-    jumpVel: 16.4,
-    doubleJumpVel: 15.0,
-    dashSpeed: 28.5,
-    dashCooldown: 0.42,
+    moveSpeed: 7.8,
+    jumpVel: 12.8,
+    doubleJumpVel: 11.8,
+    dashSpeed: 19.0,
+    dashCooldown: 0.48,
     atk: 28,
     brambleDmg: 1,
     color: '#e0f7ff',
@@ -68,11 +68,11 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'knight',
     order: 3,
     name: 'Hiệp Sĩ Lá',
-    moveSpeed: 8.6,
-    jumpVel: 14.8,
-    doubleJumpVel: 13.4,
-    dashSpeed: 19.5,
-    dashCooldown: 0.78,
+    moveSpeed: 5.6,
+    jumpVel: 11.6,
+    doubleJumpVel: 10.6,
+    dashSpeed: 13.5,
+    dashCooldown: 0.85,
     atk: 34,
     brambleDmg: 2, // Shatters Bramble Wall in 1 strike!
     color: '#c9f8e1',
@@ -94,46 +94,46 @@ interface AttackSpec {
 
 export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1', AttackSpec> = {
   attack1: {
-    anticipation: 0.065,
-    swing: 0.125,
-    followThrough: 0.14,
+    anticipation: 0.085,
+    swing: 0.165,
+    followThrough: 0.19,
     rangeX: 3.4,
     rangeY: 2.3,
     dmgMult: 1.0,
-    lungeVx: 6.2,
+    lungeVx: 4.2,
     hitStop: 0.032,
     shake: 0.14
   },
   attack2: {
-    anticipation: 0.055,
-    swing: 0.12,
-    followThrough: 0.135,
+    anticipation: 0.075,
+    swing: 0.16,
+    followThrough: 0.18,
     rangeX: 3.6,
     rangeY: 2.6,
     dmgMult: 1.28,
-    lungeVx: 7.4,
+    lungeVx: 5.0,
     hitStop: 0.038,
     shake: 0.2
   },
   attack3: {
-    anticipation: 0.085,
-    swing: 0.15,
-    followThrough: 0.18,
+    anticipation: 0.11,
+    swing: 0.2,
+    followThrough: 0.24,
     rangeX: 4.2,
     rangeY: 2.9,
     dmgMult: 1.75,
-    lungeVx: 10.0,
+    lungeVx: 6.8,
     hitStop: 0.055,
     shake: 0.3
   },
   skill1: {
-    anticipation: 0.075,
-    swing: 0.17,
-    followThrough: 0.22,
+    anticipation: 0.1,
+    swing: 0.22,
+    followThrough: 0.28,
     rangeX: 4.6,
     rangeY: 3.4,
     dmgMult: 2.15,
-    lungeVx: 14.0,
+    lungeVx: 9.5,
     hitStop: 0.065,
     shake: 0.35
   }
@@ -429,10 +429,10 @@ export function startV4Attack(state: V4ExplorationState, kind: 'combo' | 'skill1
     h.iframeTimer = Math.max(h.iframeTimer, 0.28);
     h.queuedAttack = false;
     if (h.form === 'moonlit') {
-      h.vy = Math.max(h.vy, 7.2);
+      h.vy = Math.max(h.vy, 5.6);
       h.grounded = false;
     } else if (h.form === 'fox') {
-      h.vx = h.facing * 18.0;
+      h.vx = h.facing * 12.5;
     }
     return true;
   }
@@ -463,7 +463,7 @@ export function startV4Attack(state: V4ExplorationState, kind: 'combo' | 'skill1
   h.attackProgress = 0;
   h.attackDuration = sp.anticipation + sp.swing + sp.followThrough;
   h.attackHitIds = [];
-  h.comboWindowTimer = 0.68;
+  h.comboWindowTimer = 0.82;
   h.queuedAttack = false;
   return true;
 }
@@ -473,7 +473,7 @@ export function triggerV4Dash(state: V4ExplorationState, moveX?: number): boolea
   if (h.dashCooldown > 0 || h.dashTimer > 0) return false;
   const cfg = V4_FORMS[h.form];
   if (moveX && Math.abs(moveX) > 0.1) h.facing = moveX > 0 ? 1 : -1;
-  h.dashTimer = 0.2;
+  h.dashTimer = 0.24;
   h.dashCooldown = cfg.dashCooldown;
   h.iframeTimer = Math.max(h.iframeTimer, 0.28);
   h.action = 'dash';
@@ -634,7 +634,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
             kind: 'crescent',
             x: h.x + h.facing * 1.4,
             y: h.y + 1.35,
-            vx: h.facing * 20.5,
+            vx: h.facing * 15.0,
             vy: 0,
             facing: h.facing,
             radius: 1.4,
@@ -664,7 +664,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   } else {
     const targetVx = moveDir * cfg.moveSpeed;
-    const accel = h.grounded ? 19 : 11;
+    const accel = h.grounded ? 15 : 9;
     h.vx += (targetVx - h.vx) * Math.min(1, accel * dt);
     if (Math.abs(moveDir) > 0.1) h.facing = moveDir > 0 ? 1 : -1;
   }
@@ -697,11 +697,11 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   }
 
-  if (h.doubleJumpSpin > 0) h.doubleJumpSpin = Math.max(0, h.doubleJumpSpin - dt * 15);
+  if (h.doubleJumpSpin > 0) h.doubleJumpSpin = Math.max(0, h.doubleJumpSpin - dt * 10.5);
 
   const prevX = h.x;
   const prevY = h.y;
-  if (h.dashTimer <= 0) h.vy -= 36.0 * dt;
+  if (h.dashTimer <= 0) h.vy -= 22.0 * dt;
   h.x += h.vx * dt;
   h.y += h.vy * dt;
 
@@ -758,7 +758,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
 
   // Continuous run gait phase proportional to horizontal speed!
   if (h.grounded && Math.abs(h.vx) > 0.6) {
-    h.runCycle += Math.abs(h.vx) * dt * 1.48;
+    h.runCycle += Math.abs(h.vx) * dt * 1.18;
   }
 
   if (h.dashTimer <= 0 && !isAttack(h.action)) {
@@ -894,9 +894,9 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.vx *= Math.exp(-9 * dt);
       if (w.stateTimer <= 0) {
         w.aiState = 'lunge';
-        w.stateTimer = 0.3;
-        w.vx = w.facing * (w.isAlpha ? 14.5 : 12.8);
-        w.vy = 5.2;
+        w.stateTimer = 0.34;
+        w.vx = w.facing * (w.isAlpha ? 10.2 : 8.8);
+        w.vy = 4.0;
       }
     } else if (w.aiState === 'lunge') {
       w.stateTimer -= dt;
@@ -909,8 +909,8 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       }
       if (w.stateTimer <= 0) {
         w.aiState = 'recover';
-        w.stateTimer = 0.55;
-        w.attackCooldown = w.isAlpha ? 1.5 : 1.9;
+        w.stateTimer = 0.62;
+        w.attackCooldown = w.isAlpha ? 1.7 : 2.1;
       }
     } else if (w.aiState === 'recover') {
       w.stateTimer -= dt;
@@ -920,10 +920,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.aiState = 'chase';
       w.facing = dx >= 0 ? 1 : -1;
       if (dist > 3.2 * w.scale) {
-        w.vx = w.facing * (w.isAlpha ? 4.8 : 4.1);
+        w.vx = w.facing * (w.isAlpha ? 3.2 : 2.7);
       } else if (w.attackCooldown <= 0) {
         w.aiState = 'windup';
-        w.stateTimer = 0.52;
+        w.stateTimer = 0.68;
       } else {
         w.vx *= Math.exp(-8 * dt);
       }
@@ -931,10 +931,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.aiState = 'patrol';
       if (w.x > w.patrolMaxX) w.facing = -1;
       if (w.x < w.patrolMinX) w.facing = 1;
-      w.vx = w.facing * 2.2;
+      w.vx = w.facing * 1.4;
     }
 
-    w.vy -= 28.0 * dt;
+    w.vy -= 20.0 * dt;
     w.x = Math.max(w.patrolMinX - 1.5, Math.min(w.patrolMaxX + 1.5, w.x + w.vx * dt));
     w.y += w.vy * dt;
     if (w.y < 0) {
@@ -942,7 +942,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.vy = 0;
     }
     if (Math.abs(w.vx) > 0.3 && w.y <= 0.05) {
-      w.walkCycle += Math.abs(w.vx) * dt * 1.45;
+      w.walkCycle += Math.abs(w.vx) * dt * 1.15;
     }
   }
 

@@ -49,47 +49,47 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
     // 1. Wide Exploration Vista (Moonlit Brook + high canopy + Spirit Seal beacon)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
 
-    // 2. 6-Frame Continuous Motion Proof (Close-up showing genuine 2-Bone IK limbs & continuous swept blade smear!)
+    // 2. 6-Frame Continuous Motion Proof (Close-up showing genuine Spine painted limbs & glowing 3D blade ribbon!)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setCameraWide(false);
       d.switchForm('moonlit');
-      d.teleport(-28, 0, 1);
+      d.teleport(-34, 0, 1);
       d.step(30, 0, 0.016);
     });
 
     // Run Stride A
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(14, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m1_run_a.png') });
 
     // Run Stride B (legs visibly swapped!)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(16, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m2_run_b.png') });
 
     // Mid-Air Tucked Jump
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.triggerAction('jump');
-      d.step(10, 0.8, 0.02);
+      d.step(14, 0.8, 0.02);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m3_jump.png') });
 
     // Combo Wind-Up (Anticipation)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.teleport(-25, 0, 1);
-      d.step(10, 0, 0.016);
+      d.teleport(-33, 0, 1);
+      d.step(14, 0, 0.016);
       d.triggerAction('attack');
       d.step(3, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
 
-    // Active Continuous Swept Blade Smear (mid-swing!)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(7, 0, 0.016));
+    // Active Continuous Swept 3D Blade Ribbon (peak swing!)
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(9, 0, 0.016));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m5_swing_smear.png') });
 
     // Follow-Through Settle
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(7, 0, 0.016));
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 0, 0.016));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m6_follow.png') });
 
     // 3. Briar Hollow: 4-legged IK Shadow Briar Wolf + Bramble Wall
@@ -103,15 +103,15 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wolf_combat.png') });
 
-    // 4. Form B Fox (billowing scarf + crescent lunge) & Form C Knight (mossy cloak + dual daggers)
+    // 4. Form B Fox (billowing Live2D scarf + crescent blade) & Form C Knight (mossy cloak + dual daggers)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setCameraWide(false);
       d.switchForm('fox');
       d.teleport(-26, 0, 1);
-      d.step(22, 1, 0.018);
+      d.step(28, 1, 0.018);
       d.triggerAction('attack');
-      d.step(6, 0, 0.016);
+      d.step(11, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_b_fox.png') });
 
@@ -119,9 +119,9 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.switchForm('knight');
       d.teleport(-25, 0, 1);
-      d.step(20, 0.5, 0.018);
+      d.step(26, 0.6, 0.018);
       d.triggerAction('skill1');
-      d.step(7, 0, 0.016);
+      d.step(12, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_c_knight.png') });
 

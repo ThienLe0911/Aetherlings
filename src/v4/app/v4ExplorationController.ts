@@ -80,7 +80,7 @@ export class V4ExplorationController {
     status.append(row, hpTrack, sealRow);
 
     const controls = el('div', 'v4-controls');
-    this.camBtn = el('button', 'v4-btn', 'Góc Rộng [V]');
+    this.camBtn = el('button', 'v4-btn', 'Siêu Rộng [V]');
     this.camBtn.dataset.testid = 'v4-btn-cam';
     this.camBtn.addEventListener('click', () => this.toggleCam());
 
@@ -199,7 +199,7 @@ export class V4ExplorationController {
       },
       setCameraWide: (wide: boolean) => {
         this.renderer.setWideMode(wide);
-        this.camBtn.textContent = wide ? 'Góc Rộng [V]' : 'Cận Cảnh [V]';
+        this.camBtn.textContent = wide ? 'Siêu Rộng [V]' : 'Cận Cảnh [V]';
       },
       collectAllSeals: () => {
         this.state.seals.forEach((s) => (s.collected = true));
@@ -212,7 +212,7 @@ export class V4ExplorationController {
       step: (frames: number, moveX = 0, dt = 0.016) => {
         for (let i = 0; i < frames; i += 1) {
           stepV4Exploration(this.state, { moveX }, dt);
-          this.renderer.render(this.state, dt);
+          this.renderer.render(this.state, dt, i === frames - 1);
         }
         this.syncHud();
       }
@@ -222,7 +222,7 @@ export class V4ExplorationController {
   private toggleCam(): void {
     const next = !this.renderer.isWideMode();
     this.renderer.setWideMode(next);
-    this.camBtn.textContent = next ? 'Góc Rộng [V]' : 'Cận Cảnh [V]';
+    this.camBtn.textContent = next ? 'Siêu Rộng [V]' : 'Cận Cảnh [V]';
   }
 
   private doSwitch(f: V4FormId): boolean {
