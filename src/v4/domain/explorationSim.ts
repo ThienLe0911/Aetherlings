@@ -40,11 +40,11 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'moonlit',
     order: 1,
     name: 'Nguyệt Linh',
-    moveSpeed: 6.4,
-    jumpVel: 12.2,
-    doubleJumpVel: 11.2,
-    dashSpeed: 15.0,
-    dashCooldown: 0.72,
+    moveSpeed: 4.8,
+    jumpVel: 10.6,
+    doubleJumpVel: 9.8,
+    dashSpeed: 11.8,
+    dashCooldown: 0.78,
     atk: 26,
     brambleDmg: 1,
     color: '#e8fbff',
@@ -54,11 +54,11 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'fox',
     order: 2,
     name: 'Hồ Ly',
-    moveSpeed: 7.8,
-    jumpVel: 12.8,
-    doubleJumpVel: 11.8,
-    dashSpeed: 19.0,
-    dashCooldown: 0.48,
+    moveSpeed: 5.8,
+    jumpVel: 11.2,
+    doubleJumpVel: 10.3,
+    dashSpeed: 14.5,
+    dashCooldown: 0.54,
     atk: 28,
     brambleDmg: 1,
     color: '#e0f7ff',
@@ -68,13 +68,13 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'knight',
     order: 3,
     name: 'Hiệp Sĩ Lá',
-    moveSpeed: 5.6,
-    jumpVel: 11.6,
-    doubleJumpVel: 10.6,
-    dashSpeed: 13.5,
-    dashCooldown: 0.85,
+    moveSpeed: 4.3,
+    jumpVel: 10.2,
+    doubleJumpVel: 9.4,
+    dashSpeed: 10.8,
+    dashCooldown: 0.92,
     atk: 34,
-    brambleDmg: 2, // Shatters Bramble Wall in 1 strike!
+    brambleDmg: 2, // Shatters Bramble Wall in 1 tail-whip strike!
     color: '#c9f8e1',
     glow: '#34d399'
   }
@@ -94,46 +94,46 @@ interface AttackSpec {
 
 export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1', AttackSpec> = {
   attack1: {
-    anticipation: 0.085,
-    swing: 0.165,
-    followThrough: 0.19,
-    rangeX: 3.4,
+    anticipation: 0.1,
+    swing: 0.19,
+    followThrough: 0.22,
+    rangeX: 3.6,
     rangeY: 2.3,
     dmgMult: 1.0,
-    lungeVx: 4.2,
+    lungeVx: 3.2,
     hitStop: 0.032,
     shake: 0.14
   },
   attack2: {
-    anticipation: 0.075,
-    swing: 0.16,
-    followThrough: 0.18,
-    rangeX: 3.6,
+    anticipation: 0.09,
+    swing: 0.18,
+    followThrough: 0.2,
+    rangeX: 3.8,
     rangeY: 2.6,
     dmgMult: 1.28,
-    lungeVx: 5.0,
+    lungeVx: 3.8,
     hitStop: 0.038,
     shake: 0.2
   },
   attack3: {
-    anticipation: 0.11,
-    swing: 0.2,
-    followThrough: 0.24,
-    rangeX: 4.2,
+    anticipation: 0.12,
+    swing: 0.22,
+    followThrough: 0.26,
+    rangeX: 4.4,
     rangeY: 2.9,
     dmgMult: 1.75,
-    lungeVx: 6.8,
+    lungeVx: 5.0,
     hitStop: 0.055,
     shake: 0.3
   },
   skill1: {
-    anticipation: 0.1,
-    swing: 0.22,
-    followThrough: 0.28,
-    rangeX: 4.6,
+    anticipation: 0.11,
+    swing: 0.25,
+    followThrough: 0.3,
+    rangeX: 4.8,
     rangeY: 3.4,
     dmgMult: 2.15,
-    lungeVx: 9.5,
+    lungeVx: 7.2,
     hitStop: 0.065,
     shake: 0.35
   }
@@ -463,7 +463,7 @@ export function startV4Attack(state: V4ExplorationState, kind: 'combo' | 'skill1
   h.attackProgress = 0;
   h.attackDuration = sp.anticipation + sp.swing + sp.followThrough;
   h.attackHitIds = [];
-  h.comboWindowTimer = 0.82;
+  h.comboWindowTimer = 0.92;
   h.queuedAttack = false;
   return true;
 }
@@ -473,7 +473,7 @@ export function triggerV4Dash(state: V4ExplorationState, moveX?: number): boolea
   if (h.dashCooldown > 0 || h.dashTimer > 0) return false;
   const cfg = V4_FORMS[h.form];
   if (moveX && Math.abs(moveX) > 0.1) h.facing = moveX > 0 ? 1 : -1;
-  h.dashTimer = 0.24;
+  h.dashTimer = 0.26;
   h.dashCooldown = cfg.dashCooldown;
   h.iframeTimer = Math.max(h.iframeTimer, 0.28);
   h.action = 'dash';
@@ -664,12 +664,12 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   } else {
     const targetVx = moveDir * cfg.moveSpeed;
-    const accel = h.grounded ? 15 : 9;
+    const accel = h.grounded ? 12 : 7.5;
     h.vx += (targetVx - h.vx) * Math.min(1, accel * dt);
     if (Math.abs(moveDir) > 0.1) h.facing = moveDir > 0 ? 1 : -1;
   }
 
-  // Coyote time + Jump buffer + Double Jump
+  // Coyote time + Jump buffer + Double Jump (natural air-kick, ZERO sprite spin!)
   if (h.grounded) h.coyoteTimer = V4_COYOTE_TIME;
   else h.coyoteTimer = Math.max(0, h.coyoteTimer - dt);
 
@@ -682,7 +682,9 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       h.jumpsRemaining = 1;
       h.attackPhase = 'none';
       h.action = 'jump';
-      spawnParticles(state, h.x, h.y + 0.15, cfg.glow, 6, 4.2);
+      h.actionTimer = 0;
+      h.doubleJumpSpin = 0;
+      spawnParticles(state, h.x, h.y + 0.15, cfg.glow, 6, 3.6);
       state.events.push({ type: 'jump', isDouble: false });
     } else if (h.jumpsRemaining > 0) {
       h.vy = cfg.doubleJumpVel;
@@ -691,17 +693,19 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       h.jumpsRemaining = 0;
       h.attackPhase = 'none';
       h.action = 'double_jump';
-      h.doubleJumpSpin = Math.PI * 2;
-      spawnParticles(state, h.x, h.y + 0.25, cfg.glow, 11, 5.5);
+      h.actionTimer = 0;
+      h.doubleJumpSpin = 0;
+      spawnParticles(state, h.x, h.y + 0.18, cfg.glow, 12, 4.8);
       state.events.push({ type: 'jump', isDouble: true });
     }
   }
 
-  if (h.doubleJumpSpin > 0) h.doubleJumpSpin = Math.max(0, h.doubleJumpSpin - dt * 10.5);
+  h.doubleJumpSpin = 0;
+  if (h.action === 'double_jump' && !h.grounded) h.actionTimer += dt;
 
   const prevX = h.x;
   const prevY = h.y;
-  if (h.dashTimer <= 0) h.vy -= 22.0 * dt;
+  if (h.dashTimer <= 0) h.vy -= 16.5 * dt;
   h.x += h.vx * dt;
   h.y += h.vy * dt;
 
@@ -730,13 +734,13 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   }
 
-  // Ground & one-way platforms
+  // Ground & tight one-way platforms (exact wooden surface width — no floating off edges!)
   const wasGrounded = h.grounded;
   h.grounded = false;
   if (h.vy <= 0) {
     for (const p of state.platforms) {
-      const halfW = p.width * 0.5 + 0.35;
-      if (h.x >= p.x - halfW && h.x <= p.x + halfW && prevY >= p.y - 0.15 && h.y <= p.y) {
+      const halfW = p.width * 0.46;
+      if (h.x >= p.x - halfW && h.x <= p.x + halfW && prevY >= p.y - 0.14 && h.y <= p.y) {
         h.y = p.y;
         h.vy = 0;
         h.grounded = true;
@@ -752,21 +756,21 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     h.jumpsRemaining = 2;
   }
   if (h.grounded && !wasGrounded) {
-    h.landTimer = 0.13;
+    h.landTimer = 0.16;
     state.events.push({ type: 'land' });
   }
 
-  // Continuous run gait phase proportional to horizontal speed!
-  if (h.grounded && Math.abs(h.vx) > 0.6) {
-    h.runCycle += Math.abs(h.vx) * dt * 1.18;
+  // Continuous quadrupedal gallop phase proportional to horizontal speed!
+  if (h.grounded && Math.abs(h.vx) > 0.45) {
+    h.runCycle += Math.abs(h.vx) * dt * 1.42;
   }
 
   if (h.dashTimer <= 0 && !isAttack(h.action)) {
     if (!h.grounded) {
-      h.action = h.doubleJumpSpin > 0 ? 'double_jump' : h.vy > 0.4 ? 'jump' : 'fall';
+      h.action = h.action === 'double_jump' && h.vy > 0.2 ? 'double_jump' : h.vy > 0.4 ? 'jump' : 'fall';
     } else if (h.landTimer > 0 && Math.abs(h.vx) < 1.2) {
       h.action = 'land';
-    } else if (Math.abs(h.vx) > 0.8) {
+    } else if (Math.abs(h.vx) > 0.6) {
       h.action = 'run';
     } else {
       h.action = 'idle';
@@ -894,9 +898,9 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.vx *= Math.exp(-9 * dt);
       if (w.stateTimer <= 0) {
         w.aiState = 'lunge';
-        w.stateTimer = 0.34;
-        w.vx = w.facing * (w.isAlpha ? 10.2 : 8.8);
-        w.vy = 4.0;
+        w.stateTimer = 0.36;
+        w.vx = w.facing * (w.isAlpha ? 8.2 : 7.0);
+        w.vy = 3.4;
       }
     } else if (w.aiState === 'lunge') {
       w.stateTimer -= dt;
@@ -904,13 +908,13 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         h.hp = Math.max(12, h.hp - (w.isAlpha ? 18 : 12));
         h.hitFlashTimer = 0.22;
         h.iframeTimer = 0.65;
-        h.vx = (h.x >= w.x ? 1 : -1) * 7.5;
+        h.vx = (h.x >= w.x ? 1 : -1) * 6.0;
         state.events.push({ type: 'hero_hit', amount: w.isAlpha ? 18 : 12 });
       }
       if (w.stateTimer <= 0) {
         w.aiState = 'recover';
-        w.stateTimer = 0.62;
-        w.attackCooldown = w.isAlpha ? 1.7 : 2.1;
+        w.stateTimer = 0.72;
+        w.attackCooldown = w.isAlpha ? 1.9 : 2.3;
       }
     } else if (w.aiState === 'recover') {
       w.stateTimer -= dt;
@@ -920,10 +924,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.aiState = 'chase';
       w.facing = dx >= 0 ? 1 : -1;
       if (dist > 3.2 * w.scale) {
-        w.vx = w.facing * (w.isAlpha ? 3.2 : 2.7);
+        w.vx = w.facing * (w.isAlpha ? 2.5 : 2.1);
       } else if (w.attackCooldown <= 0) {
         w.aiState = 'windup';
-        w.stateTimer = 0.68;
+        w.stateTimer = 0.78;
       } else {
         w.vx *= Math.exp(-8 * dt);
       }
@@ -931,10 +935,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.aiState = 'patrol';
       if (w.x > w.patrolMaxX) w.facing = -1;
       if (w.x < w.patrolMinX) w.facing = 1;
-      w.vx = w.facing * 1.4;
+      w.vx = w.facing * 1.05;
     }
 
-    w.vy -= 20.0 * dt;
+    w.vy -= 15.5 * dt;
     w.x = Math.max(w.patrolMinX - 1.5, Math.min(w.patrolMaxX + 1.5, w.x + w.vx * dt));
     w.y += w.vy * dt;
     if (w.y < 0) {
@@ -942,7 +946,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.vy = 0;
     }
     if (Math.abs(w.vx) > 0.3 && w.y <= 0.05) {
-      w.walkCycle += Math.abs(w.vx) * dt * 1.15;
+      w.walkCycle += Math.abs(w.vx) * dt * 1.1;
     }
   }
 

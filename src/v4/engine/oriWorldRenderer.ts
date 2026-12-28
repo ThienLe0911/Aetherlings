@@ -312,11 +312,11 @@ export class OriWorldRenderer {
     const baseUrl = import.meta.env?.BASE_URL ?? './';
     const loader = new THREE.TextureLoader();
 
-    this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 180);
-    this.camera.position.set(initialState.hero.x, 6.2, 31.5);
+    this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.5, 210);
+    this.camera.position.set(initialState.hero.x, 8.2, 40.5);
 
     this.scene.background = new THREE.Color(0x06131c);
-    this.scene.fog = new THREE.FogExp2(0x071824, 0.0105);
+    this.scene.fog = new THREE.FogExp2(0x071824, 0.0085);
     this.scene.add(this.worldGroup);
     this.worldGroup.add(this.fxGroup);
 
@@ -328,10 +328,10 @@ export class OriWorldRenderer {
     this.wispTex = createWispTexture();
     this.shadowTex = createSoftShadowTexture();
 
-    // GPU-native Spine/Live2D Multi-Part Painted Ori Hero Rig (Forms A/B/C)
+    // GPU-native 2-bone Spine/Live2D Multi-Part Painted Ori Hero Rig (2-leg <-> 4-leg + Tail-Whip!)
     this.heroRig = new OriSpineRig(loader, baseUrl, this.wispTex);
     this.worldGroup.add(this.heroRig.root);
-    this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh);
+    this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh, this.heroRig.getJumpRingMesh());
 
     // Preload shared 7-part painted Shadow Briar Wolf Spine textures
     this.wolfTexMap = loadWolfSpineTextures(loader, baseUrl);
@@ -354,14 +354,14 @@ export class OriWorldRenderer {
   }
 
   private buildValleyWorld(baseUrl: string, loader: THREE.TextureLoader, state: V4ExplorationState): void {
-    // Expansive Parallax Forest Backdrop sized for wide Z=31.5 panoramic camera
+    // Vast Panoramic Forest Backdrop sized for ultra-wide Z=40.5 camera!
     const bgTex = loader.load(`${baseUrl}assets/v3/bg_forest_wide.jpg`);
     bgTex.colorSpace = THREE.SRGBColorSpace;
     this.bgMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(170, 82),
+      new THREE.PlaneGeometry(215, 106),
       new THREE.MeshBasicMaterial({ map: bgTex, depthWrite: false })
     );
-    this.bgMesh.position.set(0, 14.5, -26);
+    this.bgMesh.position.set(0, 18.0, -28);
     this.worldGroup.add(this.bgMesh);
 
     const treeTex = loader.load(`${baseUrl}assets/v3/tree_ancient.png`);
@@ -370,49 +370,55 @@ export class OriWorldRenderer {
     fernTex.colorSpace = THREE.SRGBColorSpace;
     const shroomTex = loader.load(`${baseUrl}assets/v3/prop_2.png`);
     shroomTex.colorSpace = THREE.SRGBColorSpace;
-    const rootTex = loader.load(`${baseUrl}assets/v3/prop_3.png`);
-    rootTex.colorSpace = THREE.SRGBColorSpace;
+
+    // Flat-topped high-readability mossy platforms (exact walkable top surface at topRatio = 0.15!)
+    const platRootTex = loader.load(`${baseUrl}assets/v4/platforms/plat_root.png`);
+    platRootTex.colorSpace = THREE.SRGBColorSpace;
+    const platCanopyTex = loader.load(`${baseUrl}assets/v4/platforms/plat_canopy.png`);
+    platCanopyTex.colorSpace = THREE.SRGBColorSpace;
+    const platStoneTex = loader.load(`${baseUrl}assets/v4/platforms/plat_moss_stone.png`);
+    platStoneTex.colorSpace = THREE.SRGBColorSpace;
 
     // Towering far misty ancient trees spanning beyond both edges of the valley
-    for (let x = -58; x <= 60; x += 12.5) {
-      const idx = Math.round((x + 58) / 12.5);
-      const h = 21.5 + (idx % 3) * 2.2;
+    for (let x = -66; x <= 68; x += 13.5) {
+      const idx = Math.round((x + 66) / 13.5);
+      const h = 26.0 + (idx % 3) * 2.8;
       const flip = idx % 2 === 0 ? 1 : -1;
-      const mat = createTreeWindMaterial(treeTex, new THREE.Color(0.54, 0.74, 0.85), 0.28, 0.78, idx * 1.3);
+      const mat = createTreeWindMaterial(treeTex, new THREE.Color(0.5, 0.68, 0.8), 0.3, 0.72, idx * 1.3);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 2.0, -11.5);
+      mesh.position.set(x, h * 0.5 - 2.2, -12.5);
       this.worldGroup.add(mesh);
       this.swayMats.push(mat);
     }
 
-    // Midground majestic framing ancient trees (tall cathedral canopy!)
-    const midXs = [-53, -43, -30, -16, -2, 12, 26, 38, 46, 54];
+    // Midground majestic framing ancient trees (cathedral canopy framing!)
+    const midXs = [-60, -50, -40, -28, -14, 0, 14, 28, 40, 50, 62];
     midXs.forEach((x, i) => {
-      const h = 18.5 + (i % 3) * 2.25;
+      const h = 22.0 + (i % 3) * 2.6;
       const flip = i % 2 === 0 ? 1 : -1;
-      const tint = x > 32 ? new THREE.Color(1.05, 1.08, 0.96) : new THREE.Color(0.92, 0.98, 1.0);
-      const mat = createTreeWindMaterial(treeTex, tint, 0.34, 0.95, i * 1.7);
+      const tint = x > 32 ? new THREE.Color(0.95, 0.98, 0.88) : new THREE.Color(0.76, 0.84, 0.9);
+      const mat = createTreeWindMaterial(treeTex, tint, 0.36, 0.9, i * 1.7);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 1.0, -4.2);
+      mesh.position.set(x, h * 0.5 - 1.2, -4.5);
       this.worldGroup.add(mesh);
       this.swayMats.push(mat);
     });
 
-    // Seamless velvety mossy ground across entire expanded valley (150m)
+    // Seamless velvety mossy ground across entire expanded valley (180m)
     const groundTex = createMossGroundTexture();
-    groundTex.repeat.set(11, 1);
+    groundTex.repeat.set(13, 1);
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(150, 8.8),
+      new THREE.PlaneGeometry(180, 9.6),
       new THREE.MeshBasicMaterial({ map: groundTex, transparent: true })
     );
-    ground.position.set(1, -4.1, 0.05);
+    ground.position.set(1, -4.5, 0.05);
     this.worldGroup.add(ground);
 
     const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(152, 6.0),
+      new THREE.PlaneGeometry(182, 7.2),
       new THREE.MeshBasicMaterial({ color: 0x050e17, transparent: true, opacity: 0.94 })
     );
-    water.position.set(1, -6.9, 0.5);
+    water.position.set(1, -7.8, 0.5);
     this.worldGroup.add(water);
 
     // Subtle dark foreground swaying ferns for rich Ori multi-plane parallax depth
@@ -448,15 +454,18 @@ export class OriWorldRenderer {
       }
     }
 
-    // 14 Elevated mossy platforms matching explorationSim 1:1
+    // 14 Crisp Flat-Topped Mossy Platforms aligned EXACTLY to p.y (topRatio = 24/160 = 0.15!)
     for (const p of state.platforms) {
-      const tex = p.style === 'moss_stone' ? rootTex : rootTex;
-      const tint = p.style === 'moss_stone' ? 0x99d0cc : p.style === 'canopy' ? 0x8fd4b8 : 0xddeee8;
+      const tex =
+        p.style === 'moss_stone' ? platStoneTex : p.style === 'canopy' ? platCanopyTex : platRootTex;
+      const platH = 1.48;
       const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(p.width + 0.6, (p.width + 0.6) * 0.36),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: tint })
+        new THREE.PlaneGeometry(p.width * 1.02, platH),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
       );
-      m.position.set(p.x, p.y - 0.68, -0.1);
+      // Place center so exact walkable moss rim (0.15 from top) lands at y === p.y (0.00m hover gap!)
+      m.position.set(p.x, p.y - platH * (0.5 - 0.15), -0.06);
+      m.renderOrder = 3;
       this.worldGroup.add(m);
     }
 
@@ -767,12 +776,21 @@ export class OriWorldRenderer {
       attr.needsUpdate = true;
     }
 
-    // Hero GPU Spine/Live2D multi-part painted rig + 3D swept blade ribbon!
+    // Hero GPU 2-bone Spine/Live2D multi-part rig (2-leg <-> 4-leg + Tail-Whip!)
     const h = state.hero;
     const fCfg = V4_FORMS[h.form];
     this.heroRig.update(state, dt);
-    this.heroShadow.position.set(h.x, 0.04, 0.1);
-    this.heroShadow.scale.setScalar(Math.max(0.32, 1 - h.y * 0.08));
+
+    // Contact shadow hugs the ACTUAL platform directly beneath the hero (never stuck at y = 0!)
+    let supportY = 0;
+    for (const p of state.platforms) {
+      if (Math.abs(h.x - p.x) <= p.width * 0.46 && p.y <= h.y + 0.08 && p.y > supportY) {
+        supportY = p.y;
+      }
+    }
+    const heightAbove = Math.max(0, h.y - supportY);
+    this.heroShadow.position.set(h.x, supportY + 0.03, 0.12);
+    this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.12));
 
     this.heroLight.color.set(fCfg.glow);
     this.heroLight.position.set(h.x, h.y + 1.5, 2.5);
@@ -962,22 +980,22 @@ export class OriWorldRenderer {
       }
     }
 
-    // Panoramic wide scrolling camera (Ori vast forest vista!)
-    const targetZ = this.wideMode ? 31.5 : 17.0;
+    // Ultra-wide panoramic exploration camera (Z = 40.5 shows vast ancient valley!)
+    const targetZ = this.wideMode ? 40.5 : 19.5;
     const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity : 0;
     const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.6 : 0;
-    const minCamX = this.wideMode ? -30 : -38;
-    const maxCamX = this.wideMode ? 32 : 40;
-    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 3.4)) + shakeX;
-    const camTargetY = (this.wideMode ? Math.max(5.4, 6.2 + h.y * 0.44) : Math.max(2.9, 3.3 + h.y * 0.48)) + shakeY;
+    const minCamX = this.wideMode ? -26 : -38;
+    const maxCamX = this.wideMode ? 28 : 40;
+    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 4.0)) + shakeX;
+    const camTargetY = (this.wideMode ? Math.max(7.2, 8.2 + h.y * 0.42) : Math.max(3.2, 3.6 + h.y * 0.46)) + shakeY;
 
     this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 3.8);
     this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 3.8);
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 3.2);
-    this.camera.lookAt(this.camera.position.x, this.camera.position.y - (this.wideMode ? 1.5 : 0.7), 0);
+    this.camera.lookAt(this.camera.position.x, this.camera.position.y - (this.wideMode ? 1.8 : 0.75), 0);
 
     // Subtle parallax background drift following camera
-    this.bgMesh.position.x = this.camera.position.x * 0.72;
+    this.bgMesh.position.x = this.camera.position.x * 0.76;
 
     if (drawFrame) {
       if (this.composer) this.composer.render();

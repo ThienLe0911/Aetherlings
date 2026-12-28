@@ -27,3 +27,8 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 - `src/v4/engine/oriSpineRig.ts` & `src/v4/engine/wolfSpineRig.ts`: cây xương phân cấp `THREE.Group` dùng damping hàm mũ `60–120fps`.
 - `src/v4/domain/explorationSim.ts`: giảm ~35% tốc độ & trọng lực (`gravity = 22.0`) cho cảm giác *Ori* êm ái dễ đọc.
 - `src/v4/engine/oriWorldRenderer.ts`: kéo camera mặc định từ `Z = 22.0` ra **`Z = 31.5`** (`fov = 40°`) kèm cổ thụ `18.5–25.5m` & lớp dương xỉ tiền cảnh.
+
+## Update V4.6 (2026-12-28) — 2-Khớp Chuyển 2 Chân ↔ 4 Chân, Đuôi 3 Đốt, Nhảy Tự Nhiên, Bệ Gỗ Khớp Pixel & Camera `Z = 40.5`
+- Tách **54 mảnh Spine/Live2D 2-khớp** (`uarm/farm`, `thigh/shin`) + **đuôi 3 đốt** cho 3 dạng A/B/C (bỏ kiếm/đoản kiếm).
+- Thêm trạng thái chuyển đổi liên tục đứng 2 chân ↔ chạy 4 chân (`quadBlend`), combo quất đuôi 3 đốt với `DynamicBladeRibbon` bo mềm, và hoạt ảnh nhảy/nhảy kép 5 pha tự nhiên (`doubleJumpSpin = 0` + vòng sóng khí 3D).
+- Tạo 3 sprite bệ gỗ/đá rêu phẳng mặt trên (`plat_{root,canopy,moss_stone}.png`, `topRatio = 0.15`), siết bounding box `halfW = p.width * 0.46`, bóng tiếp xúc bám đúng mặt bệ, hạ trọng lực `16.5`, và kéo camera toàn cảnh ra **`Z = 40.5`** (`fov = 42°`).

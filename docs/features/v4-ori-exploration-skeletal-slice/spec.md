@@ -1,50 +1,54 @@
-> Status: Draft (Vertical Slice V4.5 — Chờ Chủ dự án duyệt)
+> Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V4/V4.5 Thung Lũng Cổ Thụ (Khám Phá kiểu Ori + Spine/Live2D Painted Multi-Part Rig)
+# Spec — V4.6 Thung Lũng Cổ Thụ (2 Chân ↔ 4 Chân, Đánh Đuôi 3 Đốt, Nhảy Tự Nhiên, Bệ Gỗ Rõ & Camera `Z = 40.5`)
 
 ## Goal
-Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (chuyển động bằng **hệ thống xương Spine/Live2D GPU Three.js lắp từ 39 mảnh vẽ tay tách rời + biến dạng đỉnh mesh Live2D + dải vệt kiếm 3D ribbon**) đi khám phá với **nhịp độ *Ori* êm ái**, **camera siêu rộng `Z = 31.5`**, đánh Sói 4 chân cũng là **rig 7 mảnh vẽ tay**, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Bí ẩn Thánh Địa Ký Ức**.
+Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
 
 ## Business Context
-Theo phản hồi trực tiếp của Chủ dự án sau V3 (`v3-wide-panoramic-vertical-slice`) và V4.0:
-- Sau V3: cắt 1 tấm ảnh tĩnh cho nhảy qua nhảy lại tạo cảm giác giả/đơ, thiếu cơ chế khám phá bí mật chuẩn *Ori*.
-- Sau V4.0: cảnh cây cối rất đẹp nhưng tốc độ còn nhanh, nhân vật/quái cần chuyển sang **Spine/Live2D tách ảnh vẽ tay thành từng mảnh bộ phận**, và góc nhìn cần kéo xa ra để thấy bao quát khung cảnh rừng cổ thụ.
+Theo phản hồi trực tiếp của Chủ dự án sau V4.5:
+1. Chậm thêm một chút và kéo camera xa hơn nữa để thấy bản đồ rộng hơn.
+2. Cắt sprite chi tiết hơn để chuyển động mượt giữa đứng 2 chân ↔ chạy 4 chân, và đổi từ dùng kiếm sang đánh đuôi.
+3. Làm lại hoạt ảnh nhảy (bỏ xoay vòng sprite thiếu tự nhiên).
+4. Làm rõ các bệ cây gỗ trên không và sửa bounding box để bàn chân đứng khít mặt gỗ không còn cảm giác lơ lửng.
 
 ## User Stories
-- Là người chơi, tôi muốn thấy nhân vật giữ nguyên nét vẽ tay đã duyệt nhưng cử động mềm mượt liên tục: tay chân đánh nhịp rõ, tai rung trễ pha, đuôi/khăn quàng/vạt áo choàng uốn sóng Live2D theo gió & vận tốc, mắt biết chớp, vệt kiếm 3D nối liền lưỡi kiếm.
-- Là người chơi, tôi muốn nhịp độ chạy/nhảy/chém/đánh Sói êm ái, dễ đọc và góc camera rộng thấy trọn vẻ hùng vĩ của khu rừng.
-- Là người chơi, tôi muốn tự do nhảy lên các tầng tán cây cao, phá tường gai ẩn tìm bí mật, đọc 3 Bia Ký Ức để ghép câu chuyện vùng đất, thu thập đủ 3 Ấn Linh Hồn để mở Cổng và chạm vào Trái Tim Ký Ức.
+- Là người chơi, tôi muốn thấy tinh linh đứng thẳng 2 chân khi nghỉ, hạ người chạy 4 chân mượt mà khi di chuyển, quất đuôi 3 đốt tạo dải ánh sáng cong mềm khi tấn công, và bật nhảy/nhảy kép tự nhiên không lộn vòng.
+- Là người chơi, tôi muốn nhận diện rõ mọi bệ gỗ trên không từ góc nhìn toàn cảnh rộng, và khi đứng trên bệ gỗ thì bàn chân chạm chặt mặt gỗ không bị hở lơ lửng.
 
 ## Functional Requirements
-- **FR-1:** Thế giới liên thông `x ∈ [-46, 48]`, **14 bệ rễ cây/đá rêu**, chia 4 vùng tự nhiên (*Bờ Suối Ánh Trăng*, *Hẻm Gai Tối*, *Cổng Cổ Ngữ*, *Thánh Địa Ký Ức*), backdrop mở rộng `170×82`, cổ thụ `18.5–25.5m` và lớp dương xỉ tiền cảnh parallax.
-- **FR-2:** **Tường Gai phá được** (`x = 4.5`) chặn lối vào hốc bí mật chứa Bia Ký Ức #2 và Ấn #2 (phá bằng 2 nhát chém thường hoặc 1 nhát dạng Hiệp Sĩ Lá).
-- **FR-3:** **3 Ấn Linh Hồn** (`seal_1` tầng cao Tây, `seal_2` sau tường gai, `seal_3` do Sói Đầu Đàn canh phía Đông) + **3 Bia Ký Ức** phủ rêu hé lộ cốt truyện vùng đất.
-- **FR-4:** **3 Sói Gai Bóng Đêm** (2 thường + 1 Đầu Đàn to hơn) vận hành bằng **rig 7 mảnh vẽ tay** (`w_tail`, `w_torso`, `w_head`, `w_leg_fl/fr/bl/br`), sải 4 chân tứ túc, telegraph gầm cúi dễ đọc (`0.68s`), stagger, tan biến khi bị hạ.
-- **FR-5:** **Bệ Cổ Ngữ (`x = 28.4`) & Cổng Phong Ấn phủ rêu (`x = 32.0`)**: chặn hoàn toàn cho tới khi đủ `3/3` Ấn; khi kích hoạt sẽ bắn 3 tia sáng giải phong ấn (`1.4s`), mở đường tới **Trái Tim Ký Ức (`x = 41.8`)** → `mysteryRevealed = true`.
-- **FR-6 (CHG V4.5):** Pipeline tách mảnh `scripts/slice-spine-parts.py` tạo **39 mảnh PNG mềm biên** (`public/assets/v4/spine/*.png` + `manifest.json` + `src/v4/engine/spineManifest.ts`). `OriSpineRig` & `WolfSpineRig` gắn vào cây xương `THREE.Group` + `DeformableSpriteMesh` (uốn sóng Live2D cho đuôi, khăn quàng Hồ Ly, vạt áo choàng Hiệp Sĩ Lá, co duỗi chi) + `DynamicBladeRibbon` (ShaderMaterial 3D bám mũi & chuôi kiếm thật).
+- **FR-1:** Thế giới liên thông `x ∈ [-46, 48]`, **14 bệ gỗ/đá rêu phẳng mặt trên (`plat_{root,canopy,moss_stone}.png`, mặt đi `y = 24/160 = 0.15`)**, backdrop `215×106`, cổ thụ `22–32m`, dương xỉ tiền cảnh parallax.
+- **FR-2:** **Tường Gai phá được** (`x = 4.5`) chặn lối vào hốc bí mật chứa Bia Ký Ức #2 và Ấn #2 (phá bằng 2 nhát quất đuôi thường hoặc 1 nhát dạng Hiệp Sĩ Lá).
+- **FR-3:** **3 Ấn Linh Hồn** + **3 Bia Ký Ức** phủ rêu hé lộ cốt truyện vùng đất.
+- **FR-4:** **3 Sói Gai Bóng Đêm** (rig 7 mảnh vẽ tay), tuần tra `1.05`, chase `2.1/2.5`, windup `0.78s`.
+- **FR-5:** **Bệ Cổ Ngữ (`x = 28.4`) & Cổng Phong Ấn phủ rêu (`x = 32.0`)** → **Trái Tim Ký Ức (`x = 41.8`)**.
+- **FR-6 (CHG V4.6):**
+  - Pipeline `scripts/slice-spine-parts.py` tạo **54 mảnh Spine/Live2D** (gồm **chi 2 khớp `uarm/farm`, `thigh/shin`**, **đuôi 3 đốt `tail_1..3`** cho cả 3 dạng A/B/C, bỏ toàn bộ kiếm/đoản kiếm, giữ 7 mảnh Sói) + **3 sprite bệ gỗ phẳng mặt trên**.
+  - `OriSpineRig`: `quadBlend` chuyển mượt đứng 2 chân ↔ chạy 4 chân; combo quất đuôi 3 đốt + `DynamicBladeRibbon` bo mềm cả đầu lẫn đuôi (không nhân tỷ lệ chồng lên đốt con); hoạt ảnh nhảy 5 pha tự nhiên + vòng sóng khí 3D khi nhảy kép (`doubleJumpSpin = 0`).
+  - `heroShadow` bám trực tiếp lên mặt bệ gỗ cao nhất bên dưới nhân vật (`supportY`).
 
 ## Business Rules
 - `src/v4/domain/**` thuần TypeScript 100% (không DOM / Three.js).
+- Bounding box ngang bệ đứng siết chặt `halfW = p.width * 0.46` để không đứng lơ lửng ngoài mép gỗ.
 - Không vượt qua Cổng Phong Ấn khi chưa đủ `3/3` Ấn.
-- Tường Gai chặn đường cho đến khi `hp <= 0`.
 
 ## Permissions
 Không áp dụng.
 
 ## Integrations
-`Three.js`, `EffectComposer` + `UnrealBloomPass`, 39 mảnh texture `public/assets/v4/spine/*.png`, môi trường tranh vẽ `public/assets/v3/{bg_forest_wide.jpg,tree_ancient.png,prop_*.png}`.
+`Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- Nhịp độ *Ori* êm hơn ~35%: `moveSpeed` (`6.4 / 7.8 / 5.6`), `gravity = 22.0`, `jumpVel` (`12.2 / 12.8 / 11.6`), `dashTimer = 0.24s`, Sói tuần tra `1.4`, truy đuổi `2.7 / 3.2`, windup `0.68s`.
-- Camera siêu rộng mặc định `Z = 31.5` (`fov = 40°`), nút/phím `[V]` chuyển `Siêu Rộng [V]` ↔ `Cận Cảnh [V]` (`Z = 17.0`).
+- Nhịp độ *Ori* êm rãi hơn nữa: `moveSpeed` (`4.8 / 5.8 / 4.3`), `gravity = 16.5`, `jumpVel` (`10.6 / 11.2 / 10.2`), `dashTimer = 0.26s`, Sói windup `0.78s`.
+- Camera toàn cảnh mặc định **`Z = 40.5`** (`fov = 42°`), nút/phím `[V]` chuyển `Toàn Cảnh [V]` ↔ `Cận Cảnh [V]` (`Z = 19.5`).
 - Mobile ngang `844×390` nút chạm `>= 48×48px`, `0` tràn ngang.
 
 ## Acceptance Criteria
-- **AC-1:** Khám phá đủ `x ∈ [-46, 48]`, coyote time `0.1s`, jump buffer `0.1s`, nhảy kép & đáp đủ 14 bệ rễ cây với trọng lực `22.0`.
+- **AC-1:** Khám phá đủ `x ∈ [-46, 48]`, coyote time `0.1s`, nhảy kép tự nhiên (`doubleJumpSpin === 0`), đáp đủ 14 bệ gỗ với bounding box khít `width * 0.46` và `gravity = 16.5`.
 - **AC-2:** Tường Gai chặn trước khi vỡ và mở lối sau khi vỡ (`2` hit thường hoặc `1` hit Knight).
-- **AC-3:** Cổng Phong Ấn chặn khi `< 3` Ấn, tự khai mở khi tiếp cận Bệ Cổ Ngữ với `3/3` Ấn, chạm Trái Tim Ký Ức bật `mysteryRevealed = true`.
-- **AC-4:** Combo 3 đòn, chuyển 3 dạng A/B/C, Wisp bắn tự động (A), Sói 4 chân bị stagger & hạ gục đúng luật.
-- **AC-5 (CHG V4.5):** 39 mảnh ảnh vẽ tay tách sạch không lộ khe/cạnh vuông (`v45_spine_parts_proof.jpg`), `OriSpineRig`/`WolfSpineRig` hiển thị mượt, camera siêu rộng `Z = 31.5` thấy bao la rừng cổ thụ (`v4_wide_exploration.png`), `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` sạch đẹp, `0` lỗi console.
+- **AC-3:** Cổng Phong Ấn chặn khi `< 3` Ấn, tự khai mở với `3/3` Ấn, chạm Trái Tim Ký Ức bật `mysteryRevealed = true`.
+- **AC-4:** Combo quất đuôi 3 đòn, chuyển 3 dạng A/B/C, Wisp bắn tự động (A), Sói 4 chân stagger & KO đúng luật.
+- **AC-5 (CHG V4.6):** Ảnh `v46_spine_parts_proof.jpg`, `v46_platforms_proof.png`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_m2_run_b.png`, `v4_m5_swing_smear.png`, `v4_m6_follow.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` chứng minh đủ 4 góp ý, `0` lỗi console.
 
 ## Out Of Scope
-Màn 2+, Boss 2 pha, Save system (chờ Chủ dự án duyệt bản Slice V4.5 này trước).
+Màn 2+, Boss 2 pha, Save system (chờ Chủ dự án duyệt bản Slice V4.6 này trước).

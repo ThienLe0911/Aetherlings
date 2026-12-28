@@ -10,101 +10,71 @@ import {
 } from './spineRigUtils';
 
 const HERO_PART_KEYS: SpinePartKey[] = [
-  'a_ear_l', 'a_ear_r', 'a_head', 'a_torso', 'a_arm_l', 'a_arm_r', 'a_leg_l', 'a_leg_r', 'a_tail', 'a_sword',
-  'b_ear_l', 'b_ear_r', 'b_head', 'b_scarf_neck', 'b_scarf_tail', 'b_torso', 'b_arm_l', 'b_arm_r', 'b_leg_l', 'b_leg_r', 'b_tail', 'b_sword',
-  'c_ear_l', 'c_ear_r', 'c_head', 'c_cloak', 'c_arm_l', 'c_arm_r', 'c_leg_l', 'c_leg_r', 'c_dagger_l', 'c_dagger_r'
+  'a_ear_l', 'a_ear_r', 'a_head', 'a_torso',
+  'a_uarm_l', 'a_farm_l', 'a_uarm_r', 'a_farm_r',
+  'a_thigh_l', 'a_shin_l', 'a_thigh_r', 'a_shin_r',
+  'a_tail_1', 'a_tail_2', 'a_tail_3',
+
+  'b_ear_l', 'b_ear_r', 'b_head', 'b_scarf_neck', 'b_scarf_tail', 'b_torso',
+  'b_uarm_l', 'b_farm_l', 'b_uarm_r', 'b_farm_r',
+  'b_thigh_l', 'b_shin_l', 'b_thigh_r', 'b_shin_r',
+  'b_tail_1', 'b_tail_2', 'b_tail_3',
+
+  'c_ear_l', 'c_ear_r', 'c_head', 'c_cloak',
+  'c_uarm_l', 'c_farm_l', 'c_uarm_r', 'c_farm_r',
+  'c_thigh_l', 'c_shin_l', 'c_thigh_r', 'c_shin_r',
+  'c_tail_1', 'c_tail_2', 'c_tail_3'
 ];
 
-interface FormARig {
+interface ArticulatedFormRig {
   group: THREE.Group;
   pelvis: THREE.Group;
   basePelvisY: number;
   head: DeformableSpriteMesh;
   earL: DeformableSpriteMesh;
   earR: DeformableSpriteMesh;
-  torso: DeformableSpriteMesh;
-  armL: DeformableSpriteMesh;
-  armR: DeformableSpriteMesh;
-  legL: DeformableSpriteMesh;
-  legR: DeformableSpriteMesh;
-  tail: DeformableSpriteMesh;
-  sword: DeformableSpriteMesh;
-  wrist: THREE.Group;
-  hiltAnchor: THREE.Object3D;
-  tipAnchor: THREE.Object3D;
+  body: DeformableSpriteMesh;
+  scarfNeck?: DeformableSpriteMesh;
+  scarfTail?: DeformableSpriteMesh;
+  uarmL: DeformableSpriteMesh;
+  farmL: DeformableSpriteMesh;
+  uarmR: DeformableSpriteMesh;
+  farmR: DeformableSpriteMesh;
+  thighL: DeformableSpriteMesh;
+  shinL: DeformableSpriteMesh;
+  thighR: DeformableSpriteMesh;
+  shinR: DeformableSpriteMesh;
+  tail1: DeformableSpriteMesh;
+  tail2: DeformableSpriteMesh;
+  tail3: DeformableSpriteMesh;
+  tailHiltAnchor: THREE.Object3D;
+  tailTipAnchor: THREE.Object3D;
+  farParts: Set<DeformableSpriteMesh>;
   parts: DeformableSpriteMesh[];
+  glowHex: number;
+  isCloak: boolean;
 }
 
-interface FormBRig {
-  group: THREE.Group;
-  pelvis: THREE.Group;
-  basePelvisY: number;
-  head: DeformableSpriteMesh;
-  earL: DeformableSpriteMesh;
-  earR: DeformableSpriteMesh;
-  scarfNeck: DeformableSpriteMesh;
-  scarfTail: DeformableSpriteMesh;
-  torso: DeformableSpriteMesh;
-  armL: DeformableSpriteMesh;
-  armR: DeformableSpriteMesh;
-  legL: DeformableSpriteMesh;
-  legR: DeformableSpriteMesh;
-  tail: DeformableSpriteMesh;
-  sword: DeformableSpriteMesh;
-  wrist: THREE.Group;
-  hiltAnchor: THREE.Object3D;
-  tipAnchor: THREE.Object3D;
-  parts: DeformableSpriteMesh[];
-}
-
-interface FormCRig {
-  group: THREE.Group;
-  pelvis: THREE.Group;
-  basePelvisY: number;
-  head: DeformableSpriteMesh;
-  earL: DeformableSpriteMesh;
-  earR: DeformableSpriteMesh;
-  cloak: DeformableSpriteMesh;
-  armL: DeformableSpriteMesh;
-  armR: DeformableSpriteMesh;
-  legL: DeformableSpriteMesh;
-  legR: DeformableSpriteMesh;
-  daggerL: DeformableSpriteMesh;
-  daggerR: DeformableSpriteMesh;
-  wristL: THREE.Group;
-  wristR: THREE.Group;
-  hiltL: THREE.Object3D;
-  tipL: THREE.Object3D;
-  hiltR: THREE.Object3D;
-  tipR: THREE.Object3D;
-  parts: DeformableSpriteMesh[];
-}
-
-function makePart(
+function mk(
   tex: Record<SpinePartKey, THREE.Texture>,
   key: SpinePartKey,
-  pxToWorld: number,
-  renderOrder: number,
-  segX = 2,
-  segY = 2,
+  px: number,
+  order: number,
+  sx = 2,
+  sy = 2,
   tint = 0xffffff
 ): DeformableSpriteMesh {
-  return new DeformableSpriteMesh(getSpineSpec(key), tex[key], pxToWorld, renderOrder, segX, segY, tint);
-}
-
-function makeSwordAnchors(bladeLenWorld: number): { hilt: THREE.Object3D; tip: THREE.Object3D } {
-  const hilt = new THREE.Object3D();
-  hilt.position.set(0, bladeLenWorld * 0.16, 0);
-  const tip = new THREE.Object3D();
-  tip.position.set(0, bladeLenWorld * 0.98, 0);
-  return { hilt, tip };
+  return new DeformableSpriteMesh(getSpineSpec(key), tex[key], px, order, sx, sy, tint);
 }
 
 /**
- * GPU-native Spine/Live2D hierarchical bone rig for all 3 approved Ori Hero forms:
- *   - Form A (Moonlit Spirit)
- *   - Form B (Spirit Fox with flowing Live2D scarf & tail)
- *   - Form C (Leaf Knight with fluttering cloak & dual glowing daggers)
+ * V4.6 GPU-native 2-bone Spine/Live2D Hero Rig:
+ *  - Standing idle: upright 2-legged graceful spirit silhouette (NO swords!)
+ *  - Running / Dashing: smooth blend (`quadBlend` 0 -> 1) into quadrupedal 4-legged Ori gallop
+ *    with real elbow & knee bends!
+ *  - Attacking: 3-segment articulated Tail-Whip combo + Skill 1 with stretching glowing tail
+ *    & world-space DynamicBladeRibbon crescent trail!
+ *  - Jumping / Double-Jumping: natural 5-phase airborne pose (ZERO sprite spinning!) + 3D air-kick ring!
  */
 export class OriSpineRig {
   public readonly root = new THREE.Group();
@@ -112,49 +82,47 @@ export class OriSpineRig {
   public readonly ribbonOff: DynamicBladeRibbon;
 
   private readonly texMap: Record<SpinePartKey, THREE.Texture>;
-  private readonly formA: FormARig;
-  private readonly formB: FormBRig;
-  private readonly formC: FormCRig;
+  private readonly rigs: Record<V4FormId, ArticulatedFormRig>;
   private readonly wispMesh: THREE.Mesh;
+  private readonly jumpRing: THREE.Mesh;
+  private jumpRingAge = 99;
 
   private lastForm: V4FormId = 'moonlit';
   private lastX = 0;
+  private wasDoubleJump = false;
 
-  // Damped kinematic state for silky smooth transitions (zero snapping!)
+  // Damped continuous kinematics
+  private quadBlend = 0;
+  private pelvisYOff = 0;
   private bodyTilt = 0;
-  private bodySquash = 1;
   private headRot = 0;
-  private legLRot = 0;
-  private legRRot = 0;
-  private armLRot = 0;
-  private armRRot = 0;
-  private swordRot = 0;
-  private offDaggerRot = 0;
+  private uarmLRot = 0;
+  private farmLRot = 0;
+  private uarmRRot = 0;
+  private farmRRot = 0;
+  private thighLRot = 0;
+  private shinLRot = 0;
+  private thighRRot = 0;
+  private shinRRot = 0;
+  private tail1Rot = 0;
+  private tail2Rot = 0;
+  private tail3Rot = 0;
+  private tailStretch = 1;
   private earLag = 0;
-  private tailLag = 0;
-  private bobY = 0;
-  private blinkTimer = 2.5;
-  private isBlinking = false;
-
-  private readonly blinkEyes: THREE.Mesh;
+  private breathPhase = 0;
 
   constructor(loader: THREE.TextureLoader, baseUrl: string, wispTex: THREE.Texture) {
     this.texMap = loadSpineTextureMap(loader, baseUrl, HERO_PART_KEYS);
 
-    this.formA = this.buildFormA();
-    this.formB = this.buildFormB();
-    this.formC = this.buildFormC();
+    this.rigs = {
+      moonlit: this.buildForm('a', 0.00395, 634, 0x67e8f9, false, false),
+      fox: this.buildForm('b', 0.00392, 646, 0x38bdf8, true, false),
+      knight: this.buildForm('c', 0.0039, 632, 0x34d399, false, true)
+    };
 
-    // Subtle soft glowing eyelid highlight flash (for natural blinking cadence)
-    this.blinkEyes = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.18, 0.045),
-      new THREE.MeshBasicMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.0, depthWrite: false })
-    );
-    this.blinkEyes.renderOrder = 25;
-
-    // Luminous Ori Companion Wisp hovering behind Form A's shoulder
+    // Luminous Ori Companion Wisp orbiting behind Moonlit shoulder
     this.wispMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 0.76),
+      new THREE.PlaneGeometry(0.68, 0.68),
       new THREE.MeshBasicMaterial({
         map: wispTex,
         color: 0xfef3c7,
@@ -163,63 +131,141 @@ export class OriSpineRig {
         depthWrite: false
       })
     );
-    this.wispMesh.renderOrder = 24;
+    this.wispMesh.renderOrder = 25;
 
-    this.root.add(this.formA.group, this.formB.group, this.formC.group, this.wispMesh, this.blinkEyes);
-    this.formA.group.visible = true;
-    this.formB.group.visible = false;
-    this.formC.group.visible = false;
+    // 3D expanding air-kick ring for natural Double Jump (replaces unnatural sprite spin!)
+    const ringGeo = new THREE.RingGeometry(0.28, 0.44, 32);
+    ringGeo.rotateX(Math.PI * 0.44);
+    this.jumpRing = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x9ef7ff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    this.jumpRing.renderOrder = 19;
+    this.jumpRing.visible = false;
 
-    this.ribbonMain = new DynamicBladeRibbon(15, 0x67e8f9);
-    this.ribbonOff = new DynamicBladeRibbon(12, 0x34d399);
+    this.root.add(
+      this.rigs.moonlit.group,
+      this.rigs.fox.group,
+      this.rigs.knight.group,
+      this.wispMesh
+    );
+    this.rigs.moonlit.group.visible = true;
+    this.rigs.fox.group.visible = false;
+    this.rigs.knight.group.visible = false;
+
+    this.ribbonMain = new DynamicBladeRibbon(16, 0x67e8f9);
+    this.ribbonOff = new DynamicBladeRibbon(12, 0x6ee7b7);
   }
 
-  private buildFormA(): FormARig {
-    const px = 0.00445; // ~2.88m tall hero
-    const torsoSpec = getSpineSpec('a_torso');
-    const headSpec = getSpineSpec('a_head');
-    const footY = 634;
-    const basePelvisY = (footY - torsoSpec.pivotSrcY) * px;
+  public getJumpRingMesh(): THREE.Mesh {
+    return this.jumpRing;
+  }
+
+  private buildForm(
+    prefix: 'a' | 'b' | 'c',
+    px: number,
+    footY: number,
+    glowHex: number,
+    hasScarf: boolean,
+    isCloak: boolean
+  ): ArticulatedFormRig {
+    const bodyKey = (isCloak ? 'c_cloak' : `${prefix}_torso`) as SpinePartKey;
+    const headKey = `${prefix}_head` as SpinePartKey;
+    const bodySpec = getSpineSpec(bodyKey);
+    const headSpec = getSpineSpec(headKey);
+    const basePelvisY = (footY - bodySpec.pivotSrcY) * px;
 
     const group = new THREE.Group();
     const pelvis = new THREE.Group();
     pelvis.position.set(0, basePelvisY, 0);
     group.add(pelvis);
 
-    const tail = makePart(this.texMap, 'a_tail', px, 10, 7, 3);
-    const legR = makePart(this.texMap, 'a_leg_r', px, 11, 2, 5, 0xd4e2ee);
-    const armR = makePart(this.texMap, 'a_arm_r', px, 12, 2, 4, 0xd7e6f0);
-    const torso = makePart(this.texMap, 'a_torso', px, 14, 2, 3);
-    const legL = makePart(this.texMap, 'a_leg_l', px, 15, 2, 5);
-    const head = makePart(this.texMap, 'a_head', px, 17, 2, 2);
-    const earL = makePart(this.texMap, 'a_ear_l', px, 16, 4, 2);
-    const earR = makePart(this.texMap, 'a_ear_r', px, 18, 4, 2, 0xd8eaf2);
-    const armL = makePart(this.texMap, 'a_arm_l', px, 20, 2, 4);
-    const sword = makePart(this.texMap, 'a_sword', px * 0.92, 21, 1, 1);
+    const farTint = isCloak ? 0xd0e4da : 0xd2e2ef;
 
-    tail.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.05);
-    legR.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.03);
-    armR.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.02);
-    torso.pivot.position.set(0, 0, 0);
-    legL.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.02);
-    head.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.04);
+    // 3-segment articulated Tail-Whip chain (pointing horizontally LEFT -X at rest)
+    const tail1 = mk(this.texMap, `${prefix}_tail_1` as SpinePartKey, px * 1.15, 10, 3, 2);
+    const tail2 = mk(this.texMap, `${prefix}_tail_2` as SpinePartKey, px * 1.15, 10, 3, 2);
+    const tail3 = mk(this.texMap, `${prefix}_tail_3` as SpinePartKey, px * 1.18, 10, 3, 2);
+
+    const tail1Len = (tail1.spec.segLenPx ?? 96) * px * 1.15;
+    const tail2Len = (tail2.spec.segLenPx ?? 96) * px * 1.15;
+    const tail3Len = (tail3.spec.segLenPx ?? 116) * px * 1.18;
+
+    // Attach tail root directly at rear hip of pelvis
+    tail1.pivot.position.set(-0.14, isCloak ? -0.35 : 0.04, -0.04);
+    tail2.pivot.position.set(-tail1Len, 0, 0.005);
+    tail3.pivot.position.set(-tail2Len, 0, 0.005);
+    tail1.pivot.add(tail2.pivot);
+    tail2.pivot.add(tail3.pivot);
+
+    // Ribbon anchors attached to the distal whip segment!
+    const tailHiltAnchor = new THREE.Object3D();
+    tailHiltAnchor.position.set(-tail3Len * 0.1, 0, 0);
+    const tailTipAnchor = new THREE.Object3D();
+    tailTipAnchor.position.set(-tail3Len * 1.05, 0, 0);
+    tail3.pivot.add(tailHiltAnchor, tailTipAnchor);
+
+    // 2-segment Legs (thigh -> shin)
+    const thighR = mk(this.texMap, `${prefix}_thigh_r` as SpinePartKey, px, 11, 2, 2, farTint);
+    const shinR = mk(this.texMap, `${prefix}_shin_r` as SpinePartKey, px, 11, 2, 2, farTint);
+    thighR.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, -0.03);
+    shinR.pivot.position.set((thighR.spec.childDxPx ?? 0) * px, -(thighR.spec.childDyPx ?? 72) * px, 0.005);
+    thighR.pivot.add(shinR.pivot);
+
+    const thighL = mk(this.texMap, `${prefix}_thigh_l` as SpinePartKey, px, 15, 2, 2);
+    const shinL = mk(this.texMap, `${prefix}_shin_l` as SpinePartKey, px, 15, 2, 2);
+    thighL.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, 0.02);
+    shinL.pivot.position.set((thighL.spec.childDxPx ?? 0) * px, -(thighL.spec.childDyPx ?? 72) * px, 0.005);
+    thighL.pivot.add(shinL.pivot);
+
+    // 2-segment Arms / Forelegs (uarm -> farm)
+    const uarmR = mk(this.texMap, `${prefix}_uarm_r` as SpinePartKey, px, 12, 2, 2, farTint);
+    const farmR = mk(this.texMap, `${prefix}_farm_r` as SpinePartKey, px, 12, 2, 2, farTint);
+    uarmR.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, -0.02);
+    farmR.pivot.position.set((uarmR.spec.childDxPx ?? 0) * px, -(uarmR.spec.childDyPx ?? 56) * px, 0.005);
+    uarmR.pivot.add(farmR.pivot);
+
+    const uarmL = mk(this.texMap, `${prefix}_uarm_l` as SpinePartKey, px, 20, 2, 2);
+    const farmL = mk(this.texMap, `${prefix}_farm_l` as SpinePartKey, px, 20, 2, 2);
+    uarmL.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, 0.06);
+    farmL.pivot.position.set((uarmL.spec.childDxPx ?? 0) * px, -(uarmL.spec.childDyPx ?? 56) * px, 0.005);
+    uarmL.pivot.add(farmL.pivot);
+
+    const body = mk(this.texMap, bodyKey, px, isCloak ? 15 : 14, isCloak ? 4 : 2, isCloak ? 5 : 2);
+    body.pivot.position.set(0, 0, 0);
+
+    const head = mk(this.texMap, headKey, px, 17, 2, 2);
+    const earL = mk(this.texMap, `${prefix}_ear_l` as SpinePartKey, px, prefix === 'b' ? 17 : 16, 4, 2, prefix === 'b' ? farTint : 0xffffff);
+    const earR = mk(this.texMap, `${prefix}_ear_r` as SpinePartKey, px, 18, 4, 2, prefix === 'a' ? farTint : 0xffffff);
+    head.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, 0.04);
     earL.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, -0.01);
     earR.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, 0.01);
-    armL.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.06);
-
     head.pivot.add(earL.pivot, earR.pivot);
 
-    // Wrist socket on near sword arm (orig wrist (295, 434), shoulder (352, 318))
-    const wrist = new THREE.Group();
-    wrist.position.set((295 - 352) * px, (318 - 434) * px, 0.02);
-    armL.pivot.add(wrist);
-    wrist.add(sword.pivot);
+    const parts: DeformableSpriteMesh[] = [
+      tail1, tail2, tail3, thighR, shinR, uarmR, farmR, body, thighL, shinL, earL, head, earR, uarmL, farmL
+    ];
+    const farParts = new Set<DeformableSpriteMesh>([thighR, shinR, uarmR, farmR, prefix === 'b' ? earL : earR]);
 
-    const bladeLenWorld = (sword.spec.bladeLenPx ?? 310) * px * 0.92;
-    const { hilt, tip } = makeSwordAnchors(bladeLenWorld);
-    sword.pivot.add(hilt, tip);
+    let scarfNeck: DeformableSpriteMesh | undefined;
+    let scarfTail: DeformableSpriteMesh | undefined;
+    if (hasScarf) {
+      scarfNeck = mk(this.texMap, 'b_scarf_neck', px, 16, 2, 2);
+      scarfTail = mk(this.texMap, 'b_scarf_tail', px, 11, 8, 3);
+      scarfNeck.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, 0.03);
+      scarfTail.attachAtSrcCoords(bodySpec.pivotSrcX, bodySpec.pivotSrcY, px, -0.045);
+      pelvis.add(scarfTail.pivot, scarfNeck.pivot);
+      parts.push(scarfTail, scarfNeck);
+    }
 
-    pelvis.add(tail.pivot, legR.pivot, armR.pivot, torso.pivot, legL.pivot, head.pivot, armL.pivot);
+    pelvis.add(tail1.pivot, thighR.pivot, uarmR.pivot, body.pivot, thighL.pivot, head.pivot, uarmL.pivot);
 
     return {
       group,
@@ -228,176 +274,34 @@ export class OriSpineRig {
       head,
       earL,
       earR,
-      torso,
-      armL,
-      armR,
-      legL,
-      legR,
-      tail,
-      sword,
-      wrist,
-      hiltAnchor: hilt,
-      tipAnchor: tip,
-      parts: [tail, legR, armR, torso, legL, earL, head, earR, armL, sword]
-    };
-  }
-
-  private buildFormB(): FormBRig {
-    const px = 0.00442;
-    const torsoSpec = getSpineSpec('b_torso');
-    const headSpec = getSpineSpec('b_head');
-    const footY = 646;
-    const basePelvisY = (footY - torsoSpec.pivotSrcY) * px;
-
-    const group = new THREE.Group();
-    const pelvis = new THREE.Group();
-    pelvis.position.set(0, basePelvisY, 0);
-    group.add(pelvis);
-
-    const tail = makePart(this.texMap, 'b_tail', px, 10, 8, 3);
-    const scarfTail = makePart(this.texMap, 'b_scarf_tail', px, 11, 9, 3);
-    const legR = makePart(this.texMap, 'b_leg_r', px, 12, 2, 5, 0xd4e2ee);
-    const armR = makePart(this.texMap, 'b_arm_r', px, 13, 2, 4, 0xd6e6f0);
-    const torso = makePart(this.texMap, 'b_torso', px, 14, 2, 3);
-    const legL = makePart(this.texMap, 'b_leg_l', px, 15, 2, 5);
-    const scarfNeck = makePart(this.texMap, 'b_scarf_neck', px, 16, 2, 2);
-    const earL = makePart(this.texMap, 'b_ear_l', px, 17, 4, 2, 0xdcebf4);
-    const head = makePart(this.texMap, 'b_head', px, 18, 2, 2);
-    const earR = makePart(this.texMap, 'b_ear_r', px, 19, 4, 2);
-    const armL = makePart(this.texMap, 'b_arm_l', px, 20, 2, 4);
-    const sword = makePart(this.texMap, 'b_sword', px * 0.96, 21, 1, 1);
-
-    tail.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.06);
-    scarfTail.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.04);
-    legR.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.03);
-    armR.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, -0.02);
-    torso.pivot.position.set(0, 0, 0);
-    legL.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.02);
-    scarfNeck.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.03);
-    head.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.04);
-    earL.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, -0.01);
-    earR.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, 0.01);
-    armL.attachAtSrcCoords(torsoSpec.pivotSrcX, torsoSpec.pivotSrcY, px, 0.06);
-
-    head.pivot.add(earL.pivot, earR.pivot);
-
-    // Flipped sword arm wrist: orig (264,420) - (314,312) -> flipped x = +50
-    const wrist = new THREE.Group();
-    wrist.position.set(50 * px, (312 - 420) * px, 0.02);
-    armL.pivot.add(wrist);
-    wrist.add(sword.pivot);
-
-    const bladeLenWorld = (sword.spec.bladeLenPx ?? 240) * px * 0.96;
-    const { hilt, tip } = makeSwordAnchors(bladeLenWorld);
-    sword.pivot.add(hilt, tip);
-
-    pelvis.add(tail.pivot, scarfTail.pivot, legR.pivot, armR.pivot, torso.pivot, legL.pivot, scarfNeck.pivot, head.pivot, armL.pivot);
-
-    return {
-      group,
-      pelvis,
-      basePelvisY,
-      head,
-      earL,
-      earR,
+      body,
       scarfNeck,
       scarfTail,
-      torso,
-      armL,
-      armR,
-      legL,
-      legR,
-      tail,
-      sword,
-      wrist,
-      hiltAnchor: hilt,
-      tipAnchor: tip,
-      parts: [tail, scarfTail, legR, armR, torso, legL, scarfNeck, earL, head, earR, armL, sword]
-    };
-  }
-
-  private buildFormC(): FormCRig {
-    const px = 0.00438;
-    const cloakSpec = getSpineSpec('c_cloak');
-    const headSpec = getSpineSpec('c_head');
-    const footY = 632;
-    const basePelvisY = (footY - cloakSpec.pivotSrcY) * px;
-
-    const group = new THREE.Group();
-    const pelvis = new THREE.Group();
-    pelvis.position.set(0, basePelvisY, 0);
-    group.add(pelvis);
-
-    const legR = makePart(this.texMap, 'c_leg_r', px, 11, 2, 4, 0xd4e5dd);
-    const armR = makePart(this.texMap, 'c_arm_r', px, 12, 2, 4, 0xd6eae2);
-    const daggerR = makePart(this.texMap, 'c_dagger_r', px * 0.92, 13, 1, 1);
-    const legL = makePart(this.texMap, 'c_leg_l', px, 14, 2, 4);
-    const cloak = makePart(this.texMap, 'c_cloak', px, 15, 5, 6);
-    const earL = makePart(this.texMap, 'c_ear_l', px, 17, 4, 2, 0xd6f0e4);
-    const head = makePart(this.texMap, 'c_head', px, 18, 2, 2);
-    const earR = makePart(this.texMap, 'c_ear_r', px, 19, 4, 2);
-    const armL = makePart(this.texMap, 'c_arm_l', px, 20, 2, 4);
-    const daggerL = makePart(this.texMap, 'c_dagger_l', px * 0.95, 21, 1, 1);
-
-    legR.attachAtSrcCoords(cloakSpec.pivotSrcX, cloakSpec.pivotSrcY, px, -0.04);
-    legL.attachAtSrcCoords(cloakSpec.pivotSrcX, cloakSpec.pivotSrcY, px, -0.03);
-    armR.attachAtSrcCoords(cloakSpec.pivotSrcX, cloakSpec.pivotSrcY, px, -0.02);
-    cloak.pivot.position.set(0, 0, 0);
-    head.attachAtSrcCoords(cloakSpec.pivotSrcX, cloakSpec.pivotSrcY, px, 0.03);
-    earL.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, -0.01);
-    earR.attachAtSrcCoords(headSpec.pivotSrcX, headSpec.pivotSrcY, px, 0.01);
-    armL.attachAtSrcCoords(cloakSpec.pivotSrcX, cloakSpec.pivotSrcY, px, 0.05);
-
-    head.pivot.add(earL.pivot, earR.pivot);
-
-    const wristL = new THREE.Group();
-    wristL.position.set((204 - 238) * px, (376 - 448) * px, 0.02);
-    armL.pivot.add(wristL);
-    wristL.add(daggerL.pivot);
-
-    const wristR = new THREE.Group();
-    wristR.position.set((456 - 424) * px, (376 - 448) * px, 0.02);
-    armR.pivot.add(wristR);
-    wristR.add(daggerR.pivot);
-
-    const lenL = (daggerL.spec.bladeLenPx ?? 210) * px * 0.95;
-    const lenR = (daggerR.spec.bladeLenPx ?? 210) * px * 0.92;
-    const aL = makeSwordAnchors(lenL);
-    const aR = makeSwordAnchors(lenR);
-    daggerL.pivot.add(aL.hilt, aL.tip);
-    daggerR.pivot.add(aR.hilt, aR.tip);
-
-    pelvis.add(legR.pivot, legL.pivot, armR.pivot, cloak.pivot, head.pivot, armL.pivot);
-
-    return {
-      group,
-      pelvis,
-      basePelvisY,
-      head,
-      earL,
-      earR,
-      cloak,
-      armL,
-      armR,
-      legL,
-      legR,
-      daggerL,
-      daggerR,
-      wristL,
-      wristR,
-      hiltL: aL.hilt,
-      tipL: aL.tip,
-      hiltR: aR.hilt,
-      tipR: aR.tip,
-      parts: [legR, legL, armR, daggerR, cloak, earL, head, earR, armL, daggerL]
+      uarmL,
+      farmL,
+      uarmR,
+      farmR,
+      thighL,
+      shinL,
+      thighR,
+      shinR,
+      tail1,
+      tail2,
+      tail3,
+      tailHiltAnchor,
+      tailTipAnchor,
+      farParts,
+      parts,
+      glowHex,
+      isCloak
     };
   }
 
   public update(state: V4ExplorationState, dt: number): void {
     const h = state.hero;
     const t = state.time;
+    this.breathPhase += dt * 2.4;
 
-    // Reset ribbon history cleanly on form change or teleport
     if (h.form !== this.lastForm || Math.abs(h.x - this.lastX) > 3.5) {
       this.ribbonMain.reset();
       this.ribbonOff.reset();
@@ -405,260 +309,350 @@ export class OriSpineRig {
     }
     this.lastX = h.x;
 
+    // Trigger natural expanding 3D air-kick ring on Double Jump!
+    const isDouble = h.action === 'double_jump';
+    if (isDouble && !this.wasDoubleJump) {
+      this.jumpRingAge = 0;
+      this.jumpRing.position.set(h.x, h.y + 0.16, 0.3);
+      this.jumpRing.scale.setScalar(0.5);
+      this.jumpRing.visible = true;
+      (this.jumpRing.material as THREE.MeshBasicMaterial).color.setHex(this.rigs[h.form].glowHex);
+    }
+    this.wasDoubleJump = isDouble;
+
+    if (this.jumpRingAge < 0.42) {
+      this.jumpRingAge += dt;
+      const u = this.jumpRingAge / 0.42;
+      this.jumpRing.scale.setScalar(0.5 + u * 2.8);
+      (this.jumpRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - u) * 0.9);
+      this.jumpRing.visible = true;
+    } else {
+      this.jumpRing.visible = false;
+    }
+
     this.root.position.set(h.x, h.y, 0.25);
     this.root.scale.x = h.facing;
 
-    this.formA.group.visible = h.form === 'moonlit';
-    this.formB.group.visible = h.form === 'fox';
-    this.formC.group.visible = h.form === 'knight';
-
-    const speedRatio = Math.min(1, Math.abs(h.vx) / 6.8);
+    (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
+      this.rigs[fid].group.visible = fid === h.form;
+    });
+    const r = this.rigs[h.form];
+    const speedRatio = Math.min(1, Math.abs(h.vx) / 4.6);
+    const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
     const cyc = h.runCycle;
 
-    // --- Target Pose Kinematics (silky, expressive Ori animations!) ---
-    let tTilt = 0;
-    let tBob = Math.sin(t * 2.5) * 0.04;
-    let tSquash = 1 + Math.sin(t * 2.5) * 0.025;
-    let tHead = Math.sin(t * 1.9) * 0.04;
-    let tLegL = 0;
-    let tLegR = 0;
-    let tArmL = 0.08 + Math.sin(t * 2.2) * 0.05;
-    let tArmR = -0.06 - Math.sin(t * 2.2) * 0.04;
-    // Rest diagonal blade carry angle (+Y straight up -> ~ -1.85 rad points gracefully forward-down)
-    let tSword = h.form === 'fox' ? -1.45 : -2.05;
-    let tOffDagger = -1.65;
-    let emitMain = false;
-    let emitOff = false;
+    // Smooth blend: 0 = upright 2-legged idle, 1 = quadrupedal 4-legged gallop!
+    const targetQuad =
+      (h.grounded && h.action === 'run' && speedRatio > 0.12) || h.action === 'dash'
+        ? 1
+        : isAtk
+          ? 0.22
+          : 0;
+    this.quadBlend = damp(this.quadBlend, targetQuad, targetQuad > this.quadBlend ? 12 : 8.5, dt);
+    const q = this.quadBlend;
 
-    if (h.action === 'run') {
-      tTilt = -0.17 * speedRatio;
-      tBob = Math.abs(Math.sin(cyc)) * 0.14;
-      tSquash = 1 + Math.sin(cyc * 2) * 0.045;
-      tHead = 0.1 + Math.sin(cyc * 2) * 0.05;
-      tLegL = Math.sin(cyc) * 0.62 * speedRatio;
-      tLegR = -Math.sin(cyc) * 0.62 * speedRatio;
-      tArmL = -Math.sin(cyc) * 0.44 * speedRatio + 0.15;
-      tArmR = Math.sin(cyc) * 0.44 * speedRatio - 0.12;
-      tSword = (h.form === 'fox' ? -1.75 : -2.45) + Math.sin(cyc) * 0.14;
-      tOffDagger = -2.2 - Math.sin(cyc) * 0.16;
-    } else if (h.action === 'jump' || h.action === 'double_jump') {
-      tTilt = -0.18;
-      tBob = 0.08;
-      tSquash = 1.1;
-      tHead = 0.12;
-      tLegL = 0.48;
-      tLegR = -0.34;
-      tArmL = 0.45;
-      tArmR = -0.52;
-      tSword = -1.95;
-      tOffDagger = -1.8;
-    } else if (h.action === 'fall') {
-      tTilt = 0.08;
-      tBob = 0.04;
-      tSquash = 0.96;
-      tHead = -0.1;
-      tLegL = -0.28;
-      tLegR = 0.36;
-      tArmL = 0.85;
-      tArmR = -0.65;
-      tSword = -2.35;
-      tOffDagger = -2.0;
+    // Base upright 2-legged breathing pose
+    let tPelvisY = Math.sin(this.breathPhase) * 0.032;
+    let tTilt = Math.sin(this.breathPhase * 0.7) * 0.02;
+    let tHead = Math.sin(this.breathPhase * 0.85) * 0.04;
+    let tUarmL = 0.06 + Math.sin(this.breathPhase) * 0.05;
+    let tFarmL = 0.08;
+    let tUarmR = -0.06 - Math.sin(this.breathPhase) * 0.04;
+    let tFarmR = 0.06;
+    let tThighL = 0;
+    let tShinL = 0;
+    let tThighR = 0;
+    let tShinR = 0;
+    let tTail1 = 0.18 + Math.sin(t * 2.3) * 0.12;
+    let tTail2 = 0.24 + Math.sin(t * 2.3 - 0.8) * 0.18;
+    let tTail3 = 0.28 + Math.sin(t * 2.3 - 1.5) * 0.22;
+    let tTailStretch = 1.0;
+    let emitRibbon = false;
+
+    // Blend smoothly toward quadrupedal 4-legged Ori gallop!
+    if (q > 0.01 && !isAtk && h.grounded) {
+      const gallopBob = Math.abs(Math.sin(cyc)) * 0.14 * speedRatio;
+      const gTilt = -1.08; // agile horizontal animal sprint (~62 deg)!
+      const gPelvisY = -r.basePelvisY * 0.42 + gallopBob;
+      const gHead = 0.96 + Math.sin(cyc * 2) * 0.05; // counter-pitch head so eyes look forward!
+
+      // Front pair (arms reaching forward + elbow bending) & Rear pair (legs pushing back + knee bending)
+      const fPhaseL = cyc;
+      const fPhaseR = cyc + 0.72;
+      const bPhaseL = cyc + Math.PI;
+      const bPhaseR = cyc + Math.PI + 0.72;
+
+      const gUarmL = 1.05 + Math.sin(fPhaseL) * 0.62 * speedRatio;
+      const gFarmL = 0.22 + Math.max(0, -Math.sin(fPhaseL + 0.35)) * 0.85 * speedRatio;
+      const gUarmR = 1.05 + Math.sin(fPhaseR) * 0.62 * speedRatio;
+      const gFarmR = 0.22 + Math.max(0, -Math.sin(fPhaseR + 0.35)) * 0.85 * speedRatio;
+
+      const gThighL = 0.76 + Math.sin(bPhaseL) * 0.64 * speedRatio;
+      const gShinL = -0.42 - Math.max(0, Math.sin(bPhaseL + 0.3)) * 0.82 * speedRatio;
+      const gThighR = 0.76 + Math.sin(bPhaseR) * 0.64 * speedRatio;
+      const gShinR = -0.42 - Math.max(0, Math.sin(bPhaseR + 0.3)) * 0.82 * speedRatio;
+
+      const gTail1 = 1.02 + Math.sin(cyc * 1.0) * 0.14;
+      const gTail2 = 0.04 + Math.sin(cyc - 0.7) * 0.2;
+      const gTail3 = -0.04 + Math.sin(cyc - 1.4) * 0.26;
+
+      tPelvisY = tPelvisY * (1 - q) + gPelvisY * q;
+      tTilt = tTilt * (1 - q) + gTilt * q;
+      tHead = tHead * (1 - q) + gHead * q;
+      tUarmL = tUarmL * (1 - q) + gUarmL * q;
+      tFarmL = tFarmL * (1 - q) + gFarmL * q;
+      tUarmR = tUarmR * (1 - q) + gUarmR * q;
+      tFarmR = tFarmR * (1 - q) + gFarmR * q;
+      tThighL = tThighL * (1 - q) + gThighL * q;
+      tShinL = tShinL * (1 - q) + gShinL * q;
+      tThighR = tThighR * (1 - q) + gThighR * q;
+      tShinR = tShinR * (1 - q) + gShinR * q;
+      tTail1 = tTail1 * (1 - q) + gTail1 * q;
+      tTail2 = tTail2 * (1 - q) + gTail2 * q;
+      tTail3 = tTail3 * (1 - q) + gTail3 * q;
+    }
+
+    // Agile Dash (stretched horizontal leap)
+    if (h.action === 'dash') {
+      tPelvisY = -r.basePelvisY * 0.25;
+      tTilt = -1.08;
+      tHead = 0.92;
+      tUarmL = 1.45;
+      tFarmL = 0.15;
+      tUarmR = 1.1;
+      tFarmR = 0.25;
+      tThighL = 0.25;
+      tShinL = -0.35;
+      tThighR = 0.05;
+      tShinR = -0.25;
+      tTail1 = 1.05;
+      tTail2 = 0.05;
+      tTail3 = -0.05;
+      tTailStretch = 1.18;
+      emitRibbon = true;
+    } else if (!h.grounded && !isAtk) {
+      // Natural 5-phase Airborne Animation (ZERO sprite spin!)
+      if (isDouble) {
+        // Air-kick push straight up! Legs kick downward, chest arches gracefully
+        tTilt = -0.18;
+        tHead = 0.18;
+        tPelvisY = 0.05;
+        tUarmL = 0.72;
+        tFarmL = 0.35;
+        tUarmR = -0.58;
+        tFarmR = 0.45;
+        tThighL = -0.32;
+        tShinL = -0.15;
+        tThighR = 0.44;
+        tShinR = -0.78;
+        tTail1 = -0.42;
+        tTail2 = -0.28;
+        tTail3 = -0.18;
+      } else if (h.vy > 1.8) {
+        // Rising leap (tucked knees, ears back, tail trailing S-curve)
+        tTilt = -0.28;
+        tHead = 0.22;
+        tUarmL = 0.52;
+        tFarmL = 0.35;
+        tUarmR = -0.42;
+        tFarmR = 0.28;
+        tThighL = 0.58;
+        tShinL = -0.88;
+        tThighR = 0.32;
+        tShinR = -0.68;
+        tTail1 = -0.25;
+        tTail2 = 0.24;
+        tTail3 = 0.18;
+      } else if (h.vy < -1.8) {
+        // Falling descent (feet reach down to meet ground, tail streams upward)
+        tTilt = 0.08;
+        tHead = -0.08;
+        tUarmL = 0.88;
+        tFarmL = 0.22;
+        tUarmR = -0.74;
+        tFarmR = 0.22;
+        tThighL = 0.16;
+        tShinL = -0.28;
+        tThighR = -0.24;
+        tShinR = -0.22;
+        tTail1 = 0.65;
+        tTail2 = 0.35;
+        tTail3 = 0.25;
+      } else {
+        // Weightless apex
+        tTilt = -0.1;
+        tHead = 0.08;
+        tUarmL = 0.44;
+        tFarmL = 0.25;
+        tUarmR = -0.36;
+        tFarmR = 0.25;
+        tThighL = 0.34;
+        tShinL = -0.58;
+        tThighR = -0.12;
+        tShinR = -0.36;
+        tTail1 = 0.28;
+        tTail2 = 0.14;
+        tTail3 = 0.08;
+      }
     } else if (h.action === 'land') {
-      tTilt = -0.14;
-      tBob = -0.12;
-      tSquash = 0.84;
-      tHead = -0.08;
-      tLegL = 0.25;
-      tLegR = -0.22;
-      tArmL = -0.2;
-      tArmR = 0.25;
-      tSword = -2.2;
-    } else if (h.action === 'dash') {
-      tTilt = -0.44;
-      tBob = -0.06;
-      tSquash = 0.88;
-      tHead = 0.28;
-      tLegL = -0.78;
-      tLegR = -0.48;
-      tArmL = -0.72;
-      tArmR = -0.85;
-      tSword = -2.65;
-      tOffDagger = -2.65;
-      emitMain = true;
-    } else if (h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1') {
+      // Soft knee-bend cushion on landing!
+      tPelvisY = -0.18;
+      tTilt = -0.22;
+      tHead = 0.12;
+      tThighL = 0.52;
+      tShinL = -0.86;
+      tThighR = 0.42;
+      tShinR = -0.74;
+      tUarmL = 0.35;
+      tFarmL = 0.45;
+      tUarmR = -0.25;
+      tFarmR = 0.35;
+    }
+
+    // --- 3-Segment Articulated Tail-Whip Attacks! ---
+    if (isAtk) {
       const p = h.attackProgress;
       const isUp = h.action === 'attack2';
       const isHeavy = h.action === 'attack3' || h.action === 'skill1';
       if (h.attackPhase === 'anticipation') {
-        const k = Math.min(1, p / 0.2);
-        // Dramatic heroic wind-up pulling blade high behind shoulder
-        tTilt = isUp ? 0.14 * k : 0.22 * k;
-        tBob = -0.05 * k;
-        tSquash = 0.92;
-        tArmL = isUp ? -0.95 * k : 1.95 * k;
-        tArmR = isUp ? 0.65 : -0.85;
-        tSword = isUp ? -2.35 : 0.55;
-        tOffDagger = isHeavy ? 1.05 : -1.25;
-        tLegL = 0.35;
-        tLegR = -0.42;
+        const k = Math.min(1, p / 0.22);
+        // Coil tail tight behind back, twist body ready to snap forward!
+        tTilt = 0.28 * k;
+        tHead = -0.22 * k;
+        tPelvisY = -0.1 * k;
+        tUarmL = -0.65;
+        tUarmR = 0.55;
+        tThighL = 0.38;
+        tShinL = -0.55;
+        tThighR = -0.28;
+        tShinR = -0.35;
+        tTail1 = (isUp ? 0.55 : -0.45) * k;
+        tTail2 = (isUp ? -0.75 : 0.85) * k;
+        tTail3 = (isUp ? -0.95 : 1.05) * k;
+        tTailStretch = 1.08;
       } else if (h.attackPhase === 'swing') {
         const sp = Math.min(1, (p - 0.18) / 0.36);
         const ease = 1 - Math.pow(1 - sp, 3);
-        // Whip sword forward-right in front of hero so blade & glowing crescent ribbon read vividly!
-        tTilt = isUp ? -0.2 : -0.32;
-        tBob = isUp ? 0.08 : -0.02;
-        tSquash = 1.06;
-        tArmL = isUp ? -0.95 + ease * 2.15 : 1.85 - ease * 1.95;
-        tArmR = isUp ? -0.8 : 0.85 - ease * 1.95;
-        tSword = isUp ? -2.3 + ease * 2.15 : 0.5 - ease * 2.05;
-        tOffDagger = -0.35 - ease * 1.65;
-        tLegL = -0.48;
-        tLegR = 0.44;
-        emitMain = true;
-        emitOff = h.form === 'knight';
+        // SNAP entire 3-segment glowing tail forward across front of hero (+X)!
+        // Tail starts pointing LEFT (-X), so rotating ~ -PI (-3.14 rad) sweeps it overhead -> RIGHT (+X)!
+        tTilt = isUp ? -0.34 : -0.42;
+        tHead = 0.26;
+        tPelvisY = isUp ? 0.12 : -0.04;
+        tUarmL = -0.82;
+        tUarmR = 0.65;
+        tThighL = -0.44;
+        tShinL = -0.2;
+        tThighR = 0.42;
+        tShinR = -0.38;
+        if (isUp) {
+          // Rising tail-uppercut sweeping under -> straight up-front!
+          tTail1 = 0.55 + ease * 2.35;
+          tTail2 = -0.35 + ease * 0.45;
+          tTail3 = -0.2 + ease * 0.35;
+        } else {
+          // Sweeping overhead lash -> smashing straight forward in front of hero!
+          tTail1 = -0.5 - ease * (isHeavy ? 3.2 : 2.95);
+          tTail2 = 0.45 - ease * 0.55;
+          tTail3 = 0.3 - ease * 0.4;
+        }
+        tTailStretch = isHeavy ? 1.24 : 1.15;
+        emitRibbon = true;
       } else {
-        tTilt = -0.15;
-        tBob = -0.02;
-        tArmL = isUp ? 0.85 : -0.18;
-        tSword = isUp ? 0.2 : -1.48;
-        tOffDagger = -1.95;
-        tLegL = -0.25;
-        tLegR = 0.28;
+        // Elastic follow-through settling back gracefully
+        tTilt = -0.18;
+        tHead = 0.12;
+        tTail1 = isUp ? 2.45 : -2.85;
+        tTail2 = 0.1;
+        tTail3 = 0.06;
+        tTailStretch = 1.06;
+        emitRibbon = p < 0.72;
       }
     }
 
-    // Double-jump graceful 360° flip
-    const spin = h.doubleJumpSpin > 0 ? h.doubleJumpSpin : 0;
+    // Damped joint transitions (snappier on tail whip!)
+    const stiff = h.attackPhase === 'swing' ? 28 : isAtk ? 18 : 13;
+    this.pelvisYOff = damp(this.pelvisYOff, tPelvisY, 13, dt);
+    this.bodyTilt = damp(this.bodyTilt, tTilt, 13, dt);
+    this.headRot = damp(this.headRot, tHead, 12, dt);
+    this.uarmLRot = damp(this.uarmLRot, tUarmL, 14, dt);
+    this.farmLRot = damp(this.farmLRot, tFarmL, 14, dt);
+    this.uarmRRot = damp(this.uarmRRot, tUarmR, 14, dt);
+    this.farmRRot = damp(this.farmRRot, tFarmR, 14, dt);
+    this.thighLRot = damp(this.thighLRot, tThighL, 15, dt);
+    this.shinLRot = damp(this.shinLRot, tShinL, 15, dt);
+    this.thighRRot = damp(this.thighRRot, tThighR, 15, dt);
+    this.shinRRot = damp(this.shinRRot, tShinR, 15, dt);
+    this.tail1Rot = damp(this.tail1Rot, tTail1, stiff, dt);
+    this.tail2Rot = damp(this.tail2Rot, tTail2, stiff, dt);
+    this.tail3Rot = damp(this.tail3Rot, tTail3, stiff + 2, dt);
+    this.tailStretch = damp(this.tailStretch, tTailStretch, stiff, dt);
 
-    // Exponential damping (even snappier during active swings so blades whip!)
-    const stiff = h.attackPhase === 'swing' ? 28 : h.attackPhase === 'anticipation' ? 18 : 13;
-    this.bodyTilt = damp(this.bodyTilt, tTilt, stiff, dt);
-    this.bodySquash = damp(this.bodySquash, tSquash, 12, dt);
-    this.bobY = damp(this.bobY, tBob, 14, dt);
-    this.headRot = damp(this.headRot, tHead, 11, dt);
-    this.legLRot = damp(this.legLRot, tLegL, 16, dt);
-    this.legRRot = damp(this.legRRot, tLegR, 16, dt);
-    this.armLRot = damp(this.armLRot, tArmL, stiff, dt);
-    this.armRRot = damp(this.armRRot, tArmR, stiff, dt);
-    this.swordRot = damp(this.swordRot, tSword, stiff + 6, dt);
-    this.offDaggerRot = damp(this.offDaggerRot, tOffDagger, stiff + 4, dt);
+    const targetLag = Math.max(-0.48, Math.min(0.48, -h.vx * h.facing * 0.07));
+    this.earLag = damp(this.earLag, targetLag + Math.sin(t * 3.0) * 0.04, 7.5, dt);
 
-    // Secondary physics lag on ears & tail driven by real horizontal speed
-    const targetLag = Math.max(-0.45, Math.min(0.45, -h.vx * h.facing * 0.045));
-    this.earLag = damp(this.earLag, targetLag + Math.sin(t * 3.1) * 0.045, 7, dt);
-    this.tailLag = damp(this.tailLag, targetLag * 1.4, 5.5, dt);
+    r.pelvis.position.y = r.basePelvisY + this.pelvisYOff;
+    r.pelvis.rotation.z = this.bodyTilt;
+    r.head.pivot.rotation.z = this.headRot;
+    r.earL.pivot.rotation.z = this.earLag;
+    r.earR.pivot.rotation.z = this.earLag * 0.85;
 
-    // Gentle blinking cadence
-    this.blinkTimer -= dt;
-    if (this.blinkTimer <= 0) {
-      this.isBlinking = !this.isBlinking;
-      this.blinkTimer = this.isBlinking ? 0.11 : 2.6 + Math.sin(t * 1.7) * 1.1;
+    r.uarmL.pivot.rotation.z = this.uarmLRot;
+    r.farmL.pivot.rotation.z = this.farmLRot;
+    r.uarmR.pivot.rotation.z = this.uarmRRot;
+    r.farmR.pivot.rotation.z = this.farmRRot;
+
+    r.thighL.pivot.rotation.z = this.thighLRot;
+    r.shinL.pivot.rotation.z = this.shinLRot;
+    r.thighR.pivot.rotation.z = this.thighRRot;
+    r.shinR.pivot.rotation.z = this.shinRRot;
+
+    r.tail1.pivot.rotation.z = this.tail1Rot;
+    r.tail2.pivot.rotation.z = this.tail2Rot;
+    r.tail3.pivot.rotation.z = this.tail3Rot;
+    // Scale ONLY tail1 gently (never compound child scale -> preserves lush painted tail thickness!)
+    r.tail1.pivot.scale.set(this.tailStretch, 1 / Math.sqrt(this.tailStretch), 1);
+    r.tail2.pivot.scale.set(1, 1, 1);
+    r.tail3.pivot.scale.set(1, 1, 1);
+
+    if (r.scarfTail) {
+      r.scarfTail.applyHorizontalWave(true, 0.1 + speedRatio * 0.1, 5.2, t * 6.0, -0.02 + q * 0.12 + h.vy * -0.015, targetLag * 0.65);
+    }
+    if (r.isCloak) {
+      r.body.applyVerticalWave(0.05 + speedRatio * 0.06, 4.0, t * 4.8, targetLag * 0.7, 0.04);
     }
 
     const hitTint = h.hitFlashTimer > 0 ? 0xffb4b4 : h.formFlashTimer > 0 ? 0xa5f3fc : 0xffffff;
-    const isSwingGlow = h.attackPhase === 'swing';
-
-    if (h.form === 'moonlit') {
-      const r = this.formA;
-      r.pelvis.position.y = r.basePelvisY + this.bobY;
-      r.pelvis.rotation.z = this.bodyTilt - spin;
-      r.torso.pivot.scale.set(1 / Math.sqrt(Math.max(0.75, this.bodySquash)), this.bodySquash, 1);
-      r.head.pivot.rotation.z = this.headRot - this.bodyTilt * 0.35;
-      r.earL.pivot.rotation.z = this.earLag;
-      r.earR.pivot.rotation.z = this.earLag * 0.85;
-      r.legL.pivot.rotation.z = this.legLRot;
-      r.legR.pivot.rotation.z = this.legRRot;
-      r.legL.applyLimbFlex(Math.sin(cyc) * 0.055 * speedRatio);
-      r.legR.applyLimbFlex(-Math.sin(cyc) * 0.055 * speedRatio);
-      r.armL.pivot.rotation.z = this.armLRot;
-      r.armR.pivot.rotation.z = this.armRRot;
-      r.sword.pivot.rotation.z = this.swordRot;
-      r.tail.applyHorizontalWave(true, 0.095, 3.8, t * 4.2, 0.08 + h.vy * -0.012, this.tailLag * 0.45);
-
-      for (const p of r.parts) {
-        if (p === r.legR || p === r.armR || p === r.earR) p.setTintAndOpacity(hitTint === 0xffffff ? 0xd4e2ee : hitTint, 1);
-        else p.setTintAndOpacity(hitTint, 1);
-      }
-
-      // Wisp companion orbits gracefully behind Moonlit shoulder
-      this.wispMesh.visible = true;
-      this.wispMesh.position.set(
-        -0.95 + Math.sin(t * 2.1) * 0.22,
-        2.35 + Math.cos(t * 3.0) * 0.22,
-        0.15
-      );
-      this.wispMesh.scale.setScalar(0.9 + Math.sin(t * 5.2) * 0.14);
-
-      this.ribbonMain.setColor(isSwingGlow && h.action === 'skill1' ? 0xfde047 : 0x67e8f9);
-      this.ribbonMain.update(r.hiltAnchor, r.tipAnchor, emitMain, dt);
-      this.ribbonOff.update(r.hiltAnchor, r.tipAnchor, false, dt);
-    } else if (h.form === 'fox') {
-      const r = this.formB;
-      r.pelvis.position.y = r.basePelvisY + this.bobY;
-      r.pelvis.rotation.z = this.bodyTilt - spin;
-      r.torso.pivot.scale.set(1 / Math.sqrt(Math.max(0.75, this.bodySquash)), this.bodySquash, 1);
-      r.head.pivot.rotation.z = this.headRot - this.bodyTilt * 0.35;
-      r.earL.pivot.rotation.z = this.earLag * 1.1;
-      r.earR.pivot.rotation.z = this.earLag;
-      r.legL.pivot.rotation.z = this.legLRot;
-      r.legR.pivot.rotation.z = this.legRRot;
-      r.legL.applyLimbFlex(Math.sin(cyc) * 0.06 * speedRatio);
-      r.legR.applyLimbFlex(-Math.sin(cyc) * 0.06 * speedRatio);
-      r.armL.pivot.rotation.z = this.armLRot;
-      r.armR.pivot.rotation.z = this.armRRot;
-      r.sword.pivot.rotation.z = this.swordRot;
-      // Billowing silky Live2D scarf & fluffy tail!
-      r.scarfTail.applyHorizontalWave(true, 0.12 + speedRatio * 0.09, 5.2, t * 6.5, -0.04 + h.vy * -0.02, this.tailLag * 0.55);
-      r.tail.applyHorizontalWave(true, 0.11 + speedRatio * 0.07, 4.0, t * 4.8, 0.05 + h.vy * -0.015, this.tailLag * 0.4);
-
-      for (const p of r.parts) {
-        if (p === r.legR || p === r.armR || p === r.earL) p.setTintAndOpacity(hitTint === 0xffffff ? 0xd4e2ee : hitTint, 1);
-        else p.setTintAndOpacity(hitTint, 1);
-      }
-
-      this.wispMesh.visible = false;
-      this.ribbonMain.setColor(0x38bdf8);
-      this.ribbonMain.update(r.hiltAnchor, r.tipAnchor, emitMain, dt);
-      this.ribbonOff.update(r.hiltAnchor, r.tipAnchor, false, dt);
-    } else {
-      const r = this.formC;
-      r.pelvis.position.y = r.basePelvisY + this.bobY;
-      r.pelvis.rotation.z = this.bodyTilt - spin;
-      r.head.pivot.rotation.z = this.headRot - this.bodyTilt * 0.35;
-      r.earL.pivot.rotation.z = this.earLag;
-      r.earR.pivot.rotation.z = this.earLag * 0.9;
-      r.legL.pivot.rotation.z = this.legLRot * 0.85;
-      r.legR.pivot.rotation.z = this.legRRot * 0.85;
-      r.armL.pivot.rotation.z = this.armLRot;
-      r.armR.pivot.rotation.z = this.armRRot;
-      r.daggerL.pivot.rotation.z = this.swordRot;
-      r.daggerR.pivot.rotation.z = this.offDaggerRot;
-      // Fluttering Live2D leaf cloak hem!
-      r.cloak.applyVerticalWave(0.055 + speedRatio * 0.06, 4.2, t * 5.0, this.tailLag * 0.55, 0.04);
-
-      for (const p of r.parts) {
-        if (p === r.legR || p === r.armR) p.setTintAndOpacity(hitTint === 0xffffff ? 0xd6e8df : hitTint, 1);
-        else p.setTintAndOpacity(hitTint, 1);
-      }
-
-      this.wispMesh.visible = false;
-      this.ribbonMain.setColor(0x34d399);
-      this.ribbonOff.setColor(0x6ee7b7);
-      this.ribbonMain.update(r.hiltL, r.tipL, emitMain, dt);
-      this.ribbonOff.update(r.hiltR, r.tipR, emitOff, dt);
+    const farDefault = r.isCloak ? 0xd0e4da : 0xd2e2ef;
+    for (const p of r.parts) {
+      const tint = hitTint !== 0xffffff ? hitTint : r.farParts.has(p) ? farDefault : 0xffffff;
+      p.setTintAndOpacity(tint, 1);
     }
 
-    // Subtle soft eyelid blink cue (zero harsh box)
-    (this.blinkEyes.material as THREE.MeshBasicMaterial).opacity = this.isBlinking ? 0.55 : 0.0;
-    this.blinkEyes.position.set(0.14, 2.02 + this.bobY, 0.14);
+    // Companion wisp orbits softly behind Moonlit hero
+    this.wispMesh.visible = h.form === 'moonlit';
+    if (this.wispMesh.visible) {
+      this.wispMesh.position.set(
+        -0.88 - q * 0.4 + Math.sin(t * 2.1) * 0.2,
+        2.05 - q * 0.45 + Math.cos(t * 3.0) * 0.2,
+        0.15
+      );
+      this.wispMesh.scale.setScalar(0.88 + Math.sin(t * 4.8) * 0.12);
+    }
+
+    // Dynamic world-space glowing tail-whip ribbon trail!
+    this.ribbonMain.setColor(h.action === 'skill1' ? 0xfde047 : r.glowHex);
+    this.ribbonMain.update(r.tailHiltAnchor, r.tailTipAnchor, emitRibbon, dt);
+    this.ribbonOff.update(r.tailHiltAnchor, r.tailTipAnchor, false, dt);
   }
 
   public dispose(): void {
-    for (const p of this.formA.parts) p.dispose();
-    for (const p of this.formB.parts) p.dispose();
-    for (const p of this.formC.parts) p.dispose();
+    for (const rig of Object.values(this.rigs)) {
+      for (const p of rig.parts) p.dispose();
+    }
     for (const t of Object.values(this.texMap)) t.dispose();
     this.ribbonMain.dispose();
     this.ribbonOff.dispose();
+    this.jumpRing.geometry.dispose();
+    (this.jumpRing.material as THREE.Material).dispose();
   }
 }

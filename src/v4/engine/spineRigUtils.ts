@@ -257,12 +257,13 @@ export class DynamicBladeRibbon {
         uniform float uAlpha;
         varying vec2 vUv;
         void main() {
-          float ageFade = pow(max(0.0, 1.0 - vUv.x), 1.45);
-          // Soft feathered edge along hilt side and razor-hot luminous outer crescent!
-          float widthSoft = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
-          float coreEdge = pow(smoothstep(0.45, 0.92, vUv.y), 1.5) * ageFade;
-          vec3 col = mix(uColor, vec3(1.0, 1.0, 1.0), coreEdge * 0.78);
-          float a = (widthSoft * 0.75 + coreEdge * 0.45) * ageFade * uAlpha;
+          float leadSoft = smoothstep(0.0, 0.12, vUv.x);
+          float ageFade = pow(max(0.0, 1.0 - vUv.x), 1.55) * leadSoft;
+          // Sleek tapered glowing Ori crescent with zero flat polygon cutoff!
+          float widthSoft = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.58, vUv.y);
+          float coreEdge = pow(smoothstep(0.50, 0.92, vUv.y), 1.6) * smoothstep(1.0, 0.88, vUv.y) * ageFade;
+          vec3 col = mix(uColor, vec3(1.0, 1.0, 1.0), coreEdge * 0.72);
+          float a = clamp((widthSoft * 0.82 + coreEdge * 0.65) * ageFade * uAlpha, 0.0, 0.95);
           if (a < 0.01) discard;
           gl_FragColor = vec4(col, a);
         }
@@ -336,9 +337,9 @@ export class DynamicBladeRibbon {
       const u = f - i0;
       pH.lerpVectors(this.hiltHist[i0], this.hiltHist[i1], u);
       pT.lerpVectors(this.tipHist[i0], this.tipHist[i1], u);
-      midH.lerpVectors(pH, pT, 0.16);
-      // Slight radial extension along the blade arc for lush heroic slash presence
-      pT.addScaledVector(pT.clone().sub(pH), 0.22);
+      midH.lerpVectors(pH, pT, 0.05);
+      // Slight graceful crescent tip projection without sharp fan blow-up
+      pT.addScaledVector(pT.clone().sub(pH), 0.16);
 
       const base = i * 6;
       posArr[base] = midH.x;

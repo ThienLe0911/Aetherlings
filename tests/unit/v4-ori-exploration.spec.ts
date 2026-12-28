@@ -22,11 +22,22 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     stepV4Exploration(s, { moveX: 0, jumpPressed: true }, 0.02);
     expect(s.hero.vy).toBeGreaterThan(10);
 
-    // Double jump mid-air
+    // Double jump mid-air (natural air-kick, ZERO sprite spin!)
     stepV4Exploration(s, { moveX: 0 }, 0.05);
     stepV4Exploration(s, { moveX: 0, jumpPressed: true }, 0.02);
     expect(s.hero.action).toBe('double_jump');
     expect(s.hero.jumpsRemaining).toBe(0);
+    expect(s.hero.doubleJumpSpin).toBe(0);
+
+    // Tight platform bounding box (halfW = width * 0.46) prevents standing on empty air past edge
+    const p0 = s.platforms[0];
+    s.hero.x = p0.x + p0.width * 0.5 + 0.15;
+    s.hero.y = p0.y + 0.05;
+    s.hero.vy = -4.0;
+    s.hero.grounded = false;
+    stepV4Exploration(s, { moveX: 0 }, 0.04);
+    expect(s.hero.grounded).toBe(false);
+    expect(s.hero.y).toBeLessThan(p0.y);
   });
 
   it('blocks passage at Bramble Wall until shattered (2 hits Moonlit / 1 hit Knight) (AC-2)', () => {

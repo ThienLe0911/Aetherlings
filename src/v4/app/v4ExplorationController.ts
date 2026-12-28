@@ -50,6 +50,7 @@ export class V4ExplorationController {
 
   private rafId = 0;
   private lastTs = 0;
+  private loopPaused = false;
 
   constructor(canvas: HTMLCanvasElement, uiLayer: HTMLElement) {
     this.uiLayer = uiLayer;
@@ -80,7 +81,7 @@ export class V4ExplorationController {
     status.append(row, hpTrack, sealRow);
 
     const controls = el('div', 'v4-controls');
-    this.camBtn = el('button', 'v4-btn', 'Siêu Rộng [V]');
+    this.camBtn = el('button', 'v4-btn', 'Toàn Cảnh [V]');
     this.camBtn.dataset.testid = 'v4-btn-cam';
     this.camBtn.addEventListener('click', () => this.toggleCam());
 
@@ -199,7 +200,7 @@ export class V4ExplorationController {
       },
       setCameraWide: (wide: boolean) => {
         this.renderer.setWideMode(wide);
-        this.camBtn.textContent = wide ? 'Siêu Rộng [V]' : 'Cận Cảnh [V]';
+        this.camBtn.textContent = wide ? 'Toàn Cảnh [V]' : 'Cận Cảnh [V]';
       },
       collectAllSeals: () => {
         this.state.seals.forEach((s) => (s.collected = true));
@@ -208,6 +209,9 @@ export class V4ExplorationController {
         if (kind === 'jump') this.qJump = true;
         else if (kind === 'dash') triggerV4Dash(this.state, 1);
         else startV4Attack(this.state, kind === 'attack' ? 'combo' : 'skill1');
+      },
+      setPaused: (paused: boolean) => {
+        this.loopPaused = paused;
       },
       step: (frames: number, moveX = 0, dt = 0.016) => {
         for (let i = 0; i < frames; i += 1) {
@@ -222,7 +226,7 @@ export class V4ExplorationController {
   private toggleCam(): void {
     const next = !this.renderer.isWideMode();
     this.renderer.setWideMode(next);
-    this.camBtn.textContent = next ? 'Siêu Rộng [V]' : 'Cận Cảnh [V]';
+    this.camBtn.textContent = next ? 'Toàn Cảnh [V]' : 'Cận Cảnh [V]';
   }
 
   private doSwitch(f: V4FormId): boolean {
@@ -306,6 +310,10 @@ export class V4ExplorationController {
   private loop = (ts: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
+    if (this.loopPaused) {
+      this.rafId = requestAnimationFrame(this.loop);
+      return;
+    }
 
     let mx = this.touchMoveX;
     if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;

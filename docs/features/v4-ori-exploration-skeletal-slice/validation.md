@@ -8,6 +8,14 @@
 | TC-V4-04 | AC-4 | Combo 3 đòn, đổi dạng A/B/C, kiểm tra Wisp và hạ Sói 4 chân | Combo tăng sát thương, Wisp chỉ bắn ở dạng A, Sói stagger & bị KO đúng luật | Unit | PASS (V4.5, 191/191) |
 | TC-V4-05 | AC-5 | Kiểm tra `v45_spine_parts_proof.jpg`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_wolf_combat.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` | 39 mảnh vẽ tay ghép mượt không hở khớp/cạnh vuông, camera siêu rộng `Z=31.5`, Cổng Cổ Ngữ phủ rêu, E2E `2/2` (`22.0s`), `0` lỗi console | E2E / Visual | PASS (V4.5 — chờ Chủ dự án duyệt) |
 
+## Lịch sử CHG V4.6 (2026-12-28)
+- Nâng cấp **54 mảnh Spine/Live2D 2-khớp** (`uarm/farm`, `thigh/shin`) + **đuôi 3 đốt (`tail_1..3`)** cho cả 3 dạng A/B/C; bỏ toàn bộ kiếm/đoản kiếm.
+- **Đứng 2 chân ↔ Chạy 4 chân mượt (`quadBlend`)** với gập khuỷu & gối thật; **Quất Đuôi 3 đốt** + `DynamicBladeRibbon` bo mềm (đã bỏ scale chồng lên `tail2/tail3`).
+- **Bỏ hoàn toàn xoay vòng khi nhảy kép** (`doubleJumpSpin = 0`), thay bằng hoạt ảnh đạp không khí tự nhiên + vòng sóng ánh sáng 3D dưới chân.
+- **Giảm tốc thêm & mở rộng camera**: `gravity = 16.5`, `moveSpeed = 4.8/5.8/4.3`, Sói windup `0.78s`, camera toàn cảnh **`Z = 40.5`** (`fov = 42°`, `Toàn Cảnh [V]`).
+- **3 sprite bệ gỗ phẳng rêu sáng (`plat_{root,canopy,moss_stone}.png`)** khớp pixel `y = 24/160` (`0.00m` hở chân), siết bounding box ngang `width * 0.46`, bóng tiếp xúc bám đúng mặt bệ (`supportY`).
+- Thêm `setPaused()` trên debug hook để Playwright E2E chụp đúng đỉnh động tác (`2/2 PASS`, `14.4s`, `0` lỗi console); unit tests `36/36`, `191/191 PASS`.
+
 ## Lịch sử CHG V4.5 (2026-12-28)
 - Thay `OriSkeletonPainter`/`WolfSkeletonPainter` (vector Canvas2D) bằng **GPU Three.js Spine/Live2D Multi-Part Painted Sprite Rigs** (`OriSpineRig` + `WolfSpineRig`, 39 mảnh cắt từ artwork đã duyệt).
 - Giảm tốc độ & trọng lực *Ori* ~35% (`gravity: 36 -> 22`, `moveSpeed: 6.4/7.8/5.6`, windup Sói `0.52 -> 0.68s`).
