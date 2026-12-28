@@ -32,3 +32,7 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 - Tách **54 mảnh Spine/Live2D 2-khớp** (`uarm/farm`, `thigh/shin`) + **đuôi 3 đốt** cho 3 dạng A/B/C (bỏ kiếm/đoản kiếm).
 - Thêm trạng thái chuyển đổi liên tục đứng 2 chân ↔ chạy 4 chân (`quadBlend`), combo quất đuôi 3 đốt với `DynamicBladeRibbon` bo mềm, và hoạt ảnh nhảy/nhảy kép 5 pha tự nhiên (`doubleJumpSpin = 0` + vòng sóng khí 3D).
 - Tạo 3 sprite bệ gỗ/đá rêu phẳng mặt trên (`plat_{root,canopy,moss_stone}.png`, `topRatio = 0.15`), siết bounding box `halfW = p.width * 0.46`, bóng tiếp xúc bám đúng mặt bệ, hạ trọng lực `16.5`, và kéo camera toàn cảnh ra **`Z = 40.5`** (`fov = 42°`).
+
+## Update V4.7 (2026-12-29) — Trọng lực đầm tay & Mặc định 4 chân
+- Chuyển mặc định 100% trạng thái mặt đất sang dáng **4 chân chạm đất khít** (cả 3 dạng A/B/C), bỏ dáng đứng 2 chân; siết bóng tiếp xúc `2.55 × 0.72` bám sát `supportY`.
+- Áp trọng lực bất đối xứng chuẩn platformer (`32.0` bật / `44.0` rơi, `jumpVel: 14.8/15.4/14.2`) để khử hoàn toàn cảm giác lơ lửng khi nhảy/rơi.

@@ -91,22 +91,21 @@ export class OriSpineRig {
   private lastX = 0;
   private wasDoubleJump = false;
 
-  // Damped continuous kinematics
-  private quadBlend = 0;
+  // Damped continuous kinematics (default 100% grounded 4-legged spirit!)
   private pelvisYOff = 0;
-  private bodyTilt = 0;
-  private headRot = 0;
-  private uarmLRot = 0;
-  private farmLRot = 0;
-  private uarmRRot = 0;
-  private farmRRot = 0;
-  private thighLRot = 0;
-  private shinLRot = 0;
-  private thighRRot = 0;
-  private shinRRot = 0;
-  private tail1Rot = 0;
-  private tail2Rot = 0;
-  private tail3Rot = 0;
+  private bodyTilt = -1.04;
+  private headRot = 0.94;
+  private uarmLRot = 1.06;
+  private farmLRot = -0.04;
+  private uarmRRot = 0.96;
+  private farmRRot = 0.04;
+  private thighLRot = 1.08;
+  private shinLRot = -0.52;
+  private thighRRot = 0.98;
+  private shinRRot = -0.46;
+  private tail1Rot = 1.02;
+  private tail2Rot = 0.06;
+  private tail3Rot = 0.08;
   private tailStretch = 1;
   private earLag = 0;
   private breathPhase = 0;
@@ -341,229 +340,197 @@ export class OriSpineRig {
     const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
     const cyc = h.runCycle;
 
-    // Smooth blend: 0 = upright 2-legged idle, 1 = quadrupedal 4-legged gallop!
-    const targetQuad =
-      (h.grounded && h.action === 'run' && speedRatio > 0.12) || h.action === 'dash'
-        ? 1
-        : isAtk
-          ? 0.22
-          : 0;
-    this.quadBlend = damp(this.quadBlend, targetQuad, targetQuad > this.quadBlend ? 12 : 8.5, dt);
-    const q = this.quadBlend;
+    // Grounded per-form 4-legged hip heights so all 4 paws touch y === 0 / p.y cleanly!
+    const quadYOffset =
+      h.form === 'knight'
+        ? -r.basePelvisY * 0.42
+        : h.form === 'fox'
+          ? -r.basePelvisY * 0.25
+          : -r.basePelvisY * 0.34;
+    const baseTilt = h.form === 'fox' ? -1.04 : h.form === 'knight' ? -1.06 : -1.16;
+    const baseHead = -baseTilt - 0.12;
 
-    // Base upright 2-legged breathing pose
-    let tPelvisY = Math.sin(this.breathPhase) * 0.032;
-    let tTilt = Math.sin(this.breathPhase * 0.7) * 0.02;
-    let tHead = Math.sin(this.breathPhase * 0.85) * 0.04;
-    let tUarmL = 0.06 + Math.sin(this.breathPhase) * 0.05;
-    let tFarmL = 0.08;
-    let tUarmR = -0.06 - Math.sin(this.breathPhase) * 0.04;
-    let tFarmR = 0.06;
-    let tThighL = 0;
-    let tShinL = 0;
-    let tThighR = 0;
-    let tShinR = 0;
-    let tTail1 = 0.18 + Math.sin(t * 2.3) * 0.12;
-    let tTail2 = 0.24 + Math.sin(t * 2.3 - 0.8) * 0.18;
-    let tTail3 = 0.28 + Math.sin(t * 2.3 - 1.5) * 0.22;
+    // Default 100% 4-legged grounded idle stance (zero upright bipedal pose!)
+    let tPelvisY = quadYOffset + Math.sin(this.breathPhase) * 0.016;
+    let tTilt = baseTilt + Math.sin(this.breathPhase * 0.7) * 0.018;
+    let tHead = baseHead + Math.sin(this.breathPhase * 0.85) * 0.035;
+    let tUarmL = -baseTilt - 0.06;
+    let tFarmL = -0.02;
+    let tUarmR = -baseTilt - 0.18;
+    let tFarmR = 0.04;
+    let tThighL = 1.16;
+    let tShinL = -0.58;
+    let tThighR = 1.04;
+    let tShinR = -0.48;
+    let tTail1 = 1.02 + Math.sin(t * 2.3) * 0.1;
+    let tTail2 = 0.1 + Math.sin(t * 2.3 - 0.7) * 0.16;
+    let tTail3 = 0.14 + Math.sin(t * 2.3 - 1.4) * 0.2;
     let tTailStretch = 1.0;
     let emitRibbon = false;
 
-    // Blend smoothly toward quadrupedal 4-legged Ori gallop!
-    if (q > 0.01 && !isAtk && h.grounded) {
-      const gallopBob = Math.abs(Math.sin(cyc)) * 0.14 * speedRatio;
-      const gTilt = -1.08; // agile horizontal animal sprint (~62 deg)!
-      const gPelvisY = -r.basePelvisY * 0.42 + gallopBob;
-      const gHead = 0.96 + Math.sin(cyc * 2) * 0.05; // counter-pitch head so eyes look forward!
+    // Grounded 4-legged walk/gallop (tiny bob so paws hug the earth with zero floatiness!)
+    if (!isAtk && h.grounded && h.action === 'run') {
+      const gallopBob = Math.abs(Math.sin(cyc)) * 0.055 * speedRatio;
+      tPelvisY = quadYOffset + gallopBob;
+      tTilt = baseTilt - 0.04 + Math.sin(cyc) * 0.035 * speedRatio;
+      tHead = baseHead + 0.04 + Math.sin(cyc * 2) * 0.035;
 
-      // Front pair (arms reaching forward + elbow bending) & Rear pair (legs pushing back + knee bending)
       const fPhaseL = cyc;
-      const fPhaseR = cyc + 0.72;
-      const bPhaseL = cyc + Math.PI;
-      const bPhaseR = cyc + Math.PI + 0.72;
+      const fPhaseR = cyc + Math.PI;
+      const bPhaseL = cyc + Math.PI * 0.75;
+      const bPhaseR = cyc - Math.PI * 0.25;
 
-      const gUarmL = 1.05 + Math.sin(fPhaseL) * 0.62 * speedRatio;
-      const gFarmL = 0.22 + Math.max(0, -Math.sin(fPhaseL + 0.35)) * 0.85 * speedRatio;
-      const gUarmR = 1.05 + Math.sin(fPhaseR) * 0.62 * speedRatio;
-      const gFarmR = 0.22 + Math.max(0, -Math.sin(fPhaseR + 0.35)) * 0.85 * speedRatio;
+      tUarmL = -baseTilt + Math.sin(fPhaseL) * 0.48 * speedRatio;
+      tFarmL = 0.06 + Math.max(0, -Math.sin(fPhaseL + 0.35)) * 0.68 * speedRatio;
+      tUarmR = -baseTilt + Math.sin(fPhaseR) * 0.48 * speedRatio;
+      tFarmR = 0.06 + Math.max(0, -Math.sin(fPhaseR + 0.35)) * 0.68 * speedRatio;
 
-      const gThighL = 0.76 + Math.sin(bPhaseL) * 0.64 * speedRatio;
-      const gShinL = -0.42 - Math.max(0, Math.sin(bPhaseL + 0.3)) * 0.82 * speedRatio;
-      const gThighR = 0.76 + Math.sin(bPhaseR) * 0.64 * speedRatio;
-      const gShinR = -0.42 - Math.max(0, Math.sin(bPhaseR + 0.3)) * 0.82 * speedRatio;
+      tThighL = 1.12 + Math.sin(bPhaseL) * 0.5 * speedRatio;
+      tShinL = -0.48 - Math.max(0, Math.sin(bPhaseL + 0.3)) * 0.62 * speedRatio;
+      tThighR = 1.12 + Math.sin(bPhaseR) * 0.5 * speedRatio;
+      tShinR = -0.48 - Math.max(0, Math.sin(bPhaseR + 0.3)) * 0.62 * speedRatio;
 
-      const gTail1 = 1.02 + Math.sin(cyc * 1.0) * 0.14;
-      const gTail2 = 0.04 + Math.sin(cyc - 0.7) * 0.2;
-      const gTail3 = -0.04 + Math.sin(cyc - 1.4) * 0.26;
-
-      tPelvisY = tPelvisY * (1 - q) + gPelvisY * q;
-      tTilt = tTilt * (1 - q) + gTilt * q;
-      tHead = tHead * (1 - q) + gHead * q;
-      tUarmL = tUarmL * (1 - q) + gUarmL * q;
-      tFarmL = tFarmL * (1 - q) + gFarmL * q;
-      tUarmR = tUarmR * (1 - q) + gUarmR * q;
-      tFarmR = tFarmR * (1 - q) + gFarmR * q;
-      tThighL = tThighL * (1 - q) + gThighL * q;
-      tShinL = tShinL * (1 - q) + gShinL * q;
-      tThighR = tThighR * (1 - q) + gThighR * q;
-      tShinR = tShinR * (1 - q) + gShinR * q;
-      tTail1 = tTail1 * (1 - q) + gTail1 * q;
-      tTail2 = tTail2 * (1 - q) + gTail2 * q;
-      tTail3 = tTail3 * (1 - q) + gTail3 * q;
+      tTail1 = 1.06 + Math.sin(cyc) * 0.12;
+      tTail2 = 0.05 + Math.sin(cyc - 0.7) * 0.18;
+      tTail3 = -0.02 + Math.sin(cyc - 1.4) * 0.22;
     }
 
-    // Agile Dash (stretched horizontal leap)
+    // Agile Dash (stretched low 4-legged pounce!)
     if (h.action === 'dash') {
-      tPelvisY = -r.basePelvisY * 0.25;
-      tTilt = -1.08;
-      tHead = 0.92;
-      tUarmL = 1.45;
-      tFarmL = 0.15;
-      tUarmR = 1.1;
-      tFarmR = 0.25;
-      tThighL = 0.25;
-      tShinL = -0.35;
-      tThighR = 0.05;
-      tShinR = -0.25;
-      tTail1 = 1.05;
-      tTail2 = 0.05;
-      tTail3 = -0.05;
-      tTailStretch = 1.18;
+      tPelvisY = quadYOffset - 0.03;
+      tTilt = baseTilt - 0.1;
+      tHead = baseHead + 0.08;
+      tUarmL = 1.65;
+      tFarmL = 0.12;
+      tUarmR = 1.25;
+      tFarmR = 0.22;
+      tThighL = 0.42;
+      tShinL = -0.25;
+      tThighR = 0.22;
+      tShinR = -0.2;
+      tTail1 = 1.12;
+      tTail2 = 0.04;
+      tTail3 = -0.04;
+      tTailStretch = 1.14;
       emitRibbon = true;
     } else if (!h.grounded && !isAtk) {
-      // Natural 5-phase Airborne Animation (ZERO sprite spin!)
+      // Natural 5-phase Airborne 4-Legged Leap (ZERO sprite spin!)
       if (isDouble) {
-        // Air-kick push straight up! Legs kick downward, chest arches gracefully
-        tTilt = -0.18;
-        tHead = 0.18;
-        tPelvisY = 0.05;
-        tUarmL = 0.72;
-        tFarmL = 0.35;
-        tUarmR = -0.58;
-        tFarmR = 0.45;
-        tThighL = -0.32;
-        tShinL = -0.15;
-        tThighR = 0.44;
-        tShinR = -0.78;
-        tTail1 = -0.42;
-        tTail2 = -0.28;
-        tTail3 = -0.18;
-      } else if (h.vy > 1.8) {
-        // Rising leap (tucked knees, ears back, tail trailing S-curve)
-        tTilt = -0.28;
-        tHead = 0.22;
-        tUarmL = 0.52;
-        tFarmL = 0.35;
-        tUarmR = -0.42;
-        tFarmR = 0.28;
-        tThighL = 0.58;
-        tShinL = -0.88;
-        tThighR = 0.32;
-        tShinR = -0.68;
-        tTail1 = -0.25;
-        tTail2 = 0.24;
-        tTail3 = 0.18;
-      } else if (h.vy < -1.8) {
-        // Falling descent (feet reach down to meet ground, tail streams upward)
-        tTilt = 0.08;
-        tHead = -0.08;
-        tUarmL = 0.88;
+        tTilt = baseTilt + 0.35;
+        tHead = baseHead - 0.22;
+        tPelvisY = quadYOffset + 0.04;
+        tUarmL = 1.32;
         tFarmL = 0.22;
-        tUarmR = -0.74;
-        tFarmR = 0.22;
-        tThighL = 0.16;
+        tUarmR = 0.78;
+        tFarmR = 0.35;
+        tThighL = 0.52;
         tShinL = -0.28;
-        tThighR = -0.24;
-        tShinR = -0.22;
+        tThighR = 0.92;
+        tShinR = -0.68;
+        tTail1 = 0.45;
+        tTail2 = -0.18;
+        tTail3 = -0.15;
+      } else if (h.vy > 2.2) {
+        // Rising pounce
+        tTilt = baseTilt + 0.28;
+        tHead = baseHead - 0.18;
+        tUarmL = 1.35;
+        tFarmL = 0.32;
+        tUarmR = 0.92;
+        tFarmR = 0.28;
+        tThighL = 1.22;
+        tShinL = -0.82;
+        tThighR = 0.86;
+        tShinR = -0.58;
         tTail1 = 0.65;
-        tTail2 = 0.35;
-        tTail3 = 0.25;
+        tTail2 = 0.18;
+        tTail3 = 0.14;
+      } else if (h.vy < -2.2) {
+        // Falling descent — all 4 paws reach cleanly toward the ground!
+        tTilt = baseTilt - 0.18;
+        tHead = baseHead + 0.16;
+        tUarmL = 0.98;
+        tFarmL = 0.02;
+        tUarmR = 0.78;
+        tFarmR = 0.08;
+        tThighL = 1.18;
+        tShinL = -0.45;
+        tThighR = 0.82;
+        tShinR = -0.3;
+        tTail1 = 1.35;
+        tTail2 = 0.28;
+        tTail3 = 0.22;
       } else {
-        // Weightless apex
-        tTilt = -0.1;
-        tHead = 0.08;
-        tUarmL = 0.44;
-        tFarmL = 0.25;
-        tUarmR = -0.36;
-        tFarmR = 0.25;
-        tThighL = 0.34;
-        tShinL = -0.58;
-        tThighR = -0.12;
-        tShinR = -0.36;
-        tTail1 = 0.28;
-        tTail2 = 0.14;
+        // Crisp apex arch
+        tTilt = baseTilt + 0.06;
+        tHead = baseHead - 0.04;
+        tUarmL = 1.18;
+        tFarmL = 0.2;
+        tUarmR = 0.86;
+        tFarmR = 0.2;
+        tThighL = 0.95;
+        tShinL = -0.55;
+        tThighR = 0.72;
+        tShinR = -0.4;
+        tTail1 = 1.0;
+        tTail2 = 0.12;
         tTail3 = 0.08;
       }
     } else if (h.action === 'land') {
-      // Soft knee-bend cushion on landing!
-      tPelvisY = -0.18;
-      tTilt = -0.22;
-      tHead = 0.12;
-      tThighL = 0.52;
-      tShinL = -0.86;
-      tThighR = 0.42;
-      tShinR = -0.74;
-      tUarmL = 0.35;
-      tFarmL = 0.45;
-      tUarmR = -0.25;
-      tFarmR = 0.35;
+      // Heavy grounded 4-paw absorption crouch!
+      tPelvisY = quadYOffset - 0.11;
+      tTilt = baseTilt - 0.08;
+      tHead = baseHead + 0.08;
+      tUarmL = -baseTilt + 0.25;
+      tFarmL = -0.45;
+      tUarmR = -baseTilt + 0.18;
+      tFarmR = -0.38;
+      tThighL = 1.32;
+      tShinL = -0.82;
+      tThighR = 1.2;
+      tShinR = -0.72;
     }
 
-    // --- 3-Segment Articulated Tail-Whip Attacks! ---
+    // --- 3-Segment Articulated Tail-Whip Attacks from grounded 4-legged stance! ---
     if (isAtk) {
       const p = h.attackProgress;
       const isUp = h.action === 'attack2';
       const isHeavy = h.action === 'attack3' || h.action === 'skill1';
       if (h.attackPhase === 'anticipation') {
         const k = Math.min(1, p / 0.22);
-        // Coil tail tight behind back, twist body ready to snap forward!
-        tTilt = 0.28 * k;
-        tHead = -0.22 * k;
-        tPelvisY = -0.1 * k;
-        tUarmL = -0.65;
-        tUarmR = 0.55;
-        tThighL = 0.38;
-        tShinL = -0.55;
-        tThighR = -0.28;
-        tShinR = -0.35;
-        tTail1 = (isUp ? 0.55 : -0.45) * k;
-        tTail2 = (isUp ? -0.75 : 0.85) * k;
-        tTail3 = (isUp ? -0.95 : 1.05) * k;
+        // Braced low 4-paw wind-up, tail coiled high behind spine!
+        tPelvisY = quadYOffset - 0.06 * k;
+        tTilt = baseTilt + 0.16 * k;
+        tHead = baseHead - 0.1 * k;
+        tTail1 = (isUp ? 1.45 : 0.45) * k + 0.65 * (1 - k);
+        tTail2 = (isUp ? -0.65 : 0.72) * k;
+        tTail3 = (isUp ? -0.8 : 0.9) * k;
         tTailStretch = 1.08;
       } else if (h.attackPhase === 'swing') {
         const sp = Math.min(1, (p - 0.18) / 0.36);
         const ease = 1 - Math.pow(1 - sp, 3);
-        // SNAP entire 3-segment glowing tail forward across front of hero (+X)!
-        // Tail starts pointing LEFT (-X), so rotating ~ -PI (-3.14 rad) sweeps it overhead -> RIGHT (+X)!
-        tTilt = isUp ? -0.34 : -0.42;
-        tHead = 0.26;
-        tPelvisY = isUp ? 0.12 : -0.04;
-        tUarmL = -0.82;
-        tUarmR = 0.65;
-        tThighL = -0.44;
-        tShinL = -0.2;
-        tThighR = 0.42;
-        tShinR = -0.38;
+        // Plant front paws firmly, lash glowing 3-segment tail forward over head (+X)!
+        tPelvisY = quadYOffset + (isUp ? 0.04 : -0.02);
+        tTilt = baseTilt - 0.08;
+        tHead = baseHead + 0.1;
         if (isUp) {
-          // Rising tail-uppercut sweeping under -> straight up-front!
-          tTail1 = 0.55 + ease * 2.35;
-          tTail2 = -0.35 + ease * 0.45;
-          tTail3 = -0.2 + ease * 0.35;
+          tTail1 = 1.15 + ease * 1.95;
+          tTail2 = -0.25 + ease * 0.35;
+          tTail3 = -0.15 + ease * 0.25;
         } else {
-          // Sweeping overhead lash -> smashing straight forward in front of hero!
-          tTail1 = -0.5 - ease * (isHeavy ? 3.2 : 2.95);
+          tTail1 = 0.55 - ease * (isHeavy ? 2.95 : 2.65);
           tTail2 = 0.45 - ease * 0.55;
           tTail3 = 0.3 - ease * 0.4;
         }
         tTailStretch = isHeavy ? 1.24 : 1.15;
         emitRibbon = true;
       } else {
-        // Elastic follow-through settling back gracefully
-        tTilt = -0.18;
-        tHead = 0.12;
-        tTail1 = isUp ? 2.45 : -2.85;
-        tTail2 = 0.1;
-        tTail3 = 0.06;
+        tPelvisY = quadYOffset;
+        tTilt = baseTilt;
+        tHead = baseHead;
+        tTail1 = isUp ? 2.35 : -1.95;
+        tTail2 = 0.12;
+        tTail3 = 0.08;
         tTailStretch = 1.06;
         emitRibbon = p < 0.72;
       }
@@ -615,10 +582,10 @@ export class OriSpineRig {
     r.tail3.pivot.scale.set(1, 1, 1);
 
     if (r.scarfTail) {
-      r.scarfTail.applyHorizontalWave(true, 0.1 + speedRatio * 0.1, 5.2, t * 6.0, -0.02 + q * 0.12 + h.vy * -0.015, targetLag * 0.65);
+      r.scarfTail.applyHorizontalWave(true, 0.09 + speedRatio * 0.09, 5.2, t * 5.8, 0.1 + h.vy * -0.012, targetLag * 0.65);
     }
     if (r.isCloak) {
-      r.body.applyVerticalWave(0.05 + speedRatio * 0.06, 4.0, t * 4.8, targetLag * 0.7, 0.04);
+      r.body.applyVerticalWave(0.04 + speedRatio * 0.05, 4.0, t * 4.6, targetLag * 0.6, 0.03);
     }
 
     const hitTint = h.hitFlashTimer > 0 ? 0xffb4b4 : h.formFlashTimer > 0 ? 0xa5f3fc : 0xffffff;
@@ -628,15 +595,15 @@ export class OriSpineRig {
       p.setTintAndOpacity(tint, 1);
     }
 
-    // Companion wisp orbits softly behind Moonlit hero
+    // Companion wisp orbits softly above Moonlit 4-legged back
     this.wispMesh.visible = h.form === 'moonlit';
     if (this.wispMesh.visible) {
       this.wispMesh.position.set(
-        -0.88 - q * 0.4 + Math.sin(t * 2.1) * 0.2,
-        2.05 - q * 0.45 + Math.cos(t * 3.0) * 0.2,
+        -0.98 + Math.sin(t * 2.1) * 0.18,
+        1.48 + Math.cos(t * 3.0) * 0.16,
         0.15
       );
-      this.wispMesh.scale.setScalar(0.88 + Math.sin(t * 4.8) * 0.12);
+      this.wispMesh.scale.setScalar(0.84 + Math.sin(t * 4.8) * 0.1);
     }
 
     // Dynamic world-space glowing tail-whip ribbon trail!

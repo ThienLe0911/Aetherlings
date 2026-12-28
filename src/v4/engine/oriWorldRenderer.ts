@@ -336,11 +336,11 @@ export class OriWorldRenderer {
     // Preload shared 7-part painted Shadow Briar Wolf Spine textures
     this.wolfTexMap = loadWolfSpineTextures(loader, baseUrl);
 
-    const shGeo = new THREE.PlaneGeometry(2.1, 0.65);
+    const shGeo = new THREE.PlaneGeometry(2.55, 0.72);
     shGeo.rotateX(-Math.PI / 2);
     this.heroShadow = new THREE.Mesh(
       shGeo,
-      new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, opacity: 0.92, depthWrite: false })
     );
     this.worldGroup.add(this.heroShadow);
 
@@ -789,8 +789,8 @@ export class OriWorldRenderer {
       }
     }
     const heightAbove = Math.max(0, h.y - supportY);
-    this.heroShadow.position.set(h.x, supportY + 0.03, 0.12);
-    this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.12));
+    this.heroShadow.position.set(h.x + h.facing * 0.22, supportY + 0.025, 0.12);
+    this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.14));
 
     this.heroLight.color.set(fCfg.glow);
     this.heroLight.position.set(h.x, h.y + 1.5, 2.5);

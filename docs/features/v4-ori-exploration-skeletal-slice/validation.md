@@ -8,6 +8,12 @@
 | TC-V4-04 | AC-4 | Combo 3 đòn, đổi dạng A/B/C, kiểm tra Wisp và hạ Sói 4 chân | Combo tăng sát thương, Wisp chỉ bắn ở dạng A, Sói stagger & bị KO đúng luật | Unit | PASS (V4.5, 191/191) |
 | TC-V4-05 | AC-5 | Kiểm tra `v45_spine_parts_proof.jpg`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_wolf_combat.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` | 39 mảnh vẽ tay ghép mượt không hở khớp/cạnh vuông, camera siêu rộng `Z=31.5`, Cổng Cổ Ngữ phủ rêu, E2E `2/2` (`22.0s`), `0` lỗi console | E2E / Visual | PASS (V4.5 — chờ Chủ dự án duyệt) |
 
+## Lịch sử CHG V4.7 (2026-12-29)
+- **Khử cảm giác lơ lửng:** Tăng trọng lực bất đối xứng chuẩn platformer (**`32.0` khi bật / `44.0` khi rơi**), tăng `jumpVel` (`14.8/15.4/14.2`) & `doubleJumpVel` (`13.4/14.0/12.8`) giữ nguyên tầm nhảy tới đủ 14 bệ gỗ nhưng rơi nhanh dứt khoát; tăng trọng lực Sói `30.0`.
+- **Mặc định 100% dáng 4 chân (cả 3 dạng A/B/C):** Bỏ hoàn toàn dáng đứng 2 chân; đứng nghỉ, chạy sát đất, tiếp đất, lướt và quất đuôi 3 đốt đều xuất phát từ **thế 4 chân chạm đất khít**.
+- Chỉnh chính xác `quadYOffset` theo từng dạng (`moonlit -0.34`, `fox -0.25`, `knight -0.42`) và mở rộng bóng tiếp xúc `heroShadow` (`2.55 × 0.72`, `opacity 0.92`) bám sát mặt đất/mặt gỗ (`supportY`).
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `36/36` (`191/191 PASS`), `npm run build` (`1.05s`), Playwright E2E `2/2 PASS` (`14.2s`, 0 lỗi console); ảnh `v4_m1_run_a.png`, `v4_m6_follow.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png` xác nhận cả 4 bàn chân chạm khít mặt bệ gỗ & mặt đất.
+
 ## Lịch sử CHG V4.6 (2026-12-28)
 - Nâng cấp **54 mảnh Spine/Live2D 2-khớp** (`uarm/farm`, `thigh/shin`) + **đuôi 3 đốt (`tail_1..3`)** cho cả 3 dạng A/B/C; bỏ toàn bộ kiếm/đoản kiếm.
 - **Đứng 2 chân ↔ Chạy 4 chân mượt (`quadBlend`)** với gập khuỷu & gối thật; **Quất Đuôi 3 đốt** + `DynamicBladeRibbon` bo mềm (đã bỏ scale chồng lên `tail2/tail3`).

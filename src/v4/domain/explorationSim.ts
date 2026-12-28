@@ -41,8 +41,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 1,
     name: 'Nguyệt Linh',
     moveSpeed: 4.8,
-    jumpVel: 10.6,
-    doubleJumpVel: 9.8,
+    jumpVel: 14.8,
+    doubleJumpVel: 13.4,
     dashSpeed: 11.8,
     dashCooldown: 0.78,
     atk: 26,
@@ -55,8 +55,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 2,
     name: 'Hồ Ly',
     moveSpeed: 5.8,
-    jumpVel: 11.2,
-    doubleJumpVel: 10.3,
+    jumpVel: 15.4,
+    doubleJumpVel: 14.0,
     dashSpeed: 14.5,
     dashCooldown: 0.54,
     atk: 28,
@@ -69,8 +69,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 3,
     name: 'Hiệp Sĩ Lá',
     moveSpeed: 4.3,
-    jumpVel: 10.2,
-    doubleJumpVel: 9.4,
+    jumpVel: 14.2,
+    doubleJumpVel: 12.8,
     dashSpeed: 10.8,
     dashCooldown: 0.92,
     atk: 34,
@@ -705,7 +705,9 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
 
   const prevX = h.x;
   const prevY = h.y;
-  if (h.dashTimer <= 0) h.vy -= 16.5 * dt;
+  // Grounded asymmetric platformer gravity: crisp takeoff, heavier snappy descent!
+  const grav = h.vy < 0 ? 44.0 : 32.0;
+  if (h.dashTimer <= 0) h.vy -= grav * dt;
   h.x += h.vx * dt;
   h.y += h.vy * dt;
 
@@ -900,7 +902,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         w.aiState = 'lunge';
         w.stateTimer = 0.36;
         w.vx = w.facing * (w.isAlpha ? 8.2 : 7.0);
-        w.vy = 3.4;
+        w.vy = 4.4;
       }
     } else if (w.aiState === 'lunge') {
       w.stateTimer -= dt;
@@ -938,7 +940,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       w.vx = w.facing * 1.05;
     }
 
-    w.vy -= 15.5 * dt;
+    w.vy -= 30.0 * dt;
     w.x = Math.max(w.patrolMinX - 1.5, Math.min(w.patrolMaxX + 1.5, w.x + w.vx * dt));
     w.y += w.vy * dt;
     if (w.y < 0) {

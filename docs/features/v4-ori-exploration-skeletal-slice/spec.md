@@ -39,7 +39,8 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- Nhịp độ *Ori* êm rãi hơn nữa: `moveSpeed` (`4.8 / 5.8 / 4.3`), `gravity = 16.5`, `jumpVel` (`10.6 / 11.2 / 10.2`), `dashTimer = 0.26s`, Sói windup `0.78s`.
+- Nhịp độ chắc tay (khử lơ lửng): `moveSpeed` (`4.8 / 5.8 / 4.3`), trọng lực bất đối xứng (**`32.0` bật / `44.0` rơi**), `jumpVel` (`14.8 / 15.4 / 14.2`), `dashTimer = 0.26s`, Sói windup `0.78s`, gravity Sói `30.0`.
+- Mặc định **100% tư thế 4 chân** ở mọi trạng thái mặt đất (`idle`, `run`, `land`, `dash`, `attack*`) với 4 bàn chân chạm khít đất/bệ gỗ & bóng tiếp xúc `2.55×0.72`.
 - Camera toàn cảnh mặc định **`Z = 40.5`** (`fov = 42°`), nút/phím `[V]` chuyển `Toàn Cảnh [V]` ↔ `Cận Cảnh [V]` (`Z = 19.5`).
 - Mobile ngang `844×390` nút chạm `>= 48×48px`, `0` tràn ngang.
 
