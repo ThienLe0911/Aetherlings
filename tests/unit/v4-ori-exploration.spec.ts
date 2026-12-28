@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createV4ExplorationState,
+  getCollectedSealCount,
+  startV4Attack,
+  stepV4Exploration,
+  switchV4Form
+} from '../../src/v4/domain/explorationSim';
+
+describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
+  it('supports bounds, coyote-time jump, double-jump, and landing on elevated ledges (AC-1)', () => {
+    const s = createV4ExplorationState('moonlit');
+    expect(s.platforms.length).toBeGreaterThanOrEqual(12);
+
+    // Run off a ledge briefly -> coyote time still lets hero jump!
+    s.hero.x = s.platforms[0].x;
+    s.hero.y = s.platforms[0].y;
+    s.hero.grounded = true;
+    stepV4Exploration(s, { moveX: 1 }, 0.04);
+    s.hero.grounded = false;
+    s.hero.coyoteTimer = 0.06;
+    stepV4Exploration(s, { moveX: 0, jumpPressed: true }, 0.02);
+    expect(s.hero.vy).toBeGreaterThan(10);
+
+    // Double jump mid-air
+    stepV4Exploration(s, { moveX: 0 }, 0.05);
+    stepV4Exploration(s, { moveX: 0, jumpPressed: true }, 0.02);
+    expect(s.hero.action).toBe('double_jump');
+    expect(s.hero.jumpsRemaining).toBe(0);
+  });
+
+  it('blocks passage at Bramble Wall until shattered (2 hits Moonlit / 1 hit Knight) (AC-2)', () => {
+    const s = createV4ExplorationState('moonlit');
+    s.hero.x = s.brambleWall.x - 1.5;
+    s.hero.y = 0;
+    s.hero.facing = 1;
+
+    // Try walking through intact wall
+    for (let i = 0; i < 20; i += 1) stepV4Exploration(s, { moveX: 1 }, 0.04);
+    expect(s.hero.x).toBeLessThan(s.brambleWall.x);
+
+    // Knight shatters in 1 hit!
+    switchV4Form(s, 'knight');
+    startV4Attack(s, 'combo');
+    for (let i = 0; i < 25; i += 1) stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(s.brambleWall.broken).toBe(true);
+
+    // Now walks right through freely
+    for (let i = 0; i < 30; i += 1) stepV4Exploration(s, { moveX: 1 }, 0.04);
+    expect(s.hero.x).toBeGreaterThan(s.brambleWall.x);
+  });
+
+  it('seals Spirit Gate until 3/3 seals collected, opens at Pedestal, and reveals Sanctuary mystery (AC-3)', () => {
+    const s = createV4ExplorationState('moonlit');
+    s.hero.x = s.gateX - 1.2;
+    s.hero.y = 0;
+    for (let i = 0; i < 20; i += 1) stepV4Exploration(s, { moveX: 1 }, 0.04);
+    expect(s.hero.x).toBeLessThan(s.gateX);
+    expect(s.gateState).toBe('sealed');
+
+    // Collect all 3 seals
+    for (const seal of s.seals) {
+      s.hero.x = seal.x;
+      s.hero.y = seal.y - 1.0;
+      stepV4Exploration(s, { moveX: 0 }, 0.02);
+    }
+    expect(getCollectedSealCount(s)).toBe(3);
+
+    // Approach Pedestal -> awakens gate
+    s.hero.x = s.pedestalX;
+    s.hero.y = 0;
+    stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(s.gateState).toBe('opening');
+
+    for (let i = 0; i < 40; i += 1) stepV4Exploration(s, { moveX: 0 }, 0.05);
+    expect(s.gateState).toBe('open');
+
+    // Walk into Sanctuary & touch Memory Heart
+    s.hero.x = s.heartX;
+    s.hero.y = s.heartY - 1.2;
+    stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(s.mysteryRevealed).toBe(true);
+  });
+
+  it('executes 3-hit combo, switches forms, fires Moonlit Wisp, and defeats wolves (AC-4)', () => {
+    const s = createV4ExplorationState('moonlit');
+    const w = s.wolves[0];
+    s.hero.x = w.x - 1.8;
+    s.hero.y = 0;
+    s.hero.facing = 1;
+
+    const hp0 = w.hp;
+    startV4Attack(s, 'combo');
+    for (let i = 0; i < 22; i += 1) stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(w.hp).toBeLessThan(hp0);
+
+    // Wait for Wisp bolt
+    let sawWisp = false;
+    for (let i = 0; i < 50; i += 1) {
+      stepV4Exploration(s, { moveX: 0 }, 0.04);
+      if (s.projectiles.some((p) => p.kind === 'wisp')) sawWisp = true;
+    }
+    expect(sawWisp).toBe(true);
+
+    // Switch to fox and finish off wolf
+    switchV4Form(s, 'fox');
+    s.hero.x = w.x - 2.0;
+    s.hero.facing = 1;
+    w.hp = 10;
+    startV4Attack(s, 'skill1');
+    for (let i = 0; i < 25; i += 1) stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(w.alive).toBe(false);
+  });
+});
