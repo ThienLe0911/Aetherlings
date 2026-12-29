@@ -357,7 +357,7 @@ export class ForestAudioEngine {
 
     switch (ev.type) {
       case 'attack_swing':
-        this.playWhoosh(ev.form === 'fox' ? 920 : 620, 220, 0.16, 0.085);
+        this.playWhoosh(ev.form === 'knight' ? 540 : 720, 220, 0.16, 0.085);
         this.playHarp(midiToHz(ev.form === 'knight' ? 67 : 74), now, 0.24, 0.022, 0.1);
         break;
       case 'dash':
@@ -383,7 +383,7 @@ export class ForestAudioEngine {
         break;
       }
       case 'form_switch': {
-        const notes = ev.form === 'moonlit' ? [74, 81, 86] : ev.form === 'fox' ? [76, 83, 88] : [72, 79, 84];
+        const notes = ev.form === 'moonlit' ? [74, 81, 86] : [72, 79, 84];
         notes.forEach((m, i) => this.playHarp(midiToHz(m), now + i * 0.065, 1.35, 0.032, (i - 1) * 0.25));
         break;
       }

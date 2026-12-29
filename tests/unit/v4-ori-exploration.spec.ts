@@ -114,8 +114,8 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     }
     expect(sawWisp).toBe(true);
 
-    // Switch to fox and finish off wolf
-    switchV4Form(s, 'fox');
+    // Switch to knight and finish off wolf
+    switchV4Form(s, 'knight');
     s.hero.x = w.x - 2.0;
     s.hero.facing = 1;
     w.hp = 10;
@@ -189,7 +189,7 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     audio.setMuted(false);
     expect(audio.isMuted()).toBe(false);
     audio.unlock();
-    audio.playEvent({ type: 'form_switch', form: 'fox' });
+    audio.playEvent({ type: 'form_switch', form: 'knight' });
     audio.playEvent({ type: 'attack_swing', form: 'moonlit' });
     audio.playEvent({ type: 'hit', crit: true });
     audio.playEvent({ type: 'gate_awakening' });

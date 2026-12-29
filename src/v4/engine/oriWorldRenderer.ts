@@ -330,6 +330,8 @@ export class OriWorldRenderer {
   private brambleMesh!: THREE.Mesh;
   private sealNodes = new Map<string, SealNode>();
   private loreGlowMeshes = new Map<string, THREE.Mesh>();
+  private shrineNodes = new Map<string, { flame: THREE.Mesh; ring: THREE.Mesh; light: THREE.PointLight }>();
+  private shardNodes = new Map<string, { group: THREE.Group; gem: THREE.Mesh; ring: THREE.Mesh }>();
   private gateBarrierMesh!: THREE.Mesh;
   private gateLight!: THREE.PointLight;
   private gateBeams: THREE.Mesh[] = [];
@@ -803,6 +805,68 @@ export class OriWorldRenderer {
       this.loreGlowMeshes.set(ls.id, rune);
     }
 
+    // 15b. Moonlit Sanctuary Shrines (Checkpoints & Fast Travel)
+    for (const sh of state.sanctuaries) {
+      const g = new THREE.Group();
+      g.position.set(sh.x, sh.y, -0.35);
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.42, 1.55, 8),
+        new THREE.MeshStandardMaterial({ color: 0x243b45, roughness: 0.78, metalness: 0.12 })
+      );
+      pillar.position.y = 0.78;
+      const cap = new THREE.Mesh(
+        new THREE.ConeGeometry(0.55, 0.42, 8),
+        new THREE.MeshStandardMaterial({ color: 0x355c58, roughness: 0.65 })
+      );
+      cap.position.y = 1.72;
+      const flame = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.32, 1),
+        new THREE.MeshBasicMaterial({ color: 0x7ef9ff, transparent: true, opacity: 0.92 })
+      );
+      flame.position.y = 2.28;
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.62, 0.04, 8, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0x9ef7ff,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      ring.position.y = 2.28;
+      const light = new THREE.PointLight(0x67e8f9, 5.2, 11.0, 1.5);
+      light.position.set(0, 2.3, 0.8);
+      g.add(pillar, cap, flame, ring, light);
+      this.worldGroup.add(g);
+      this.shrineNodes.set(sh.id, { flame, ring, light });
+    }
+
+    // 15c. Crystalline Soul Shards (hidden rewards!)
+    for (const sd of state.soulShards) {
+      const g = new THREE.Group();
+      g.position.set(sd.x, sd.y, 0.28);
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.38, 0),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+      );
+      gem.scale.set(0.75, 1.25, 0.75);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.58, 0.04, 8, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const glow = new THREE.PointLight(0x38bdf8, 4.0, 8.5, 1.5);
+      g.add(gem, ring, glow);
+      this.worldGroup.add(g);
+      this.shardNodes.set(sd.id, { group: g, gem, ring });
+    }
+
     // 16. Runic Pedestal & Sealed Gate
     const ped = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 2.2),
@@ -1212,6 +1276,35 @@ export class OriWorldRenderer {
       if (rune) {
         rune.rotation.y = t * (ls.discovered ? 3.0 : 1.0);
         (rune.material as THREE.MeshBasicMaterial).color.setHex(ls.discovered ? 0xfde68a : 0x38bdf8);
+      }
+    }
+
+    // Sanctuary Shrines
+    for (const sh of state.sanctuaries) {
+      const node = this.shrineNodes.get(sh.id);
+      if (!node) continue;
+      const isActive = state.activeShrineId === sh.id;
+      node.flame.rotation.y = t * (isActive ? 2.4 : 1.1);
+      node.flame.position.y = 2.28 + Math.sin(t * 2.6 + sh.x) * 0.1;
+      node.ring.rotation.y = -t * 1.4;
+      node.ring.rotation.x = Math.sin(t * 1.3) * 0.45;
+      (node.flame.material as THREE.MeshBasicMaterial).color.setHex(
+        isActive ? 0xfde047 : sh.discovered ? 0x7ef9ff : 0x64748b
+      );
+      node.light.color.setHex(isActive ? 0xfde047 : 0x67e8f9);
+      node.light.intensity = isActive ? 7.2 : sh.discovered ? 4.8 : 1.8;
+    }
+
+    // Soul Shards
+    for (const sd of state.soulShards) {
+      const node = this.shardNodes.get(sd.id);
+      if (!node) continue;
+      node.group.visible = !sd.collected;
+      if (!sd.collected) {
+        node.group.position.y = sd.y + Math.sin(t * 3.1 + sd.x) * 0.18;
+        node.gem.rotation.y = t * 2.2;
+        node.ring.rotation.z = t * 1.8;
+        node.ring.rotation.x = Math.cos(t * 1.5) * 0.6;
       }
     }
 

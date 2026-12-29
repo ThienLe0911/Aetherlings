@@ -245,7 +245,6 @@ export class OriSpineRig {
 
     this.rigs = {
       moonlit: this.buildForm('a', 0.0044, 588, 0x67e8f9, false),
-      fox: this.buildForm('b', 0.0044, 588, 0x38bdf8, true),
       knight: this.buildForm('c', 0.0044, 594, 0x34d399, false)
     };
 
@@ -279,9 +278,8 @@ export class OriSpineRig {
     this.jumpRing.renderOrder = 20;
     this.jumpRing.visible = false;
 
-    this.root.add(this.rigs.moonlit.group, this.rigs.fox.group, this.rigs.knight.group, this.wispMesh);
+    this.root.add(this.rigs.moonlit.group, this.rigs.knight.group, this.wispMesh);
     this.rigs.moonlit.group.visible = true;
-    this.rigs.fox.group.visible = false;
     this.rigs.knight.group.visible = false;
 
     this.ribbonMain = new DynamicBladeRibbon(16, 0x67e8f9);
@@ -478,7 +476,7 @@ export class OriSpineRig {
     this.root.position.set(h.x, h.y, 0.25);
     this.root.scale.x = h.facing;
 
-    (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
+    (['moonlit', 'knight'] as V4FormId[]).forEach((fid) => {
       this.rigs[fid].group.visible = fid === h.form;
     });
     const r = this.rigs[h.form];

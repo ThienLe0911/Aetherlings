@@ -1,17 +1,36 @@
-import { ForestAudioEngine } from '../engine/forestAudio';
 import {
   V4_FORMS,
   V4_ZONE_NAMES,
+  applySaveToState,
   createV4ExplorationState,
   drainV4Events,
+  extractSaveFromState,
   getCollectedSealCount,
   startV4Attack,
   stepV4Exploration,
   switchV4Form,
   triggerV4Dash
 } from '../domain/explorationSim';
-import type { V4ExplorationState, V4FormId } from '../domain/explorationTypes';
+import type { V4ExplorationState, V4FormId, V7SaveData, V7UpgradeStat } from '../domain/explorationTypes';
+import {
+  V7_REGION_META,
+  V7_TOTAL_SHARDS,
+  V7_UPGRADE_META,
+  clearSaveStorage,
+  computeCompletionPercent,
+  computeHeroBonuses,
+  createDefaultSave,
+  formatPlayTime,
+  getNextUpgradeCost,
+  loadSaveFromStorage,
+  purchaseUpgrade,
+  saveToStorage,
+  serializeSave
+} from '../domain/saveSystem';
+import { ForestAudioEngine } from '../engine/forestAudio';
 import { OriWorldRenderer } from '../engine/oriWorldRenderer';
+
+type ModalTab = 'map' | 'upgrades' | 'journal';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -28,6 +47,7 @@ export class V4ExplorationController {
   private uiLayer: HTMLElement;
   private renderer: OriWorldRenderer;
   private audio = new ForestAudioEngine();
+  private saveData: V7SaveData;
   private state: V4ExplorationState;
 
   private keys = new Set<string>();
@@ -43,6 +63,8 @@ export class V4ExplorationController {
   private hpFill: HTMLElement;
   private sealDots: HTMLElement[] = [];
   private sealText: HTMLElement;
+  private essenceText: HTMLElement;
+  private shardText: HTMLElement;
   private whisperBox: HTMLElement;
   private whisperTitle: HTMLElement;
   private whisperBody: HTMLElement;
@@ -50,20 +72,29 @@ export class V4ExplorationController {
   private audioBtn: HTMLButtonElement;
   private formBtns = new Map<V4FormId, HTMLButtonElement>();
 
+  private modalBackdrop: HTMLElement;
+  private modalBody: HTMLElement;
+  private modalTabBtns = new Map<ModalTab, HTMLButtonElement>();
+  private modalOpen = false;
+  private activeTab: ModalTab = 'map';
+
   private rafId = 0;
   private lastTs = 0;
+  private autoSaveAcc = 0;
   private loopPaused = false;
 
   constructor(canvas: HTMLCanvasElement, uiLayer: HTMLElement) {
     this.uiLayer = uiLayer;
-    this.state = createV4ExplorationState('moonlit');
+    this.saveData = loadSaveFromStorage();
+    this.state = createV4ExplorationState(this.saveData.heroForm);
+    applySaveToState(this.state, this.saveData);
     this.renderer = new OriWorldRenderer(canvas, this.state);
 
     const top = el('div', 'v4-top');
     const status = el('div', 'v4-pill v4-status');
     const row = el('div', 'v4-status-row');
-    this.formLabel = el('span', undefined, V4_FORMS.moonlit.name);
-    this.zoneLabel = el('span', 'v4-zone', V4_ZONE_NAMES.moonlit_brook);
+    this.formLabel = el('span', undefined, V4_FORMS[this.state.hero.form].name);
+    this.zoneLabel = el('span', 'v4-zone', V4_ZONE_NAMES[this.state.zone]);
     row.append(this.formLabel, this.zoneLabel);
 
     const hpTrack = el('div', 'v4-hp-track');
@@ -80,7 +111,15 @@ export class V4ExplorationController {
     }
     this.sealText = el('span', undefined, '0/3 Ấn Linh Hồn');
     sealRow.append(this.sealText);
-    status.append(row, hpTrack, sealRow);
+
+    const resRow = el('div', 'v7-resources');
+    this.essenceText = el('span', 'v7-essence', '✦ 0');
+    this.essenceText.dataset.testid = 'v7-essence-hud';
+    this.shardText = el('span', undefined, `◆ 0/${V7_TOTAL_SHARDS}`);
+    this.shardText.dataset.testid = 'v7-shards-hud';
+    resRow.append(this.essenceText, this.shardText);
+
+    status.append(row, hpTrack, sealRow, resRow);
 
     const controls = el('div', 'v4-controls');
     this.camBtn = el('button', 'v4-btn', 'Vừa [V]');
@@ -91,15 +130,15 @@ export class V4ExplorationController {
     this.audioBtn.dataset.testid = 'v4-btn-audio';
     this.audioBtn.addEventListener('click', () => this.toggleAudio());
 
-    const resetBtn = el('button', 'v4-btn', 'Chơi Lại');
-    resetBtn.addEventListener('click', () => {
-      this.state = createV4ExplorationState(this.state.hero.form);
-      this.syncHud();
-    });
-    controls.append(this.camBtn, this.audioBtn, resetBtn);
+    const mapBtn = el('button', 'v4-btn', 'Bản Đồ [Tab]');
+    mapBtn.dataset.testid = 'v4-btn-map';
+    mapBtn.addEventListener('click', () => this.toggleModal('map'));
 
-    (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
-      const b = el('button', `v4-btn${fid === 'moonlit' ? ' active' : ''}`, `${V4_FORMS[fid].name} [${V4_FORMS[fid].order}]`);
+    controls.append(this.camBtn, this.audioBtn, mapBtn);
+
+    (['moonlit', 'knight'] as V4FormId[]).forEach((fid) => {
+      const active = this.state.hero.form === fid ? ' active' : '';
+      const b = el('button', `v4-btn${active}`, `${V4_FORMS[fid].name} [${V4_FORMS[fid].order}]`);
       b.dataset.form = fid;
       b.dataset.testid = `v4-form-${fid}`;
       b.addEventListener('click', () => this.doSwitch(fid));
@@ -117,8 +156,42 @@ export class V4ExplorationController {
     const legend = el(
       'div',
       'v4-legend',
-      'A/D Đi • S/↓ Cúi/Rơi hầm • W/Space Nhảy kép/Bám cây • J/Click Đánh • E Chiêu • Shift Lướt • 1/2/3 Dạng • V Cam • M Nhạc'
+      'A/D Đi • S/↓ Cúi/Rơi • W/Space Nhảy/Bám cây • J/Click Đánh • E Chiêu • Shift Lướt • 1/2 Dạng • Tab Bản đồ • V Cam • M Nhạc'
     );
+
+    // XSS-safe World Map / Upgrade Altar / Journal & Save Modal
+    this.modalBackdrop = el('div', 'v7-modal-backdrop');
+    this.modalBackdrop.dataset.testid = 'v7-modal';
+    this.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === this.modalBackdrop) this.closeModal();
+    });
+    const modal = el('div', 'v7-modal');
+    const mHead = el('div', 'v7-modal-header');
+    const tabs = el('div', 'v7-tabs');
+    (
+      [
+        ['map', 'Bản Đồ 5 Vùng'],
+        ['upgrades', 'Đền Nâng Cấp'],
+        ['journal', 'Nhật Ký & Lưu Trữ']
+      ] as [ModalTab, string][]
+    ).forEach(([id, label]) => {
+      const tb = el('button', 'v7-tab', label);
+      tb.dataset.testid = `v7-tab-${id}`;
+      tb.addEventListener('click', () => {
+        this.activeTab = id;
+        this.renderModalContent();
+      });
+      this.modalTabBtns.set(id, tb);
+      tabs.append(tb);
+    });
+    const closeBtn = el('button', 'v7-action-btn', 'Đóng [Esc]');
+    closeBtn.dataset.testid = 'v7-modal-close';
+    closeBtn.addEventListener('click', () => this.closeModal());
+    mHead.append(tabs, closeBtn);
+
+    this.modalBody = el('div', 'v7-modal-body');
+    modal.append(mHead, this.modalBody);
+    this.modalBackdrop.append(modal);
 
     // Mobile controls
     const mob = el('div', 'v4-mobile');
@@ -175,7 +248,7 @@ export class V4ExplorationController {
     mob.append(pl, pr);
 
     while (this.uiLayer.firstChild) this.uiLayer.removeChild(this.uiLayer.firstChild);
-    this.uiLayer.append(top, this.whisperBox, legend, mob);
+    this.uiLayer.append(top, this.whisperBox, legend, mob, this.modalBackdrop);
 
     canvas.addEventListener('pointerdown', this.handleCanvasPointer);
     window.addEventListener('resize', this.handleResize);
@@ -183,10 +256,202 @@ export class V4ExplorationController {
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
 
+    this.syncHud();
     this.handleResize();
     this.exposeDebug();
     this.lastTs = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  private persistSave(): void {
+    this.saveData = extractSaveFromState(this.state, this.saveData);
+    saveToStorage(this.saveData);
+  }
+
+  private toggleModal(tab?: ModalTab): void {
+    this.audio.unlock();
+    if (this.modalOpen && (!tab || tab === this.activeTab)) {
+      this.closeModal();
+      return;
+    }
+    this.activeTab = tab ?? this.activeTab;
+    this.modalOpen = true;
+    this.persistSave();
+    this.modalBackdrop.classList.add('open');
+    this.renderModalContent();
+  }
+
+  private closeModal(): void {
+    this.modalOpen = false;
+    this.modalBackdrop.classList.remove('open');
+  }
+
+  private clearNode(node: HTMLElement): void {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  private renderModalContent(): void {
+    for (const [id, btn] of this.modalTabBtns.entries()) {
+      btn.classList.toggle('active', id === this.activeTab);
+    }
+    this.clearNode(this.modalBody);
+
+    if (this.activeTab === 'map') {
+      const pct = computeCompletionPercent(this.saveData);
+      const summary = el('div', 'v7-stat-row');
+      summary.append(
+        el('span', undefined, `Tiến độ Phần 1: ${pct}%`),
+        el('span', undefined, `✦ Tinh Hoa: ${this.state.essence}`),
+        el('span', undefined, `◆ Mảnh Hồn: ${this.saveData.collectedShards.length}/${V7_TOTAL_SHARDS}`),
+        el('span', undefined, `⏱ ${formatPlayTime(this.state.playTimeSec)}`)
+      );
+      this.modalBody.append(summary);
+
+      for (const r of V7_REGION_META) {
+        const unlocked = this.saveData.unlockedRegions.includes(r.id);
+        const current = this.state.regionId === r.id;
+        const card = el('div', `v7-card${unlocked ? '' : ' locked'}`);
+        const left = el('div');
+        left.append(
+          el('div', 'v7-card-title', `${r.order}. ${r.name}${current ? ' (Hiện tại)' : ''}`),
+          el('div', 'v7-card-sub', r.subtitle)
+        );
+        const badge = el(
+          'span',
+          'v7-action-btn',
+          current ? 'Đang ở đây' : unlocked ? 'Đã mở' : 'Đang khóa'
+        );
+        card.append(left, badge);
+        this.modalBody.append(card);
+      }
+
+      const shrinesTitle = el('div', 'v7-card-title', 'Dịch chuyển nhanh — Đền Trăng đã mở');
+      this.modalBody.append(shrinesTitle);
+      const grid = el('div', 'v7-grid');
+      for (const sh of this.state.sanctuaries) {
+        const card = el('div', `v7-card${sh.discovered ? '' : ' locked'}`);
+        const left = el('div');
+        left.append(
+          el('div', 'v7-card-title', sh.name),
+          el('div', 'v7-card-sub', sh.discovered ? 'Sẵn sàng dịch chuyển & hồi máu' : 'Hãy khám phá đến đây để mở khóa')
+        );
+        const goBtn = el('button', 'v7-action-btn', this.state.activeShrineId === sh.id ? 'Điểm lưu' : 'Tới ngay');
+        goBtn.disabled = !sh.discovered;
+        goBtn.addEventListener('click', () => {
+          this.state.hero.x = sh.x;
+          this.state.hero.y = sh.y;
+          this.state.hero.vx = 0;
+          this.state.hero.vy = 0;
+          this.state.hero.hp = this.state.hero.maxHp;
+          this.state.activeShrineId = sh.id;
+          this.persistSave();
+          this.closeModal();
+        });
+        card.append(left, goBtn);
+        grid.append(card);
+      }
+      this.modalBody.append(grid);
+    } else if (this.activeTab === 'upgrades') {
+      const topRow = el('div', 'v7-stat-row');
+      topRow.append(
+        el('span', 'v7-essence', `✦ Tinh Hoa hiện có: ${this.state.essence}`),
+        el('span', undefined, `HP tối đa: ${this.state.hero.maxHp}`),
+        el('span', undefined, `ATK thưởng: +${this.state.bonuses.bonusAtk}`)
+      );
+      this.modalBody.append(topRow);
+
+      const grid = el('div', 'v7-grid');
+      (['hp', 'atk', 'wisp', 'dash'] as V7UpgradeStat[]).forEach((stat) => {
+        const meta = V7_UPGRADE_META[stat];
+        const lv = this.saveData.upgrades[stat];
+        const cost = getNextUpgradeCost(this.saveData, stat);
+
+        const card = el('div', 'v7-card');
+        const left = el('div');
+        left.append(el('div', 'v7-card-title', `${meta.label} (Cấp ${lv}/${meta.maxLevel})`), el('div', 'v7-card-sub', meta.desc));
+        const dots = el('div', 'v7-dots');
+        for (let i = 0; i < meta.maxLevel; i += 1) {
+          dots.append(el('span', `v7-dot${i < lv ? ' on' : ''}`));
+        }
+        left.append(dots);
+
+        const btn = el('button', 'v7-action-btn', cost === null ? 'Tối đa' : `✦ ${cost}`);
+        btn.dataset.testid = `v7-upg-${stat}`;
+        btn.disabled = cost === null || this.state.essence < cost;
+        btn.addEventListener('click', () => {
+          this.saveData = extractSaveFromState(this.state, this.saveData);
+          const res = purchaseUpgrade(this.saveData, stat);
+          if (res.ok) {
+            this.saveData = res.save;
+            this.state.essence = res.save.essence;
+            this.state.bonuses = computeHeroBonuses(res.save);
+            this.state.hero.maxHp = 100 + this.state.bonuses.bonusMaxHp;
+            this.state.hero.hp = this.state.hero.maxHp;
+            saveToStorage(this.saveData);
+            this.audio.playEvent({ type: 'seal_collect' });
+            this.syncHud();
+            this.renderModalContent();
+          }
+        });
+        card.append(left, btn);
+        grid.append(card);
+      });
+      this.modalBody.append(grid);
+    } else {
+      const pct = computeCompletionPercent(this.saveData);
+      const stats = el('div', 'v7-stat-row');
+      stats.append(
+        el('span', undefined, `Hoàn thành Phần 1: ${pct}%`),
+        el('span', undefined, `Thời gian: ${formatPlayTime(this.state.playTimeSec)}`),
+        el('span', undefined, `Bia Ký Ức: ${this.saveData.discoveredLore.length}/15`),
+        el('span', undefined, `Boss đã hạ: ${this.saveData.defeatedBosses.length}/3`)
+      );
+      this.modalBody.append(stats);
+
+      const actions = el('div', 'v7-row-actions');
+      const saveBtn = el('button', 'v7-action-btn', 'Lưu Ngay');
+      saveBtn.addEventListener('click', () => {
+        this.persistSave();
+        saveBtn.textContent = 'Đã lưu ✓';
+      });
+      const exportBtn = el('button', 'v7-action-btn', 'Tải File Lưu (.json)');
+      exportBtn.addEventListener('click', () => {
+        this.persistSave();
+        const blob = new Blob([serializeSave(this.saveData)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'aetherlings-part1-save.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      const resetBtn = el('button', 'v7-action-btn danger', 'Chơi Mới');
+      resetBtn.addEventListener('click', () => {
+        clearSaveStorage();
+        this.saveData = createDefaultSave();
+        this.state = createV4ExplorationState('moonlit');
+        applySaveToState(this.state, this.saveData);
+        this.syncHud();
+        this.closeModal();
+      });
+      actions.append(saveBtn, exportBtn, resetBtn);
+      this.modalBody.append(actions);
+
+      const loreTitle = el('div', 'v7-card-title', 'Các Bia Ký Ức đã khám phá');
+      this.modalBody.append(loreTitle);
+      const discovered = this.state.loreStones.filter((l) => l.discovered);
+      if (discovered.length === 0) {
+        this.modalBody.append(el('div', 'v7-card-sub', 'Chưa tìm thấy Bia Ký Ức nào. Hãy khám phá khu rừng sâu!'));
+      } else {
+        for (const l of discovered) {
+          const card = el('div', 'v7-card');
+          const left = el('div');
+          left.append(el('div', 'v7-card-title', l.title), el('div', 'v7-card-sub', l.whisper));
+          card.append(left);
+          this.modalBody.append(card);
+        }
+      }
+    }
   }
 
   private exposeDebug(): void {
@@ -199,6 +464,8 @@ export class V4ExplorationController {
         action: this.state.hero.action,
         attackPhase: this.state.hero.attackPhase,
         seals: getCollectedSealCount(this.state),
+        essence: this.state.essence,
+        shards: this.state.soulShards.filter((s) => s.collected).length,
         gateState: this.state.gateState,
         brambleBroken: this.state.brambleWall.broken,
         mysteryRevealed: this.state.mysteryRevealed,
@@ -228,6 +495,20 @@ export class V4ExplorationController {
       collectAllSeals: () => {
         this.state.seals.forEach((s) => (s.collected = true));
       },
+      addEssence: (amount: number) => {
+        this.state.essence += amount;
+        this.persistSave();
+        this.syncHud();
+      },
+      openMapModal: (tab: ModalTab = 'map') => {
+        this.activeTab = tab;
+        this.modalOpen = true;
+        this.persistSave();
+        this.modalBackdrop.classList.add('open');
+        this.renderModalContent();
+      },
+      closeMapModal: () => this.closeModal(),
+      getSaveSnapshot: () => extractSaveFromState(this.state, this.saveData),
       triggerAction: (kind: 'jump' | 'attack' | 'skill1' | 'dash') => {
         if (kind === 'jump') this.qJump = true;
         else if (kind === 'dash') triggerV4Dash(this.state, 1);
@@ -265,7 +546,10 @@ export class V4ExplorationController {
   private doSwitch(f: V4FormId): boolean {
     this.audio.unlock();
     const ok = switchV4Form(this.state, f);
-    if (ok) this.syncHud();
+    if (ok) {
+      this.persistSave();
+      this.syncHud();
+    }
     return ok;
   }
 
@@ -273,11 +557,14 @@ export class V4ExplorationController {
     const h = this.state.hero;
     this.formLabel.textContent = V4_FORMS[h.form].name;
     this.zoneLabel.textContent = V4_ZONE_NAMES[this.state.zone];
-    this.hpFill.style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
+    this.hpFill.style.width = `${Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100))}%`;
 
     const c = getCollectedSealCount(this.state);
     this.sealDots.forEach((d, idx) => d.classList.toggle('lit', idx < c));
     this.sealText.textContent = `${c}/3 Ấn Linh Hồn`;
+    this.essenceText.textContent = `✦ ${this.state.essence}`;
+    const shardCount = this.state.soulShards.filter((s) => s.collected).length;
+    this.shardText.textContent = `◆ ${shardCount}/${V7_TOTAL_SHARDS}`;
 
     for (const [fid, btn] of this.formBtns.entries()) {
       btn.classList.toggle('active', h.form === fid);
@@ -293,6 +580,7 @@ export class V4ExplorationController {
   }
 
   private handleCanvasPointer = (e: PointerEvent): void => {
+    if (this.modalOpen) return;
     if (e.button === 0 && e.pointerType === 'mouse') {
       this.audio.unlock();
       this.qAtk = true;
@@ -316,6 +604,17 @@ export class V4ExplorationController {
     this.keys.add(k);
     if (!fresh) return;
 
+    if (k === 'tab') {
+      e.preventDefault();
+      this.toggleModal('map');
+      return;
+    }
+    if (k === 'escape' && this.modalOpen) {
+      this.closeModal();
+      return;
+    }
+    if (this.modalOpen) return;
+
     if (k === ' ' || k === 'w' || k === 'arrowup') {
       e.preventDefault();
       this.qJump = true;
@@ -327,11 +626,9 @@ export class V4ExplorationController {
       e.preventDefault();
       this.qDash = true;
     } else if (k === '1') this.doSwitch('moonlit');
-    else if (k === '2') this.doSwitch('fox');
-    else if (k === '3') this.doSwitch('knight');
+    else if (k === '2') this.doSwitch('knight');
     else if (k === 'q') {
-      const ord: V4FormId[] = ['moonlit', 'fox', 'knight'];
-      this.doSwitch(ord[(ord.indexOf(this.state.hero.form) + 1) % 3]);
+      this.doSwitch(this.state.hero.form === 'moonlit' ? 'knight' : 'moonlit');
     } else if (k === 'v') {
       this.toggleCam();
     } else if (k === 'm') {
@@ -346,7 +643,7 @@ export class V4ExplorationController {
   private loop = (ts: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
-    if (this.loopPaused) {
+    if (this.loopPaused || this.modalOpen) {
       this.rafId = requestAnimationFrame(this.loop);
       return;
     }
@@ -373,14 +670,31 @@ export class V4ExplorationController {
     this.qSkill = false;
     this.qDash = false;
 
+    let shouldSave = false;
     for (const ev of drainV4Events(this.state)) {
       if (ev.type === 'attack_swing') this.audio.playEvent({ type: 'attack_swing', form: ev.form });
       else if (ev.type === 'hit') this.audio.playEvent({ type: 'hit', crit: ev.crit });
       else if (ev.type === 'dash') this.audio.playEvent({ type: 'dash', form: ev.form });
       else if (ev.type === 'form_switch') this.audio.playEvent({ type: 'form_switch', form: ev.form });
-      else if (ev.type === 'seal_collect') this.audio.playEvent({ type: 'seal_collect' });
-      else if (ev.type === 'mystery_revealed') this.audio.playEvent({ type: 'mystery_revealed' });
-      else if (ev.type === 'gate_awakening') this.audio.playEvent({ type: 'gate_awakening' });
+      else if (ev.type === 'seal_collect' || ev.type === 'shard_collect') {
+        this.audio.playEvent({ type: 'seal_collect' });
+        shouldSave = true;
+      } else if (ev.type === 'sanctuary_rest' || ev.type === 'bramble_break' || ev.type === 'wolf_ko') {
+        if (ev.type === 'sanctuary_rest') this.audio.playEvent({ type: 'seal_collect' });
+        shouldSave = true;
+      } else if (ev.type === 'mystery_revealed') {
+        this.audio.playEvent({ type: 'mystery_revealed' });
+        shouldSave = true;
+      } else if (ev.type === 'gate_awakening') {
+        this.audio.playEvent({ type: 'gate_awakening' });
+        shouldSave = true;
+      }
+    }
+
+    this.autoSaveAcc += dt;
+    if (shouldSave || this.autoSaveAcc >= 10) {
+      this.autoSaveAcc = 0;
+      this.persistSave();
     }
 
     this.syncHud();
@@ -390,6 +704,7 @@ export class V4ExplorationController {
 
   public dispose(): void {
     cancelAnimationFrame(this.rafId);
+    this.persistSave();
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);

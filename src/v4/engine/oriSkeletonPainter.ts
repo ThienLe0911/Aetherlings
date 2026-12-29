@@ -242,11 +242,10 @@ export class OriSkeletonPainter {
 
     // Color Palette per Form
     const isKnight = form === 'knight';
-    const isFox = form === 'fox';
     const furMain = isKnight ? '#d4f6f4' : '#f4fcff';
-    const furShade = isKnight ? '#7dbbb6' : isFox ? '#8ecbe8' : '#96c9df';
+    const furShade = isKnight ? '#7dbbb6' : '#96c9df';
     const rimLight = isKnight ? 'rgba(167,243,208,0.8)' : 'rgba(255,255,255,0.88)';
-    const glowHex = isKnight ? '#34d399' : isFox ? '#38bdf8' : '#67e8f9';
+    const glowHex = isKnight ? '#34d399' : '#67e8f9';
 
     // Core spine coordinates
     const pelvis: Vec2 = { x: 256, y: 312 + bodyBobY + this.smoothCrouch };
@@ -291,12 +290,12 @@ export class OriSkeletonPainter {
       );
       tGrad.addColorStop(0, furMain);
       tGrad.addColorStop(0.65, furShade);
-      tGrad.addColorStop(1, isFox ? '#e0f7ff' : '#ffffff');
+      tGrad.addColorStop(1, '#ffffff');
       drawVerletRibbon(
         ctx,
         this.tailChain,
-        isFox ? 34 : 18,
-        isFox ? 10 : 6,
+        18,
+        6,
         tGrad,
         'rgba(255,255,255,0.45)',
         1.2
@@ -338,29 +337,10 @@ export class OriSkeletonPainter {
     // ---- 8. HEAD, EARS, ANTLERS & BLINKING EYES ----
     this.drawHead(ctx, headPos, form, this.smoothLean * 0.45, eyeOpen, fierceEyes, furMain, furShade, glowHex);
 
-    // ---- 9. FOX ETHEREAL SCARF (billowing Verlet silk!) ----
-    if (isFox) {
-      const sGrad = ctx.createLinearGradient(chest.x, chest.y, chest.x - 140, chest.y);
-      sGrad.addColorStop(0, 'rgba(224,247,255,0.96)');
-      sGrad.addColorStop(0.55, 'rgba(125,211,252,0.82)');
-      sGrad.addColorStop(1, 'rgba(56,189,248,0)');
-      drawVerletRibbon(ctx, this.scarfTop, 16, 4, sGrad, 'rgba(255,255,255,0.45)', 1.0);
-      drawVerletRibbon(ctx, this.scarfBot, 13, 3, sGrad);
-
-      // Cozy wrapped scarf collar
-      ctx.fillStyle = '#e0f7ff';
-      ctx.beginPath();
-      ctx.ellipse(chest.x + 2, chest.y - 4, 28, 12, this.smoothLean * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
     // ---- 10. FRONT ARM + CONTINUOUS SWEPT BLADE & SMEAR TRAIL ----
     const frontArmIK = solveTwoBoneIK(chest.x + 8, chest.y + 8, frontHandTarget.x, frontHandTarget.y, 33, 31, -1);
-    const bladeLen = isKnight ? 88 : isFox ? 112 : 122;
-    const isCurved = isFox;
+    const bladeLen = isKnight ? 88 : 122;
+    const isCurved = false;
 
     // Draw continuous historical smear ribbon fused directly to the moving blade!
     this.recordBladeTrail(this.bladeHistory, frontArmIK.end.x, frontArmIK.end.y, bladeAngle, bladeLen, isSwinging);
@@ -369,7 +349,7 @@ export class OriSkeletonPainter {
       this.drawSweptBladeTrail(ctx, this.bladeHistoryOff, '#34d399');
     }
 
-    this.drawBlade(ctx, frontArmIK.end.x, frontArmIK.end.y, bladeAngle, bladeLen, isFox ? 15 : 13, glowHex, isCurved);
+    this.drawBlade(ctx, frontArmIK.end.x, frontArmIK.end.y, bladeAngle, bladeLen, 13, glowHex, isCurved);
     drawSoftLimb(ctx, chest.x + 8, chest.y + 8, frontArmIK.mid.x, frontArmIK.mid.y, 9.5, 8.0, furMain, furShade, rimLight);
     drawSoftLimb(ctx, frontArmIK.mid.x, frontArmIK.mid.y, frontArmIK.end.x, frontArmIK.end.y, 8.0, 6.5, furMain, furShade, rimLight);
 
@@ -565,25 +545,6 @@ export class OriSkeletonPainter {
       ctx.moveTo(10, -24);
       ctx.quadraticCurveTo(22, -56, 36, -68);
       ctx.stroke();
-    } else if (form === 'fox') {
-      // Tall sharp cyan-tipped fox ears
-      for (const [ex, rot] of [[-14, -0.32 + earSwing * 0.8], [10, 0.14 + earSwing * 0.6]]) {
-        ctx.save();
-        ctx.translate(ex, -20);
-        ctx.rotate(rot);
-        const fg = ctx.createLinearGradient(0, 0, 0, -58);
-        fg.addColorStop(0, furMain);
-        fg.addColorStop(0.65, '#9ee6ff');
-        fg.addColorStop(1, '#38bdf8');
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.moveTo(-12, 8);
-        ctx.lineTo(0, -58);
-        ctx.lineTo(13, 8);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
     } else {
       // Knight tall peeking glowing ears
       for (const [ex, rot] of [[-12, -0.24 + earSwing * 0.7], [14, 0.22 + earSwing * 0.6]]) {
@@ -622,21 +583,6 @@ export class OriSkeletonPainter {
     ctx.beginPath();
     ctx.ellipse(form === 'knight' ? 4 : 2, 2, form === 'knight' ? 29 : 34, form === 'knight' ? 27 : 30, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Sleek fox muzzle pointing right
-    if (form === 'fox') {
-      ctx.fillStyle = furMain;
-      ctx.beginPath();
-      ctx.moveTo(22, -4);
-      ctx.quadraticCurveTo(46, 2, 40, 13);
-      ctx.quadraticCurveTo(22, 16, 12, 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#0c233a';
-      ctx.beginPath();
-      ctx.arc(38, 5, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
     // Expressive Blinking Ori Azure Eyes (deep midnight iris + glowing cyan pupil + twin starlights)
     const eh = Math.max(1.8, (fierce ? 9.5 : 12.2) * eyeOpen);

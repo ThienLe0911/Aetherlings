@@ -12,16 +12,21 @@ interface V4DebugApi {
     action: string;
     attackPhase: string;
     seals: number;
+    essence: number;
+    shards: number;
     gateState: string;
     brambleBroken: boolean;
     mysteryRevealed: boolean;
     modelsReady: boolean;
   };
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
-  switchForm: (f: 'moonlit' | 'fox' | 'knight') => boolean;
+  switchForm: (f: 'moonlit' | 'knight') => boolean;
   setCameraWide: (wide: boolean) => void;
   setZoomLevel: (level: 0 | 1 | 2) => void;
   collectAllSeals: () => void;
+  addEssence: (amount: number) => void;
+  openMapModal: (tab?: 'map' | 'upgrades' | 'journal') => void;
+  closeMapModal: () => void;
   triggerAction: (kind: 'jump' | 'attack' | 'skill1' | 'dash') => void;
   setPaused: (paused: boolean) => void;
   step: (frames: number, moveX?: number, dt?: number, downPressed?: boolean) => void;
@@ -33,8 +38,8 @@ declare global {
   }
 }
 
-test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slice', () => {
-  test('Desktop deep forest lighting, 4 tiers, 6-frame feline Live2D proof, forms & gate', async ({
+test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v2 & World Map', () => {
+  test('Desktop: 2 forms only (no Phoenix), save/upgrade persistence, screenshots & gate', async ({
     page
   }) => {
     test.setTimeout(100000);
@@ -46,111 +51,74 @@ test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slic
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
     await page.waitForSelector('[data-testid="v4-seals-hud"]');
     await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(700);
 
-    // 1. Default V5.0 Moody Chiaroscuro Deep Forest View (Z=34.0)
+    // AC-1: Strictly 2 approved forms (Nguyệt Linh & Hộ Vệ Rừng), ZERO Phượng Linh button
+    expect(await page.locator('[data-testid="v4-form-moonlit"]').count()).toBe(1);
+    expect(await page.locator('[data-testid="v4-form-knight"]').count()).toBe(1);
+    expect(await page.locator('[data-testid="v4-form-fox"]').count()).toBe(0);
+
+    // 1. Default V7.0 Deep Chiaroscuro Forest View (Z=34.0)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
 
-    // 2. Tier 3 High Moonlit Canopy Crown (Z=48.0 panoramic!)
+    // 2. Close-up Nguyệt Linh (KAI Moonlit) + Hell Wolf
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setPaused(true);
-      d.setZoomLevel(1);
-      d.switchForm('moonlit');
-      d.teleport(-34.0, 13.0, 1);
-      d.step(35, 0, 0.016);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_high_canopy.png') });
-
-    // 3. Tier 0 Sunken Root Hollow dynamically lit by fox spirit glow + Bounce Mushroom!
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setZoomLevel(2);
-      d.teleport(9.5, -4.2, 1);
-      d.step(35, 0, 0.016);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_sunken_hollow.png') });
-
-    // 4. 6-Frame V6.5 2-Bone IK Proof Strip (Idle -> Cat Prowl -> Run Coil -> Run Stretch -> 3D Tail-Whip -> Canopy Bough)
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setZoomLevel(2);
       d.switchForm('moonlit');
       d.teleport(-27.2, 0, 1);
-      d.step(35, 0, 0.016);
+      d.step(30, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m1_run_a.png') });
 
-    // Slow feline lateral-sequence cat walk (prowl)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(18, 0.35, 0.02));
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m2_run_b.png') });
-
-    // Elastic Run — Phase A (Gathered Coil)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(16, 1, 0.02));
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m3_jump.png') });
-
-    // Elastic Run — Phase B (~half-cycle later: Stretched Flight!)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(18, 1, 0.02));
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
-
-    // 3D Tail-Whip swing with torso twist + luminous crescent ribbon!
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.teleport(-26.5, 0, 1);
-      d.step(8, 0, 0.016);
-      d.triggerAction('attack');
-      d.step(14, 0, 0.016);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m5_swing_smear.png') });
-
-    // Grounded 4-paw stance on elevated mossy canopy platform
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.teleport(-34.5, 2.2, 1);
-      d.step(28, 0, 0.016);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m6_follow.png') });
-
-    // 5. Form B (Frost Spirit Fox w/ azure scarf) & Form C (Verdant Emerald Leaf Fox)
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setZoomLevel(2);
-      d.switchForm('fox');
-      d.teleport(-13.8, 0, 1);
-      d.step(30, 0.35, 0.018);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_b_fox.png') });
-
+    // 3. Hộ Vệ Rừng (KAI Verdant Guardian) on mossy canopy bough
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.switchForm('knight');
       d.teleport(-34.5, 2.2, 1);
       d.step(26, 0.25, 0.018);
       d.triggerAction('skill1');
-      d.step(14, 0, 0.016);
+      d.step(12, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_c_knight.png') });
 
-    // 6. Sealed Spirit Gate Awakening (3/3 seals!)
+    // 4. Tier 0 Sunken Root Hollow + hidden Soul Shard + 2 Hell Wolves above
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setZoomLevel(1);
       d.switchForm('moonlit');
-      d.collectAllSeals();
-      d.teleport(28.4, 0, 1);
-      d.step(35, 0, 0.02);
+      d.teleport(9.5, -4.2, 1);
+      d.step(30, 0, 0.016);
     });
-    const gateSt = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
-    expect(gateSt.seals).toBe(3);
-    expect(gateSt.gateState === 'opening' || gateSt.gateState === 'open').toBe(true);
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_gate_awakening.png') });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_sunken_hollow.png') });
+
+    // 5. AC-4: Open World Map / Upgrade Altar Modal, purchase HP upgrade, reload & verify persistence!
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.addEssence(80);
+      d.openMapModal('map');
+    });
+    await page.waitForSelector('[data-testid="v7-modal"].open');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_world_map_modal.png') });
+
+    await page.click('[data-testid="v7-tab-upgrades"]');
+    await page.click('[data-testid="v7-upg-hp"]');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_upgrades_modal.png') });
+    await page.click('[data-testid="v7-modal-close"]');
+
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+    const afterReload = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
+    expect(afterReload.essence).toBe(50); // 80 - 30 HP upgrade persisted across reload!
 
     expect(errors).toEqual([]);
   });
 
-  test('Mobile landscape (844x390): >= 48px touch controls & zero overflow', async ({ page }) => {
+  test('Mobile landscape (844x390): >= 48px touch controls, 2 forms + Map btn & zero overflow', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 

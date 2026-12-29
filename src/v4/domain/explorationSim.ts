@@ -5,8 +5,10 @@ import type {
   V4HeroAction,
   V4Input,
   V4WolfEnemy,
-  V4ZoneId
+  V4ZoneId,
+  V7SaveData
 } from './explorationTypes';
+import { computeHeroBonuses } from './saveSystem';
 
 export const V4_MIN_X = -44;
 export const V4_MAX_X = 46;
@@ -65,7 +67,7 @@ export const V4_ZONE_NAMES: Record<V4ZoneId, string> = {
 
 export interface V4FormConfig {
   id: V4FormId;
-  order: 1 | 2 | 3;
+  order: 1 | 2;
   name: string;
   moveSpeed: number;
   jumpVel: number;
@@ -83,41 +85,27 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     id: 'moonlit',
     order: 1,
     name: 'Nguyệt Linh',
-    moveSpeed: 4.8,
-    jumpVel: 16.0,
-    doubleJumpVel: 14.5,
-    dashSpeed: 11.8,
-    dashCooldown: 0.78,
+    moveSpeed: 5.3,
+    jumpVel: 16.2,
+    doubleJumpVel: 14.8,
+    dashSpeed: 13.0,
+    dashCooldown: 0.64,
     atk: 26,
     brambleDmg: 1,
     color: '#e8fbff',
     glow: '#67e8f9'
   },
-  fox: {
-    id: 'fox',
-    order: 2,
-    name: 'Phượng Linh',
-    moveSpeed: 5.8,
-    jumpVel: 16.6,
-    doubleJumpVel: 15.0,
-    dashSpeed: 14.5,
-    dashCooldown: 0.54,
-    atk: 28,
-    brambleDmg: 1,
-    color: '#e0f7ff',
-    glow: '#38bdf8'
-  },
   knight: {
     id: 'knight',
-    order: 3,
+    order: 2,
     name: 'Hộ Vệ Rừng',
-    moveSpeed: 4.3,
-    jumpVel: 15.4,
-    doubleJumpVel: 13.8,
-    dashSpeed: 10.8,
-    dashCooldown: 0.92,
-    atk: 34,
-    brambleDmg: 2, // Shatters Bramble Wall in 1 tail-whip strike!
+    moveSpeed: 4.5,
+    jumpVel: 15.6,
+    doubleJumpVel: 14.0,
+    dashSpeed: 11.2,
+    dashCooldown: 0.86,
+    atk: 36,
+    brambleDmg: 2, // Shatters Bramble Wall in 1 strike!
     color: '#c9f8e1',
     glow: '#34d399'
   }
@@ -232,6 +220,20 @@ export function createV4ExplorationState(initialForm: V4FormId = 'moonlit'): V4E
     minX: V4_MIN_X,
     maxX: V4_MAX_X,
     time: 0,
+    playTimeSec: 0,
+    regionId: 'ancient_canopy',
+    essence: 0,
+    bonuses: { bonusMaxHp: 0, bonusAtk: 0, wispCdMult: 1, dashCdMult: 1 },
+    activeShrineId: 'sanctuary_brook',
+    sanctuaries: [
+      { id: 'sanctuary_brook', name: 'Đền Bờ Suối', x: -39.8, y: 0, regionId: 'ancient_canopy', discovered: true },
+      { id: 'sanctuary_heart', name: 'Đền Thánh Địa', x: 39.5, y: 0, regionId: 'ancient_canopy', discovered: false }
+    ],
+    soulShards: [
+      { id: 'shard_c1_hollow', label: 'Mảnh Rễ Sâu', x: -22.2, y: -2.9, regionId: 'ancient_canopy', collected: false },
+      { id: 'shard_c1_canopy', label: 'Mảnh Đỉnh Tán', x: -34.0, y: 13.8, regionId: 'ancient_canopy', collected: false },
+      { id: 'shard_c1_east', label: 'Mảnh Đông Lâm', x: 22.8, y: 11.2, regionId: 'ancient_canopy', collected: false }
+    ],
     hitStopTimer: 0,
     shakeTimer: 0,
     shakeIntensity: 0,
@@ -512,8 +514,6 @@ export function startV4Attack(state: V4ExplorationState, kind: 'combo' | 'skill1
     if (h.form === 'moonlit') {
       h.vy = Math.max(h.vy, 5.6);
       h.grounded = false;
-    } else if (h.form === 'fox') {
-      h.vx = h.facing * 12.5;
     }
     return true;
   }
@@ -555,7 +555,7 @@ export function triggerV4Dash(state: V4ExplorationState, moveX?: number): boolea
   const cfg = V4_FORMS[h.form];
   if (moveX && Math.abs(moveX) > 0.1) h.facing = moveX > 0 ? 1 : -1;
   h.dashTimer = 0.26;
-  h.dashCooldown = cfg.dashCooldown;
+  h.dashCooldown = cfg.dashCooldown * state.bonuses.dashCdMult;
   h.iframeTimer = Math.max(h.iframeTimer, 0.28);
   h.action = 'dash';
   h.attackPhase = 'none';
@@ -601,7 +601,10 @@ function damageWolf(
   if (w.hp <= 0) {
     w.alive = false;
     w.dissolveTimer = 1.0;
+    const reward = w.isAlpha ? 35 : 15;
+    state.essence += reward;
     spawnParticles(state, w.x, w.y + 1.0, '#c084fc', 24, 9.5);
+    state.events.push({ type: 'essence_gain', amount: reward, total: state.essence, x: w.x, y: w.y + 1.2 });
     state.events.push({ type: 'wolf_ko', x: w.x, y: w.y, isAlpha: w.isAlpha });
   }
 }
@@ -643,7 +646,15 @@ function checkSwingHits(state: V4ExplorationState, act: 'attack1' | 'attack2' | 
     if (inFront && Math.abs(dx) <= sp.rangeX + 1.2 * w.scale && Math.abs(dy) <= sp.rangeY) {
       h.attackHitIds.push(w.id);
       const crit = act === 'attack3' || act === 'skill1';
-      damageWolf(state, w, Math.round(cfg.atk * sp.dmgMult), crit, (dx >= 0 ? 1 : -1) * (crit ? 9.2 : 5.0), sp.hitStop, sp.shake);
+      damageWolf(
+        state,
+        w,
+        Math.round((cfg.atk + state.bonuses.bonusAtk) * sp.dmgMult),
+        crit,
+        (dx >= 0 ? 1 : -1) * (crit ? 9.2 : 5.0),
+        sp.hitStop,
+        sp.shake
+      );
     }
   }
 }
@@ -651,6 +662,7 @@ function checkSwingHits(state: V4ExplorationState, act: 'attack1' | 'attack2' | 
 export function stepV4Exploration(state: V4ExplorationState, input: V4Input, rawDt: number): void {
   const dt = Number.isFinite(rawDt) ? Math.min(0.05, Math.max(0, rawDt)) : 0;
   state.time += dt;
+  state.playTimeSec += dt;
   state.shakeTimer = Math.max(0, state.shakeTimer - dt);
   if (state.shakeTimer <= 0) state.shakeIntensity = 0;
 
@@ -727,24 +739,6 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       h.attackPhase = 'swing';
       if (prevPhase === 'anticipation') {
         h.vx = h.facing * sp.lungeVx;
-        if (act === 'skill1' && h.form === 'fox') {
-          state.projectiles.push({
-            id: nextId(state, 'pr'),
-            kind: 'crescent',
-            x: h.x + h.facing * 1.4,
-            y: h.y + 1.35,
-            vx: h.facing * 15.0,
-            vy: 0,
-            facing: h.facing,
-            radius: 1.4,
-            damage: Math.round(cfg.atk * 1.8),
-            life: 0,
-            maxLife: 0.72,
-            pierce: true,
-            hitIds: [],
-            color: '#38bdf8'
-          });
-        }
         state.events.push({ type: 'attack_swing', action: act, form: h.form });
       }
       checkSwingHits(state, act);
@@ -1000,17 +994,59 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
           vy: (dy / len) * 16.5,
           facing: dx >= 0 ? 1 : -1,
           radius: 0.45,
-          damage: 14,
+          damage: 14 + Math.round(state.bonuses.bonusAtk * 0.6),
           life: 0,
           maxLife: 1.2,
           pierce: false,
           hitIds: [],
           color: '#fde68a'
         });
-        h.wispCooldown = 1.65;
+        h.wispCooldown = 1.65 * state.bonuses.wispCdMult;
       } else {
         h.wispCooldown = 0.25;
       }
+    }
+  }
+
+  // Sanctuary Shrines (heal & checkpoint!)
+  for (const sh of state.sanctuaries) {
+    if (Math.abs(h.x - sh.x) < 2.2 && Math.abs(h.y - sh.y) < 2.4) {
+      const wasNew = !sh.discovered;
+      const neededHeal = h.hp < h.maxHp;
+      if (wasNew || neededHeal || state.activeShrineId !== sh.id) {
+        sh.discovered = true;
+        state.activeShrineId = sh.id;
+        h.hp = h.maxHp;
+        if (wasNew || neededHeal) {
+          spawnParticles(state, sh.x, sh.y + 1.5, '#9ef7ff', 18, 6.4);
+          showWhisper(state, sh.name, 'Ánh trăng xoa dịu thương tích — tiến trình đã được lưu tại đây.', 3.8);
+          state.events.push({ type: 'sanctuary_rest', id: sh.id, name: sh.name });
+        }
+      }
+    }
+  }
+
+  // Soul Shard collection (every 3 shards boosts Max HP +20 & ATK +4!)
+  for (const sd of state.soulShards) {
+    if (!sd.collected && Math.hypot(h.x - sd.x, h.y + 1.1 - sd.y) < 1.55) {
+      sd.collected = true;
+      const count = state.soulShards.filter((s) => s.collected).length;
+      spawnParticles(state, sd.x, sd.y, '#7dd3fc', 24, 8.2);
+      showWhisper(
+        state,
+        `${sd.label} (${count}/${state.soulShards.length})`,
+        count % 3 === 0
+          ? 'Đủ 3 Mảnh Linh Hồn! Sinh lực +20 & Công kích +4 vĩnh viễn!'
+          : 'Mảnh tinh thể phát sáng ấm áp — gom đủ 3 mảnh để nâng cấp sức mạnh.',
+        4.6
+      );
+      state.events.push({
+        type: 'shard_collect',
+        id: sd.id,
+        count,
+        total: state.soulShards.length,
+        label: sd.label
+      });
     }
   }
 
@@ -1177,4 +1213,80 @@ export function drainV4Events(state: V4ExplorationState) {
   const out = state.events;
   state.events = [];
   return out;
+}
+
+export function applySaveToState(state: V4ExplorationState, save: V7SaveData): void {
+  state.regionId = save.regionId;
+  state.essence = save.essence;
+  state.playTimeSec = save.playTimeSec;
+  state.activeShrineId = save.activeShrineId;
+  state.hero.form = save.heroForm === 'knight' ? 'knight' : 'moonlit';
+
+  for (const sh of state.sanctuaries) {
+    sh.discovered = save.discoveredShrines.includes(sh.id) || sh.id === 'sanctuary_brook';
+  }
+  for (const sd of state.soulShards) {
+    sd.collected = save.collectedShards.includes(sd.id);
+  }
+  for (const s of state.seals) {
+    s.collected = save.collectedSeals.includes(s.id);
+  }
+  for (const l of state.loreStones) {
+    l.discovered = save.discoveredLore.includes(l.id);
+  }
+  if (save.brokenWalls.includes(state.brambleWall.id)) {
+    state.brambleWall.broken = true;
+    state.brambleWall.hp = 0;
+  }
+  if (save.gateOpened) {
+    state.gateState = 'open';
+    state.gateOpenProgress = 1;
+  }
+  state.mysteryRevealed = save.mysteryRevealed;
+
+  const bonuses = computeHeroBonuses(save);
+  state.bonuses = bonuses;
+  const baseMaxHp = 100;
+  state.hero.maxHp = baseMaxHp + bonuses.bonusMaxHp;
+  state.hero.hp = state.hero.maxHp;
+
+  const activeShrine = state.sanctuaries.find((sh) => sh.id === save.activeShrineId);
+  if (activeShrine && save.activeShrineId !== 'sanctuary_brook') {
+    state.hero.x = activeShrine.x;
+    state.hero.y = activeShrine.y;
+  }
+}
+
+export function extractSaveFromState(state: V4ExplorationState, prev: V7SaveData): V7SaveData {
+  const discoveredShrines = new Set(prev.discoveredShrines);
+  for (const sh of state.sanctuaries) if (sh.discovered) discoveredShrines.add(sh.id);
+
+  const collectedShards = new Set(prev.collectedShards);
+  for (const sd of state.soulShards) if (sd.collected) collectedShards.add(sd.id);
+
+  const collectedSeals = new Set(prev.collectedSeals);
+  for (const s of state.seals) if (s.collected) collectedSeals.add(s.id);
+
+  const discoveredLore = new Set(prev.discoveredLore);
+  for (const l of state.loreStones) if (l.discovered) discoveredLore.add(l.id);
+
+  const brokenWalls = new Set(prev.brokenWalls);
+  if (state.brambleWall.broken) brokenWalls.add(state.brambleWall.id);
+
+  return {
+    ...prev,
+    regionId: state.regionId,
+    activeShrineId: state.activeShrineId,
+    heroForm: state.hero.form,
+    essence: state.essence,
+    playTimeSec: Math.round(state.playTimeSec * 10) / 10,
+    discoveredShrines: [...discoveredShrines],
+    collectedShards: [...collectedShards],
+    collectedSeals: [...collectedSeals],
+    discoveredLore: [...discoveredLore],
+    brokenWalls: [...brokenWalls],
+    gateOpened: prev.gateOpened || state.gateState === 'open',
+    mysteryRevealed: prev.mysteryRevealed || state.mysteryRevealed,
+    updatedAt: Date.now()
+  };
 }

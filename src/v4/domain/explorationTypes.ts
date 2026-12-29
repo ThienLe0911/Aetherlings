@@ -1,4 +1,68 @@
-export type V4FormId = 'moonlit' | 'fox' | 'knight';
+export type V4FormId = 'moonlit' | 'knight';
+
+export type V7RegionId =
+  | 'ancient_canopy'
+  | 'fungal_caverns'
+  | 'misty_marsh'
+  | 'skyroot_spire'
+  | 'elderwood_sanctum';
+
+export type V7AbilityId = 'double_jump' | 'wall_jump' | 'shadow_dash' | 'spirit_slam' | 'star_flare';
+
+export type V7UpgradeStat = 'hp' | 'atk' | 'wisp' | 'dash';
+
+export interface V7Upgrades {
+  hp: number;
+  atk: number;
+  wisp: number;
+  dash: number;
+}
+
+export interface V7HeroBonuses {
+  bonusMaxHp: number;
+  bonusAtk: number;
+  wispCdMult: number;
+  dashCdMult: number;
+}
+
+export interface V7SaveData {
+  schemaVersion: 2;
+  regionId: V7RegionId;
+  activeShrineId: string;
+  heroForm: V4FormId;
+  essence: number;
+  playTimeSec: number;
+  unlockedRegions: V7RegionId[];
+  discoveredShrines: string[];
+  collectedShards: string[];
+  collectedSeals: string[];
+  discoveredLore: string[];
+  brokenWalls: string[];
+  defeatedBosses: string[];
+  unlockedAbilities: V7AbilityId[];
+  upgrades: V7Upgrades;
+  gateOpened: boolean;
+  mysteryRevealed: boolean;
+  updatedAt: number;
+}
+
+export interface V4SanctuaryShrine {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  regionId: V7RegionId;
+  discovered: boolean;
+}
+
+export interface V4SoulShard {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  regionId: V7RegionId;
+  collected: boolean;
+}
 
 export type V4AttackPhase = 'none' | 'anticipation' | 'swing' | 'follow_through';
 
@@ -215,12 +279,22 @@ export type V4Event =
   | { type: 'gate_awakening' }
   | { type: 'gate_opened' }
   | { type: 'mystery_revealed' }
+  | { type: 'sanctuary_rest'; id: string; name: string }
+  | { type: 'shard_collect'; id: string; count: number; total: number; label: string }
+  | { type: 'essence_gain'; amount: number; total: number; x: number; y: number }
   | { type: 'hero_hit'; amount: number };
 
 export interface V4ExplorationState {
   minX: number;
   maxX: number;
   time: number;
+  playTimeSec: number;
+  regionId: V7RegionId;
+  essence: number;
+  bonuses: V7HeroBonuses;
+  activeShrineId: string;
+  sanctuaries: V4SanctuaryShrine[];
+  soulShards: V4SoulShard[];
   hitStopTimer: number;
   shakeTimer: number;
   shakeIntensity: number;
