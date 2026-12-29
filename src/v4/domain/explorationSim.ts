@@ -12,6 +12,49 @@ export const V4_MIN_X = -44;
 export const V4_MAX_X = 46;
 export const V4_COYOTE_TIME = 0.1;
 export const V4_JUMP_BUFFER_TIME = 0.1;
+export const V4_HOLLOW_FLOOR_Y = -4.2;
+
+/**
+ * Undulating deep-forest terrain height across the 90m valley.
+ * Keeps key combat/gate/lore anchors strictly at y = 0 while sculpting rolling hills
+ * and carving two dark Sunken Root Hollows (Tier 0, y = -4.2m) beneath drop-grate bridges.
+ */
+export function getV4TerrainY(x: number): number {
+  // Tier 0 sunken hollows beneath mossy drop-grate root bridges
+  if (x > -23.6 && x < -18.0) return V4_HOLLOW_FLOOR_Y;
+  if (x > 8.4 && x < 14.2) return V4_HOLLOW_FLOOR_Y;
+
+  // Flat anchor zones for legacy tests, lore stones, bramble wall, gate & spawn
+  if (x <= -38.0) return 0;
+  if (x >= -29.0 && x <= -23.6) return 0;
+  if (x >= -18.0 && x <= -5.0) return 0;
+  if (x >= 2.8 && x <= 8.4) return 0;
+  if (x >= 14.2 && x <= 18.0) return 0;
+  if (x >= 25.0 && x <= 33.8) return 0;
+
+  // Gentle organic mossy knolls elsewhere
+  if (x > -38.0 && x < -29.0) {
+    return Math.sin(((x + 38.0) / 9.0) * Math.PI) * 0.55;
+  }
+  if (x > -5.0 && x < 2.8) {
+    return Math.sin(((x + 5.0) / 7.8) * Math.PI) * 0.72;
+  }
+  if (x > 18.0 && x < 25.0) {
+    return Math.sin(((x - 18.0) / 7.0) * Math.PI) * 0.65;
+  }
+  if (x > 33.8 && x < 44.0) {
+    return Math.sin(((x - 33.8) / 10.2) * Math.PI) * 0.8;
+  }
+  return 0;
+}
+
+export function getV4TerrainSlope(x: number): number {
+  const dx = 0.25;
+  const y0 = getV4TerrainY(x - dx);
+  const y1 = getV4TerrainY(x + dx);
+  if (Math.abs(y1 - y0) > 1.2) return 0; // Ignore cliff edges of sunken hollows
+  return Math.max(-0.32, Math.min(0.32, Math.atan2(y1 - y0, dx * 2)));
+}
 
 export const V4_ZONE_NAMES: Record<V4ZoneId, string> = {
   moonlit_brook: 'Bờ Suối Ánh Trăng',
@@ -194,24 +237,58 @@ export function createV4ExplorationState(initialForm: V4FormId = 'moonlit'): V4E
     shakeIntensity: 0,
     zone: 'moonlit_brook',
     platforms: [
-      // West Moonlit Brook -> High Canopy Secret Route (Seal #1)
+      // Tier 1: Keep platforms[0] intact for AC-1 unit test!
       { id: 'p_start_l', x: -34.5, y: 2.2, width: 5.5, style: 'root' },
+      // Tier 0: Sunken Root Hollow drop-grates (y=0) & dark cavern ledges (y=-2.0)
+      { id: 'p_grate_w', x: -20.8, y: 0.0, width: 6.2, style: 'root', dropGrate: true },
+      { id: 'p_cav_w1', x: -21.0, y: -2.0, width: 3.4, style: 'moss_stone' },
+      { id: 'p_grate_e', x: 11.3, y: 0.0, width: 6.4, style: 'root', dropGrate: true },
+      { id: 'p_cav_e1', x: 11.2, y: -2.0, width: 3.6, style: 'moss_stone' },
+      // Tier 1–2: Moonlit Brook -> Mid Canopy
       { id: 'p_west_mid', x: -26.5, y: 4.3, width: 5.2, style: 'canopy' },
       { id: 'p_west_high', x: -33.2, y: 6.6, width: 5.8, style: 'canopy' },
-      { id: 'p_west_alcove', x: -40.0, y: 8.6, width: 5.6, style: 'moss_stone' },
+      { id: 'p_west_alcove', x: -40.0, y: 8.6, width: 5.8, style: 'moss_stone' },
       { id: 'p_brook_1', x: -18.5, y: 2.3, width: 5.4, style: 'root' },
-      { id: 'p_brook_2', x: -10.5, y: 4.1, width: 5.2, style: 'canopy' },
-      // Central Briar Hollow -> over or through Bramble Wall (x = 4.5)
+      { id: 'p_brook_2', x: -10.5, y: 4.6, width: 5.4, style: 'canopy' },
+      { id: 'p_brook_3', x: -11.0, y: 7.6, width: 5.0, style: 'canopy' },
+      // Tier 2: Central Briar Hollow -> over or through Bramble Wall (x = 4.5)
       { id: 'p_hollow_entry', x: -2.5, y: 2.5, width: 5.2, style: 'root' },
+      { id: 'p_hollow_mid', x: -2.2, y: 5.8, width: 5.0, style: 'canopy' },
       { id: 'p_hollow_top', x: 4.6, y: 5.8, width: 5.6, style: 'canopy' },
+      { id: 'p_hollow_hi', x: 4.8, y: 9.2, width: 5.2, style: 'canopy' },
       { id: 'p_secret_low', x: 10.6, y: 2.4, width: 5.6, style: 'moss_stone' },
-      // East Ridge -> Alpha Wolf Arena (Seal #3)
-      { id: 'p_east_1', x: 17.5, y: 4.0, width: 5.4, style: 'root' },
-      { id: 'p_east_2', x: 23.2, y: 6.2, width: 5.2, style: 'canopy' },
+      // Tier 2: East Ridge -> Alpha Wolf Arena
+      { id: 'p_east_1', x: 17.5, y: 4.6, width: 5.4, style: 'root' },
+      { id: 'p_east_2', x: 23.2, y: 6.8, width: 5.4, style: 'canopy' },
+      { id: 'p_east_3', x: 22.8, y: 9.8, width: 5.0, style: 'canopy' },
+      // Tier 3: High Moonlit Canopy Crown (sweeping view over deep forest!)
+      { id: 'p_crown_w', x: -38.2, y: 13.0, width: 6.0, style: 'canopy' },
+      { id: 'p_crown_w2', x: -29.8, y: 13.8, width: 5.6, style: 'canopy' },
+      { id: 'p_crown_mid', x: -4.0, y: 12.6, width: 5.8, style: 'canopy' },
+      { id: 'p_crown_e', x: 22.8, y: 11.6, width: 5.4, style: 'canopy' },
       // Gate Courtyard & Hidden Memory Sanctuary
       { id: 'p_gate_l', x: 28.0, y: 2.2, width: 4.6, style: 'moss_stone' },
       { id: 'p_sanc_1', x: 37.5, y: 2.6, width: 5.4, style: 'moss_stone' },
-      { id: 'p_sanc_heart', x: 41.8, y: 4.6, width: 5.2, style: 'canopy' }
+      { id: 'p_sanc_heart', x: 41.8, y: 4.8, width: 5.4, style: 'canopy' }
+    ],
+    climbWalls: [
+      { id: 'cw_w1', x: -31.0, yMin: 1.6, yMax: 13.2, width: 1.4 },
+      { id: 'cw_w2', x: -14.2, yMin: 0.6, yMax: 10.6, width: 1.4 },
+      { id: 'cw_mid', x: 1.4, yMin: 0.6, yMax: 12.2, width: 1.4 },
+      { id: 'cw_e1', x: 16.5, yMin: 0.6, yMax: 10.8, width: 1.4 },
+      { id: 'cw_sanc', x: 34.8, yMin: 0.6, yMax: 8.4, width: 1.4 }
+    ],
+    bouncePads: [
+      { id: 'bp_cav_w', x: -20.8, y: V4_HOLLOW_FLOOR_Y, radius: 1.2, bounceVel: 22.2, squishTimer: 0 },
+      { id: 'bp_cav_e', x: 11.3, y: V4_HOLLOW_FLOOR_Y, radius: 1.2, bounceVel: 22.2, squishTimer: 0 },
+      { id: 'bp_west_1', x: -38.5, y: 8.6, radius: 1.15, bounceVel: 20.8, squishTimer: 0 },
+      { id: 'bp_mid_1', x: -10.5, y: 4.6, radius: 1.15, bounceVel: 19.6, squishTimer: 0 },
+      { id: 'bp_mid_2', x: 4.6, y: 5.8, radius: 1.15, bounceVel: 19.8, squishTimer: 0 },
+      { id: 'bp_east_1', x: 23.2, y: 6.8, radius: 1.15, bounceVel: 19.8, squishTimer: 0 }
+    ],
+    updrafts: [
+      { id: 'ud_w', x: -20.0, yMin: -4.0, yMax: 14.2, width: 3.2, liftAccel: 62.0 },
+      { id: 'ud_e', x: 19.5, yMin: 0.0, yMax: 13.5, width: 3.2, liftAccel: 62.0 }
     ],
     brambleWall: {
       id: 'bramble_main',
@@ -227,24 +304,24 @@ export function createV4ExplorationState(initialForm: V4FormId = 'moonlit'): V4E
     seals: [
       {
         id: 'seal_1',
-        x: -40.0,
-        y: 10.1,
+        x: -38.2,
+        y: 14.5,
         collected: false,
         zone: 'moonlit_brook',
         label: 'Ấn Ánh Trăng'
       },
       {
         id: 'seal_2',
-        x: 10.6,
-        y: 3.9,
+        x: 11.3,
+        y: -2.7,
         collected: false,
         zone: 'briar_hollow',
         label: 'Ấn Gai Rừng'
       },
       {
         id: 'seal_3',
-        x: 23.2,
-        y: 7.7,
+        x: 22.8,
+        y: 13.0,
         collected: false,
         zone: 'sealed_gate',
         label: 'Ấn Cổ Ngữ'
@@ -319,7 +396,11 @@ export function createV4ExplorationState(initialForm: V4FormId = 'moonlit'): V4E
       wispCooldown: 1.0,
       runCycle: 0,
       animTime: 0,
-      doubleJumpSpin: 0
+      doubleJumpSpin: 0,
+      wallSlideDir: 0,
+      dropThroughTimer: 0,
+      gaitBlend: 0,
+      groundSlope: 0
     },
     wolves: [
       {
@@ -599,8 +680,26 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   h.formFlashTimer = Math.max(0, h.formFlashTimer - dt);
   h.hitFlashTimer = Math.max(0, h.hitFlashTimer - dt);
   h.jumpBufferTimer = input.jumpPressed ? V4_JUMP_BUFFER_TIME : Math.max(0, h.jumpBufferTimer - dt);
+  h.dropThroughTimer = Math.max(0, h.dropThroughTimer - dt);
 
+  for (const bp of state.bouncePads) {
+    bp.squishTimer = Math.max(0, bp.squishTimer - dt);
+  }
   state.brambleWall.hitFlashTimer = Math.max(0, state.brambleWall.hitFlashTimer - dt);
+
+  // Drop through one-way platforms & mossy root grates into Tier 0 Sunken Root Hollows
+  if (input.downPressed && h.grounded && h.dashTimer <= 0) {
+    const standingOnPlatform = state.platforms.some(
+      (p) => Math.abs(h.x - p.x) <= p.width * 0.48 && Math.abs(h.y - p.y) < 0.2
+    );
+    if (standingOnPlatform) {
+      h.dropThroughTimer = 0.24;
+      h.grounded = false;
+      h.y -= 0.16;
+      h.vy = Math.min(h.vy, -2.8);
+      h.action = 'fall';
+    }
+  }
 
   if (input.dashPressed) triggerV4Dash(state, input.moveX);
   if (input.skill1Pressed) startV4Attack(state, 'skill1');
@@ -674,7 +773,20 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   else h.coyoteTimer = Math.max(0, h.coyoteTimer - dt);
 
   if (h.jumpBufferTimer > 0 && h.dashTimer <= 0) {
-    if (h.coyoteTimer > 0) {
+    if (h.wallSlideDir !== 0 && !h.grounded) {
+      const kickDir = -h.wallSlideDir as 1 | -1;
+      h.vx = kickDir * 8.2;
+      h.vy = cfg.jumpVel * 0.99;
+      h.facing = kickDir;
+      h.wallSlideDir = 0;
+      h.jumpBufferTimer = 0;
+      h.jumpsRemaining = 1;
+      h.attackPhase = 'none';
+      h.action = 'jump';
+      h.actionTimer = 0;
+      spawnParticles(state, h.x - kickDir * 0.4, h.y + 0.6, '#86efac', 8, 4.4);
+      state.events.push({ type: 'wall_jump', x: h.x, y: h.y });
+    } else if (h.coyoteTimer > 0) {
       h.vy = cfg.jumpVel;
       h.grounded = false;
       h.coyoteTimer = 0;
@@ -705,9 +817,39 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
 
   const prevX = h.x;
   const prevY = h.y;
+  // Wind Updraft lift inside tall vertical forest shafts!
+  let inUpdraft = false;
+  for (const ud of state.updrafts) {
+    if (Math.abs(h.x - ud.x) <= ud.width * 0.5 && h.y >= ud.yMin && h.y <= ud.yMax) {
+      inUpdraft = true;
+      h.vy = Math.min(13.2, h.vy + ud.liftAccel * dt);
+      h.grounded = false;
+      h.jumpsRemaining = Math.max(h.jumpsRemaining, 1);
+      break;
+    }
+  }
+
   // Grounded asymmetric platformer gravity: crisp takeoff, heavier snappy descent!
-  const grav = h.vy < 0 ? 54.0 : 38.0;
+  const grav = inUpdraft ? 16.0 : h.vy < 0 ? 54.0 : 38.0;
   if (h.dashTimer <= 0) h.vy -= grav * dt;
+
+  // Climbable mossy trunk Wall-Slide detection (airborne only so ground movement is unobstructed!)
+  h.wallSlideDir = 0;
+  if (!h.grounded && h.dashTimer <= 0 && h.vy < 3.5) {
+    for (const cw of state.climbWalls) {
+      if (h.y + 0.9 >= cw.yMin && h.y <= cw.yMax && Math.abs(h.x - cw.x) <= cw.width * 0.5 + 0.65) {
+        const pushDir: -1 | 0 | 1 = h.x < cw.x ? 1 : -1;
+        if (Math.sign(moveDir) === pushDir || Math.abs(h.x - cw.x) <= cw.width * 0.5 + 0.35) {
+          h.wallSlideDir = pushDir;
+          h.vy = Math.max(h.vy, -2.6);
+          h.facing = (-pushDir) as 1 | -1;
+          h.jumpsRemaining = 1;
+          break;
+        }
+      }
+    }
+  }
+
   h.x += h.vx * dt;
   h.y += h.vy * dt;
 
@@ -739,46 +881,87 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   // Ground & tight one-way platforms (exact wooden surface width — no floating off edges!)
   const wasGrounded = h.grounded;
   h.grounded = false;
-  if (h.vy <= 0) {
+  if (h.vy <= 0 && h.dropThroughTimer <= 0) {
     for (const p of state.platforms) {
-      const halfW = p.width * 0.46;
+      const halfW = p.width * (p.dropGrate ? 0.5 : 0.46);
       if (h.x >= p.x - halfW && h.x <= p.x + halfW && prevY >= p.y - 0.14 && h.y <= p.y) {
         h.y = p.y;
         h.vy = 0;
         h.grounded = true;
         h.jumpsRemaining = 2;
+        h.groundSlope = 0;
         break;
       }
     }
   }
-  if (!h.grounded && h.y <= 0) {
-    h.y = 0;
+  const terrainY = getV4TerrainY(h.x);
+  if (!h.grounded && h.y <= terrainY) {
+    h.y = terrainY;
     h.vy = 0;
     h.grounded = true;
     h.jumpsRemaining = 2;
+    h.groundSlope = getV4TerrainSlope(h.x);
   }
+  // Keep hero gently inside vertical sunken hollow cliff walls when below y = -0.35
+  if (h.y < -0.35) {
+    if (prevX > -23.6 && prevX < -18.0) {
+      if (h.x < -23.2) { h.x = -23.2; h.vx = Math.max(0, h.vx); }
+      if (h.x > -18.4) { h.x = -18.4; h.vx = Math.min(0, h.vx); }
+    } else if (prevX > 8.4 && prevX < 14.2) {
+      if (h.x < 8.8) { h.x = 8.8; h.vx = Math.max(0, h.vx); }
+      if (h.x > 13.8) { h.x = 13.8; h.vx = Math.min(0, h.vx); }
+    }
+  }
+
+  // Glowing Bounce Mushroom pads!
+  if (h.vy <= 2.5) {
+    for (const bp of state.bouncePads) {
+      if (Math.abs(h.x - bp.x) <= bp.radius && Math.abs(h.y - bp.y) <= 0.72) {
+        h.vy = bp.bounceVel;
+        h.grounded = false;
+        h.jumpsRemaining = 2;
+        h.wallSlideDir = 0;
+        h.action = 'jump';
+        h.actionTimer = 0;
+        bp.squishTimer = 0.36;
+        spawnParticles(state, bp.x, bp.y + 0.5, '#6ee7b7', 14, 7.2);
+        state.events.push({ type: 'bounce', x: bp.x, y: bp.y });
+        break;
+      }
+    }
+  }
+
   if (h.grounded && !wasGrounded) {
     h.landTimer = 0.16;
     spawnParticles(state, h.x, h.y + 0.08, '#a7f3d0', 6, 3.0);
     state.events.push({ type: 'land' });
   }
 
-  // Continuous quadrupedal gallop phase proportional to horizontal speed + mossy footstep dust!
+  // Smooth feline gaitBlend: 0 = velvety cat walk (prowl) -> 1 = supple rotary gallop (run)
+  const targetGait = h.grounded ? Math.max(0, Math.min(1, (Math.abs(h.vx) - 1.6) / Math.max(1, cfg.moveSpeed - 2.0))) : 1;
+  h.gaitBlend += (targetGait - h.gaitBlend) * Math.min(1, dt * 8.5);
+
+  // Continuous quadrupedal gait phase proportional to horizontal speed + mossy footstep dust!
   const prevRunCycle = h.runCycle;
-  if (h.grounded && Math.abs(h.vx) > 0.45) {
-    h.runCycle += Math.abs(h.vx) * dt * 1.65;
+  if (h.grounded && Math.abs(h.vx) > 0.3) {
+    const rate = 1.15 + h.gaitBlend * 0.55;
+    h.runCycle += Math.abs(h.vx) * dt * rate;
     if (Math.floor(prevRunCycle / Math.PI) !== Math.floor(h.runCycle / Math.PI)) {
       spawnParticles(state, h.x - h.facing * 0.25, h.y + 0.06, '#a7f3d0', 3, 2.2);
     }
   }
 
   if (h.dashTimer <= 0 && !isAttack(h.action)) {
-    if (!h.grounded) {
+    if (h.wallSlideDir !== 0 && !h.grounded) {
+      h.action = 'wall_slide';
+    } else if (!h.grounded) {
       h.action = h.action === 'double_jump' && h.vy > 0.2 ? 'double_jump' : h.vy > 0.4 ? 'jump' : 'fall';
     } else if (h.landTimer > 0 && Math.abs(h.vx) < 1.2) {
       h.action = 'land';
-    } else if (Math.abs(h.vx) > 0.6) {
-      h.action = 'run';
+    } else if (input.downPressed && Math.abs(h.vx) < 2.2) {
+      h.action = 'crouch';
+    } else if (Math.abs(h.vx) > 0.45) {
+      h.action = h.gaitBlend > 0.48 ? 'run' : 'prowl';
     } else {
       h.action = 'idle';
     }

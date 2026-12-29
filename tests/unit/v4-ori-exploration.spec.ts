@@ -122,4 +122,62 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     for (let i = 0; i < 25; i += 1) stepV4Exploration(s, { moveX: 0 }, 0.02);
     expect(w.alive).toBe(false);
   });
+
+  it('supports Tier 0 sunken hollow drop-through, bounce mushrooms, wall-slide/wall-jump, updrafts & feline prowl/crouch (V5.0)', () => {
+    const s = createV4ExplorationState('moonlit');
+
+    // Crouch on flat ground
+    s.hero.x = -26.0;
+    s.hero.y = 0;
+    s.hero.vx = 0;
+    s.hero.grounded = true;
+    stepV4Exploration(s, { moveX: 0, downPressed: true }, 0.03);
+    expect(s.hero.action).toBe('crouch');
+
+    // Feline prowl at low speed -> smooth blend into gallop run
+    s.hero.vx = 1.4;
+    s.hero.gaitBlend = 0.05;
+    stepV4Exploration(s, { moveX: 0.3 }, 0.03);
+    expect(s.hero.action).toBe('prowl');
+
+    // Drop through root grate bridge into Tier 0 Sunken Root Hollow (y = -4.2)
+    s.hero.x = -20.8;
+    s.hero.y = 0;
+    s.hero.grounded = true;
+    stepV4Exploration(s, { moveX: 0, downPressed: true }, 0.03);
+    expect(s.hero.grounded).toBe(false);
+    expect(s.hero.dropThroughTimer).toBeGreaterThan(0);
+
+    // Bounce Mushroom launches hero skyward out of sunken hollow!
+    const bp = s.bouncePads[0];
+    s.hero.x = bp.x;
+    s.hero.y = bp.y + 0.2;
+    s.hero.vy = -2.0;
+    stepV4Exploration(s, { moveX: 0 }, 0.02);
+    expect(s.hero.vy).toBeGreaterThan(18);
+    expect(bp.squishTimer).toBeGreaterThan(0);
+
+    // Airborne wall-slide & wall-jump on mossy climbing tree trunk!
+    const cw = s.climbWalls[1];
+    s.hero.x = cw.x - 0.8;
+    s.hero.y = 5.0;
+    s.hero.vy = -8.0;
+    s.hero.grounded = false;
+    stepV4Exploration(s, { moveX: 1 }, 0.03);
+    expect(s.hero.action).toBe('wall_slide');
+    expect(s.hero.vy).toBeGreaterThanOrEqual(-3.0);
+
+    stepV4Exploration(s, { moveX: 0, jumpPressed: true }, 0.03);
+    expect(s.hero.vy).toBeGreaterThan(12);
+    expect(s.hero.vx).toBeLessThan(0);
+
+    // Wind updraft accelerates airborne fox upward
+    const ud = s.updrafts[1];
+    s.hero.x = ud.x;
+    s.hero.y = 3.0;
+    s.hero.vy = 0;
+    s.hero.grounded = false;
+    stepV4Exploration(s, { moveX: 0 }, 0.04);
+    expect(s.hero.vy).toBeGreaterThan(0);
+  });
 });

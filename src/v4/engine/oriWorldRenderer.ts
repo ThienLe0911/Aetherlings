@@ -2,13 +2,18 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { V4_FORMS } from '../domain/explorationSim';
+import { V4_FORMS, getV4TerrainY } from '../domain/explorationSim';
 import type { V4ExplorationState, V4WolfEnemy } from '../domain/explorationTypes';
 import {
   createFireflyTexture,
   createMoonbeamTexture,
   createWispTexture
 } from '../../v3/engine/vfxTextures';
+import {
+  createForestLitMaterial,
+  createForestUniformBundle,
+  createInteractiveGrassMaterial
+} from './forestShaders';
 import { OriSpineRig } from './oriSpineRig';
 import type { SpinePartKey } from './spineManifest';
 import { WolfSpineRig, loadWolfSpineTextures } from './wolfSpineRig';
@@ -29,52 +34,152 @@ interface SealNode {
   light: THREE.PointLight;
 }
 
+interface BounceVisualNode {
+  mesh: THREE.Mesh;
+  glow: THREE.PointLight;
+  baseY: number;
+}
+
 interface AfterimageGhost {
   mesh: THREE.Mesh;
   age: number;
   maxAge: number;
 }
 
-function createTreeWindMaterial(tex: THREE.Texture, tint: THREE.Color, amp: number, speed: number, phase: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: {
-      uMap: { value: tex },
-      uTime: { value: 0 },
-      uAmp: { value: amp },
-      uSpeed: { value: speed },
-      uTint: { value: tint },
-      uPhase: { value: phase }
-    },
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      uniform float uAmp;
-      uniform float uSpeed;
-      uniform float uPhase;
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        float h = clamp(uv.y, 0.0, 1.0);
-        float sway = sin(uTime * uSpeed + uPhase + p.x * 0.14) * uAmp * h * h;
-        float rustle = sin(uTime * uSpeed * 2.2 + uv.x * 6.5 + uv.y * 4.0 + uPhase) * uAmp * 0.22 * h;
-        p.x += sway + rustle;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uMap;
-      uniform vec3 uTint;
-      varying vec2 vUv;
-      void main() {
-        vec4 c = texture2D(uMap, vUv);
-        if (c.a < 0.04) discard;
-        gl_FragColor = vec4(c.rgb * uTint, c.a);
-      }
-    `
-  });
+function createSolidForestFloorTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 1024;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  const rimY = 56;
+
+  const earth = ctx.createLinearGradient(0, rimY, 0, h);
+  earth.addColorStop(0, '#1e3a30');
+  earth.addColorStop(0.06, '#142823');
+  earth.addColorStop(0.22, '#0c1a1f');
+  earth.addColorStop(0.55, '#071117');
+  earth.addColorStop(1, '#050b10');
+  ctx.fillStyle = earth;
+  ctx.fillRect(0, rimY, w, h - rimY);
+
+  for (let i = 0; i < 48; i += 1) {
+    const rx = (i * 97) % w;
+    const ry = rimY + 34 + ((i * 89) % (h - rimY - 120));
+    const rw = 58 + (i % 5) * 34;
+    const rh = 12 + (i % 4) * 7;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(18, 44, 38, 0.48)' : 'rgba(3, 8, 12, 0.56)';
+    for (const ox of [-w, 0, w]) {
+      ctx.beginPath();
+      ctx.ellipse(rx + ox, ry, rw, rh, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(30, 56, 44, 0.58)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i += 1) {
+    const sx = (i * 73 + 22) % w;
+    ctx.lineWidth = 7 + (i % 3) * 4;
+    for (const ox of [-w, 0, w]) {
+      ctx.beginPath();
+      ctx.moveTo(sx + ox, rimY + 6);
+      ctx.bezierCurveTo(sx + ox + 36, rimY + 110, sx + ox - 32, rimY + 260, sx + ox + 18, rimY + 460);
+      ctx.stroke();
+    }
+  }
+
+  // Organic scalloped mossy rim
+  for (let i = 0; i < 42; i += 1) {
+    const mx = (i * (w / 42)) % w;
+    const mr = 30 + (i % 4) * 9;
+    const mh = 18 + (i % 3) * 5;
+    for (const ox of [-w, 0, w]) {
+      const mg = ctx.createRadialGradient(mx + ox, rimY + 4, 4, mx + ox, rimY + 8, mr);
+      mg.addColorStop(0, i % 2 === 0 ? '#5bb688' : '#4a9f76');
+      mg.addColorStop(0.55, '#2b6b51');
+      mg.addColorStop(1, 'rgba(20, 40, 35, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.ellipse(mx + ox, rimY + 8, mr, mh, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const lip = ctx.createLinearGradient(0, rimY - 4, 0, rimY + 26);
+  lip.addColorStop(0, 'rgba(136, 228, 178, 0.78)');
+  lip.addColorStop(0.24, 'rgba(66, 152, 114, 0.85)');
+  lip.addColorStop(0.65, 'rgba(28, 72, 56, 0.52)');
+  lip.addColorStop(1, 'rgba(20, 40, 35, 0)');
+  ctx.fillStyle = lip;
+  ctx.fillRect(0, rimY - 2, w, 28);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+/**
+ * Builds a continuous sculpted terrain mesh matching `getV4TerrainY(x)` across the valley
+ * AND cleanly carving out the two Tier 0 Sunken Root Hollows!
+ */
+function buildSculptedTerrainGeometry(minX: number, maxX: number, step: number, bottomY: number): THREE.BufferGeometry {
+  const xs: number[] = [];
+  for (let x = minX; x <= maxX + 0.001; x += step) xs.push(Math.min(maxX, x));
+  const segs = xs.length - 1;
+  const positions = new Float32Array(xs.length * 2 * 3);
+  const uvs = new Float32Array(xs.length * 2 * 2);
+  const indices: number[] = [];
+  const uvOffsetTop = 56 / 1024; // Align mossy rim directly to terrainY!
+
+  for (let i = 0; i < xs.length; i += 1) {
+    const x = xs[i];
+    const yTop = getV4TerrainY(x) + 0.78; // Top texture grass margin sits above surface
+    const vi = i * 2;
+    positions[vi * 3] = x;
+    positions[vi * 3 + 1] = yTop;
+    positions[vi * 3 + 2] = 0;
+    positions[(vi + 1) * 3] = x;
+    positions[(vi + 1) * 3 + 1] = bottomY;
+    positions[(vi + 1) * 3 + 2] = 0;
+
+    const u = (x - minX) / 14.0;
+    uvs[vi * 2] = u;
+    uvs[vi * 2 + 1] = 1.0 - uvOffsetTop + 0.055;
+    uvs[(vi + 1) * 2] = u;
+    uvs[(vi + 1) * 2 + 1] = 0.0;
+  }
+
+  for (let i = 0; i < segs; i += 1) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    indices.push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(128, 32, 6, 128, 32, 122);
+  g.addColorStop(0, 'rgba(2, 8, 14, 0.92)');
+  g.addColorStop(0.48, 'rgba(2, 8, 14, 0.65)');
+  g.addColorStop(0.8, 'rgba(2, 8, 14, 0.2)');
+  g.addColorStop(1, 'rgba(2, 8, 14, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 64);
+  return new THREE.CanvasTexture(c);
 }
 
 function createDamageSprite(amount: number, crit: boolean): THREE.Sprite {
@@ -100,7 +205,6 @@ function createPaintedGateArchTexture(): THREE.CanvasTexture {
   c.width = 512;
   c.height = 640;
   const ctx = c.getContext('2d')!;
-  // Ornate ancient carved mossy stone archway with painterly chisel shading & hanging vines
   const sg = ctx.createLinearGradient(76, 20, 436, 640);
   sg.addColorStop(0, '#446a6d');
   sg.addColorStop(0.35, '#253c43');
@@ -121,56 +225,6 @@ function createPaintedGateArchTexture(): THREE.CanvasTexture {
   ctx.closePath();
   ctx.fill();
 
-  // Inner stone bevel highlight
-  ctx.strokeStyle = 'rgba(148, 215, 224, 0.24)';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(164, 640);
-  ctx.lineTo(164, 242);
-  ctx.quadraticCurveTo(164, 126, 256, 112);
-  ctx.quadraticCurveTo(348, 126, 348, 242);
-  ctx.lineTo(348, 640);
-  ctx.stroke();
-
-  // Subtle carved stone masonry joints
-  ctx.strokeStyle = 'rgba(6, 16, 22, 0.5)';
-  ctx.lineWidth = 3;
-  for (const ry of [280, 360, 445, 535]) {
-    ctx.beginPath();
-    ctx.moveTo(72, ry);
-    ctx.lineTo(164, ry);
-    ctx.moveTo(348, ry);
-    ctx.lineTo(440, ry);
-    ctx.stroke();
-  }
-
-  // Lush moss cushions draping across arch crown & ledges
-  for (const [mx, my, rx, ry] of [
-    [168, 86, 56, 22], [256, 40, 74, 26], [344, 88, 52, 22],
-    [118, 246, 48, 18], [394, 264, 48, 18], [116, 468, 42, 16], [404, 492, 42, 16]
-  ]) {
-    const mg = ctx.createRadialGradient(mx, my - 4, 4, mx, my, rx);
-    mg.addColorStop(0, 'rgba(110, 188, 128, 0.85)');
-    mg.addColorStop(0.6, 'rgba(48, 108, 76, 0.82)');
-    mg.addColorStop(1, 'rgba(20, 46, 36, 0)');
-    ctx.fillStyle = mg;
-    ctx.beginPath();
-    ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Hanging glowing cyan spirit vines
-  ctx.lineCap = 'round';
-  for (const [vx, vy, len] of [[126, 246, 95], [148, 198, 72], [362, 196, 86], [388, 266, 110]]) {
-    ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(vx, vy);
-    ctx.quadraticCurveTo(vx + 8, vy + len * 0.5, vx - 4, vy + len);
-    ctx.stroke();
-  }
-
-  // Glowing cyan carved rune sigils
   ctx.strokeStyle = 'rgba(110, 238, 255, 0.84)';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -184,7 +238,6 @@ function createPaintedGateArchTexture(): THREE.CanvasTexture {
   ctx.moveTo(392, 270);
   ctx.lineTo(392, 560);
   ctx.stroke();
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -207,17 +260,7 @@ function createPaintedLoreStoneTexture(): THREE.CanvasTexture {
   ctx.lineTo(136, 256);
   ctx.closePath();
   ctx.fill();
-  // Soft moss crown & base ferns
-  const mg = ctx.createRadialGradient(80, 44, 6, 80, 54, 52);
-  mg.addColorStop(0, 'rgba(112, 192, 128, 0.9)');
-  mg.addColorStop(0.7, 'rgba(42, 98, 70, 0.78)');
-  mg.addColorStop(1, 'rgba(18, 42, 34, 0)');
-  ctx.fillStyle = mg;
-  ctx.beginPath();
-  ctx.ellipse(80, 54, 50, 26, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Delicate glowing cyan rune glyph
-  ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
+  ctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(80, 92);
@@ -231,150 +274,11 @@ function createPaintedLoreStoneTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Solid painterly forest floor texture (1024x1024 -> matches ~13.3m x 14m tile aspect 1:1!):
- *  - y = 0..56px: delicate translucent grass tufts & mossy edge rising slightly above ground
- *  - y = 56px (~5.5% from top): organic undulating sunlit mossy walking rim matching all 14 platforms
- *  - y = 56..1024px: 100% opaque rich dark forest earth/roots (zero stretching, zero floating!)
- */
-function createSolidForestFloorTexture(): THREE.CanvasTexture {
-  const w = 1024;
-  const h = 1024;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-  const rimY = 56;
-
-  // 100% opaque rich dark forest earth/roots from rimY -> bottom
-  const earth = ctx.createLinearGradient(0, rimY, 0, h);
-  earth.addColorStop(0, '#1e3a30');
-  earth.addColorStop(0.06, '#142823');
-  earth.addColorStop(0.22, '#0c1a1f');
-  earth.addColorStop(0.55, '#071117');
-  earth.addColorStop(1, '#050b10');
-  ctx.fillStyle = earth;
-  ctx.fillRect(0, rimY, w, h - rimY);
-
-  // Seamless horizontal soil strata & root bands (properly 1:1 aspect — zero vertical stretch!)
-  for (let i = 0; i < 48; i += 1) {
-    const rx = (i * 97) % w;
-    const ry = rimY + 34 + ((i * 89) % (h - rimY - 120));
-    const rw = 58 + (i % 5) * 34;
-    const rh = 12 + (i % 4) * 7;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(18, 44, 38, 0.45)' : 'rgba(3, 8, 12, 0.52)';
-    for (const ox of [-w, 0, w]) {
-      ctx.beginPath();
-      ctx.ellipse(rx + ox, ry, rw, rh, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Painted underground winding dark gnarled tree roots (seamless left/right wrap!)
-  ctx.strokeStyle = 'rgba(28, 52, 42, 0.52)';
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 14; i += 1) {
-    const sx = (i * 73 + 22) % w;
-    ctx.lineWidth = 7 + (i % 3) * 4;
-    for (const ox of [-w, 0, w]) {
-      ctx.beginPath();
-      ctx.moveTo(sx + ox, rimY + 6);
-      ctx.bezierCurveTo(
-        sx + ox + 36,
-        rimY + 110,
-        sx + ox - 32,
-        rimY + 260,
-        sx + ox + 18,
-        rimY + 460
-      );
-      ctx.stroke();
-    }
-  }
-
-  // Subtle rounded mossy pebbles & delicate soft bioluminescent dust buried near surface
-  for (let i = 0; i < 38; i += 1) {
-    const px = (i * 131 + 17) % w;
-    const py = rimY + 38 + (i % 7) * 28;
-    ctx.fillStyle = i % 5 === 0 ? 'rgba(110, 231, 183, 0.16)' : 'rgba(54, 96, 88, 0.25)';
-    for (const ox of [-w, 0, w]) {
-      ctx.beginPath();
-      ctx.ellipse(px + ox, py, 9 + (i % 4) * 5, 5 + (i % 3) * 2.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Organic scalloped mossy cushion lip right at y = rimY (breaks up laser-straight edge!)
-  for (let i = 0; i < 42; i += 1) {
-    const mx = (i * (w / 42)) % w;
-    const mr = 30 + (i % 4) * 9;
-    const mh = 18 + (i % 3) * 5;
-    for (const ox of [-w, 0, w]) {
-      const mg = ctx.createRadialGradient(mx + ox, rimY + 4, 4, mx + ox, rimY + 8, mr);
-      mg.addColorStop(0, i % 2 === 0 ? '#5bb688' : '#4a9f76');
-      mg.addColorStop(0.55, '#2b6b51');
-      mg.addColorStop(1, 'rgba(20, 40, 35, 0)');
-      ctx.fillStyle = mg;
-      ctx.beginPath();
-      ctx.ellipse(mx + ox, rimY + 8, mr, mh, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Soft sunlit emerald moss highlight band seamlessly wrapping across rimY
-  const lip = ctx.createLinearGradient(0, rimY - 4, 0, rimY + 26);
-  lip.addColorStop(0, 'rgba(128, 224, 174, 0.72)');
-  lip.addColorStop(0.24, 'rgba(66, 152, 114, 0.85)');
-  lip.addColorStop(0.65, 'rgba(28, 72, 56, 0.52)');
-  lip.addColorStop(1, 'rgba(20, 40, 35, 0)');
-  ctx.fillStyle = lip;
-  ctx.fillRect(0, rimY - 2, w, 28);
-
-  // Varied painterly tufts of moss-grass rising 8..22px above rimY
-  for (let i = 0; i < 190; i += 1) {
-    const gx = (i * 19 + (i % 7) * 5) % w;
-    const gh = 8 + (i % 6) * 2.6;
-    const lean = ((i % 5) - 2) * 3.8;
-    ctx.strokeStyle = i % 3 === 0 ? '#7ad9aa' : i % 2 === 0 ? '#449872' : '#266149';
-    ctx.lineWidth = 2.0 + (i % 2) * 0.8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(gx, rimY + 6);
-    ctx.quadraticCurveTo(gx + lean * 0.5, rimY - gh * 0.45, gx + lean, rimY - gh);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
-}
-
-/**
- * Bold dark radial contact shadow texture for side-scrolling vertical billboards.
- */
-function createContactShadowTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 64;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(128, 32, 6, 128, 32, 122);
-  g.addColorStop(0, 'rgba(2, 8, 14, 0.92)');
-  g.addColorStop(0.45, 'rgba(2, 8, 14, 0.68)');
-  g.addColorStop(0.78, 'rgba(2, 8, 14, 0.24)');
-  g.addColorStop(1, 'rgba(2, 8, 14, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 64);
-  const tex = new THREE.CanvasTexture(c);
-  return tex;
-}
-
 function createBrambleWallTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 512;
   const ctx = c.getContext('2d')!;
-  // Dense organic thorny bramble barrier with soft glowing teal spirit veins
   for (let i = 0; i < 32; i += 1) {
     const x0 = 128 + Math.sin(i * 1.4) * 64;
     const x1 = 128 + Math.cos(i * 1.9) * 64;
@@ -385,9 +289,8 @@ function createBrambleWallTexture(): THREE.CanvasTexture {
     ctx.moveTo(x0, 512 - i * 12);
     ctx.bezierCurveTo(x1 - 40, 400 - i * 14, x0 + 40, 260 - i * 10, x1, 20);
     ctx.stroke();
-
     if (i % 4 === 0) {
-      ctx.strokeStyle = 'rgba(110, 231, 183, 0.8)';
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.85)';
       ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(x0, 460 - i * 12);
@@ -409,11 +312,14 @@ export class OriWorldRenderer {
   private worldGroup = new THREE.Group();
   private fxGroup = new THREE.Group();
 
+  private forestUniforms = createForestUniformBundle();
   private bgMesh!: THREE.Mesh;
-  private swayMats: THREE.ShaderMaterial[] = [];
   private fireflies: THREE.Points | null = null;
   private fireflyBase: Float32Array | null = null;
+  private leaves: THREE.Points | null = null;
+  private leafBase: Float32Array | null = null;
   private particlePoints: THREE.Points | null = null;
+  private updraftStreams: THREE.Mesh[] = [];
 
   private heroRig: OriSpineRig;
   private heroShadow: THREE.Mesh;
@@ -422,6 +328,7 @@ export class OriWorldRenderer {
 
   private wolfTexMap: Record<SpinePartKey, THREE.Texture>;
   private wolfNodes = new Map<string, WolfVisualNode>();
+  private bounceNodes = new Map<string, BounceVisualNode>();
   private brambleMesh!: THREE.Mesh;
   private sealNodes = new Map<string, SealNode>();
   private loreGlowMeshes = new Map<string, THREE.Mesh>();
@@ -439,6 +346,7 @@ export class OriWorldRenderer {
 
   private wispTex: THREE.CanvasTexture;
   private shadowTex: THREE.CanvasTexture;
+  /** 0 = Vừa (Z=34.0, default deep forest view), 1 = Toàn Cảnh (Z=48.0), 2 = Cận Cảnh (Z=20.0) */
   private camZoomLevel: 0 | 1 | 2 = 0;
   private width = 1280;
   private height = 720;
@@ -448,213 +356,432 @@ export class OriWorldRenderer {
     const baseUrl = import.meta.env?.BASE_URL ?? './';
     const loader = new THREE.TextureLoader();
 
-    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.5, 260);
-    this.camera.position.set(initialState.hero.x, 9.2, 56.0);
+    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.5, 280);
+    this.camera.position.set(initialState.hero.x, 6.2, 34.0);
 
-    this.scene.background = new THREE.Color(0x050b10);
-    this.scene.fog = new THREE.FogExp2(0x071824, 0.0085);
+    // Rich dark deep-forest teal background (moody chiaroscuro foundation!)
+    this.scene.background = new THREE.Color(0x040d14);
+    this.scene.fog = new THREE.FogExp2(0x040e16, 0.0095);
     this.scene.add(this.worldGroup);
     this.worldGroup.add(this.fxGroup);
 
-    this.scene.add(new THREE.HemisphereLight(0x8be2ff, 0x102826, 1.05));
-    const dir = new THREE.DirectionalLight(0xd4f2ff, 1.1);
-    dir.position.set(8, 18, 12);
+    this.scene.add(new THREE.HemisphereLight(0x52a8bf, 0x061614, 0.72));
+    const dir = new THREE.DirectionalLight(0xaadfee, 0.7);
+    dir.position.set(8, 22, 12);
     this.scene.add(dir);
 
     this.wispTex = createWispTexture();
     this.shadowTex = createContactShadowTexture();
 
-    // GPU-native 2-bone Spine/Live2D Multi-Part Painted Ori Hero Rig (4-leg rotary gallop + Tail-Whip!)
+    // V5.0 True Quadrupedal Feline Live2D Spirit Fox Rig (76 painted parts!)
     this.heroRig = new OriSpineRig(loader, baseUrl, this.wispTex);
     this.worldGroup.add(this.heroRig.root);
     this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh, this.heroRig.getJumpRingMesh());
 
-    // Preload shared 7-part painted Shadow Briar Wolf Spine textures
     this.wolfTexMap = loadWolfSpineTextures(loader, baseUrl);
 
-    // Camera-facing vertical grounding shadow (NO rotateX!) so it stays crisp from side-scroll view
     this.heroShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.35, 0.48),
+      new THREE.PlaneGeometry(2.8, 0.5),
       new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, opacity: 0.96, depthWrite: false })
     );
     this.heroShadow.renderOrder = 6;
     this.worldGroup.add(this.heroShadow);
 
-    this.heroLight = new THREE.PointLight(0x7ef9ff, 3.8, 14, 1.45);
+    this.heroLight = new THREE.PointLight(0x7ef9ff, 5.2, 17, 1.35);
     this.worldGroup.add(this.heroLight);
-    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 16, 1.35);
+    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 16, 1.3);
     this.worldGroup.add(this.slashLight);
 
-    this.buildValleyWorld(baseUrl, loader, initialState);
+    this.buildDeepForestWorld(baseUrl, loader, initialState);
     this.initRenderer();
   }
 
-  private buildValleyWorld(baseUrl: string, loader: THREE.TextureLoader, state: V4ExplorationState): void {
-    // Vast Panoramic Forest Backdrop sized for ultra-wide Z=56.0 camera (zero black edges!)
-    const bgTex = loader.load(`${baseUrl}assets/v3/bg_forest_wide.jpg`);
-    bgTex.colorSpace = THREE.SRGBColorSpace;
+  private buildDeepForestWorld(baseUrl: string, loader: THREE.TextureLoader, state: V4ExplorationState): void {
+    const loadTex = (path: string) => {
+      const t = loader.load(`${baseUrl}${path}`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+
+    const bgTex = loadTex('assets/v3/bg_forest_wide.jpg');
+    const treeTex = loadTex('assets/v3/tree_ancient.png');
+    const fernTex = loadTex('assets/v3/prop_1.png');
+    const bushTex = loadTex('assets/v5/foliage/bush.png');
+    const grassTex = loadTex('assets/v5/foliage/grass_tuft.png');
+    const bounceTex = loadTex('assets/v5/foliage/bounce_shroom.png');
+    const climbTex = loadTex('assets/v5/foliage/climb_trunk.png');
+    const vineTex = loadTex('assets/v5/foliage/hanging_vine.png');
+    const branchTex = loadTex('assets/v5/foliage/fg_canopy_branch.png');
+    const platRootTex = loadTex('assets/v4/platforms/plat_root.png');
+    const platCanopyTex = loadTex('assets/v4/platforms/plat_canopy.png');
+    const platStoneTex = loadTex('assets/v4/platforms/plat_moss_stone.png');
+    const beamTex = createMoonbeamTexture();
+
+    // 1. Moody Chiaroscuro Forest Backdrop (darker ambient, illuminated in light pools!)
     this.bgMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(275, 140),
-      new THREE.MeshBasicMaterial({ map: bgTex, depthWrite: false })
+      new THREE.PlaneGeometry(290, 150),
+      createForestLitMaterial(bgTex, this.forestUniforms, {
+        tint: new THREE.Color(0.55, 0.72, 0.8),
+        ambient: 0.25,
+        poolStrength: 0.75,
+        heroGlowGain: 0.4,
+        fogStrength: 0.22
+      })
     );
-    this.bgMesh.position.set(0, 22, -30);
+    this.bgMesh.position.set(0, 20, -32);
     this.worldGroup.add(this.bgMesh);
 
-    const treeTex = loader.load(`${baseUrl}assets/v3/tree_ancient.png`);
-    treeTex.colorSpace = THREE.SRGBColorSpace;
-    const fernTex = loader.load(`${baseUrl}assets/v3/prop_1.png`);
-    fernTex.colorSpace = THREE.SRGBColorSpace;
-    const shroomTex = loader.load(`${baseUrl}assets/v3/prop_2.png`);
-    shroomTex.colorSpace = THREE.SRGBColorSpace;
-
-    // Flat-topped high-readability mossy platforms (exact walkable top surface at topRatio = 0.15!)
-    const platRootTex = loader.load(`${baseUrl}assets/v4/platforms/plat_root.png`);
-    platRootTex.colorSpace = THREE.SRGBColorSpace;
-    const platCanopyTex = loader.load(`${baseUrl}assets/v4/platforms/plat_canopy.png`);
-    platCanopyTex.colorSpace = THREE.SRGBColorSpace;
-    const platStoneTex = loader.load(`${baseUrl}assets/v4/platforms/plat_moss_stone.png`);
-    platStoneTex.colorSpace = THREE.SRGBColorSpace;
-
-    // Towering far misty ancient trees spanning 32-42m across entire ultra-wide vista
-    for (let x = -80; x <= 84; x += 14) {
-      const idx = Math.round((x + 80) / 14);
-      const h = 32.0 + (idx % 3) * 5.0;
+    // 2. Far towering misty ancient trees (dark atmospheric silhouettes!)
+    for (let x = -80; x <= 84; x += 13) {
+      const idx = Math.round((x + 80) / 13);
+      const h = 34.0 + (idx % 3) * 5.0;
       const flip = idx % 2 === 0 ? 1 : -1;
-      const mat = createTreeWindMaterial(treeTex, new THREE.Color(0.5, 0.68, 0.8), 0.3, 0.72, idx * 1.3);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 2.6, -14.0);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(h * 0.82 * flip, h),
+        createForestLitMaterial(treeTex, this.forestUniforms, {
+          tint: new THREE.Color(0.46, 0.68, 0.76),
+          ambient: 0.26,
+          poolStrength: 0.8,
+          swayAmp: 0.34,
+          swaySpeed: 0.68,
+          swayPhase: idx * 1.3,
+          fogStrength: 0.28,
+          heroGlowGain: 0.55
+        })
+      );
+      mesh.position.set(x, h * 0.5 - 3.6, -15.0);
       this.worldGroup.add(mesh);
-      this.swayMats.push(mat);
     }
 
-    // Midground majestic framing ancient trees (26-34m cathedral canopy!)
-    const midXs = [-76, -64, -52, -40, -28, -14, 0, 14, 28, 40, 52, 64, 78];
-    midXs.forEach((x, i) => {
-      const h = 26.0 + (i % 3) * 4.0;
+    // 3. Midground cathedral framing ancient trees (bold chiaroscuro contrast!)
+    for (let x = -74; x <= 78; x += 11.5) {
+      const i = Math.round((x + 74) / 11.5);
+      const h = 28.0 + (i % 3) * 4.5;
       const flip = i % 2 === 0 ? 1 : -1;
-      const tint = x > 32 ? new THREE.Color(0.95, 0.98, 0.88) : new THREE.Color(0.76, 0.84, 0.9);
-      const mat = createTreeWindMaterial(treeTex, tint, 0.36, 0.9, i * 1.7);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.8 * flip, h), mat);
-      mesh.position.set(x, h * 0.5 - 1.5, -4.8);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(h * 0.82 * flip, h),
+        createForestLitMaterial(treeTex, this.forestUniforms, {
+          tint: x > 32 ? new THREE.Color(0.95, 0.96, 0.84) : new THREE.Color(0.76, 0.88, 0.86),
+          ambient: 0.3,
+          poolStrength: 0.95,
+          swayAmp: 0.42,
+          swaySpeed: 0.86,
+          swayPhase: i * 1.7,
+          heroGlowGain: 0.95
+        })
+      );
+      mesh.position.set(x, h * 0.5 - 2.6, -5.2);
       this.worldGroup.add(mesh);
-      this.swayMats.push(mat);
-    });
-
-    // Solid mossy forest floor (240x14m) with opaque earth rim seated EXACTLY at y = +0.02!
-    const groundTex = createSolidForestFloorTexture();
-    groundTex.repeat.set(18, 1);
-    const groundH = 14.0;
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, groundH),
-      new THREE.MeshBasicMaterial({ map: groundTex, transparent: true, depthWrite: false })
-    );
-    ground.position.set(1, -groundH * (0.5 - 56 / 1024) + 0.02, 0.06);
-    ground.renderOrder = 2;
-    this.worldGroup.add(ground);
-
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(242, 14.0),
-      new THREE.MeshBasicMaterial({ color: 0x050b10, transparent: true, opacity: 0.98 })
-    );
-    water.position.set(1, -16.8, 0.5);
-    this.worldGroup.add(water);
-
-    // Subtle dark foreground swaying ferns lowered so hero paws remain unobstructed at Z=56
-    for (let x = -72; x <= 74; x += 14.5) {
-      const idx = Math.round((x + 72) / 14.5);
-      const fw = 5.4 + (idx % 2) * 1.3;
-      const mat = createTreeWindMaterial(fernTex, new THREE.Color(0.085, 0.165, 0.2), 0.2, 1.15, idx * 2.1);
-      const fg = new THREE.Mesh(new THREE.PlaneGeometry(fw * (idx % 2 === 0 ? 1 : -1), fw * 0.68), mat);
-      fg.position.set(x, -2.8, 3.2);
-      fg.renderOrder = 40;
-      this.worldGroup.add(fg);
-      this.swayMats.push(mat);
     }
 
-    // Lush ferns & glowing mushrooms lining the ground
-    for (let x = -42; x <= 44; x += 6.8) {
-      const i = Math.round((x + 42) / 6.8);
-      if (i % 2 === 0) {
-        const fw = 3.2 + (i % 3) * 0.45;
-        const mat = createTreeWindMaterial(fernTex, new THREE.Color(0.92, 1.0, 1.0), 0.16, 1.4, i);
-        const fm = new THREE.Mesh(new THREE.PlaneGeometry(fw * (i % 4 === 0 ? 1 : -1), fw * 0.7), mat);
-        fm.position.set(x, 0.55, -0.55);
-        this.worldGroup.add(fm);
-        this.swayMats.push(mat);
-      } else {
-        const sw = 2.2 + (i % 2) * 0.4;
-        const sm = new THREE.Mesh(
-          new THREE.PlaneGeometry(sw, sw * 0.78),
-          new THREE.MeshBasicMaterial({ map: shroomTex, transparent: true, depthWrite: false })
+    // 4. Diagonal sunlit/moonlit shafts piercing down through canopy gaps (`mảng sáng`)!
+    const shafts = [
+      { x: -38.0, y: 12.0, w: 9.5, h: 32, col: 0xaef6ff, op: 0.26 },
+      { x: -27.0, y: 9.0, w: 8.5, h: 28, col: 0xc2f8ff, op: 0.24 },
+      { x: -6.5, y: 10.0, w: 8.0, h: 30, col: 0x9ef2dd, op: 0.2 },
+      { x: 11.3, y: -0.5, w: 6.2, h: 10, col: 0x6ee7b7, op: 0.26 },
+      { x: 28.5, y: 9.5, w: 9.5, h: 28, col: 0xbaf6ff, op: 0.24 },
+      { x: 41.8, y: 11.5, w: 12.5, h: 32, col: 0xfde68a, op: 0.32 }
+    ];
+    for (const s of shafts) {
+      const bm = new THREE.Mesh(
+        new THREE.PlaneGeometry(s.w, s.h),
+        new THREE.MeshBasicMaterial({
+          map: beamTex,
+          color: s.col,
+          transparent: true,
+          opacity: s.op,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      bm.position.set(s.x, s.y, -2.2);
+      bm.rotation.z = -0.22;
+      bm.renderOrder = 1;
+      this.worldGroup.add(bm);
+    }
+
+    // 5. Dark subterranean cavern back walls & gnarled root side pillars framing Tier 0 Sunken Root Hollows
+    for (const [cx, cw] of [[-20.8, 6.2], [11.3, 6.4]]) {
+      const cavBack = new THREE.Mesh(
+        new THREE.PlaneGeometry(cw + 1.4, 5.8),
+        createForestLitMaterial(climbTex, this.forestUniforms, {
+          tint: new THREE.Color(0.22, 0.3, 0.36),
+          ambient: 0.22,
+          poolStrength: 0.45,
+          heroGlowGain: 1.3
+        })
+      );
+      cavBack.position.set(cx, -2.1, -0.95);
+      cavBack.renderOrder = 1;
+      this.worldGroup.add(cavBack);
+
+      // Frame left/right vertical walls with dark gnarled root bark (hides stretched terrain UV!)
+      for (const side of [-1, 1]) {
+        const wall = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.15, 5.1),
+          createForestLitMaterial(climbTex, this.forestUniforms, {
+            tint: new THREE.Color(0.42, 0.56, 0.52),
+            ambient: 0.28,
+            poolStrength: 0.65,
+            heroGlowGain: 1.15
+          })
         );
-        sm.position.set(x, 0.45, -0.35);
-        this.worldGroup.add(sm);
+        wall.position.set(cx + side * (cw * 0.5 + 0.05), -2.2, 0.14);
+        wall.renderOrder = 4;
+        this.worldGroup.add(wall);
       }
     }
 
-    // 14 Crisp Flat-Topped Mossy Platforms aligned EXACTLY to p.y (topRatio = 24/160 = 0.15!)
+    // 6. Sculpted rolling mossy terrain ribbon matching `getV4TerrainY(x)`!
+    const floorTex = createSolidForestFloorTexture();
+    const terrainGeo = buildSculptedTerrainGeometry(-68, 70, 0.5, -18.0);
+    const terrainMesh = new THREE.Mesh(
+      terrainGeo,
+      createForestLitMaterial(floorTex, this.forestUniforms, {
+        tint: new THREE.Color(0.95, 1.0, 0.96),
+        ambient: 0.34,
+        poolStrength: 0.98,
+        heroGlowGain: 0.92
+      })
+    );
+    terrainMesh.position.z = 0.06;
+    terrainMesh.renderOrder = 2;
+    this.worldGroup.add(terrainMesh);
+
+    // 7. 5 Climbable Mossy Ancient Tree-Trunk Walls (Wall-Slide & Wall-Jump!)
+    for (const cw of state.climbWalls) {
+      const h = cw.yMax - cw.yMin;
+      const trunk = new THREE.Mesh(
+        new THREE.PlaneGeometry(cw.width * 1.48, h + 0.8),
+        createForestLitMaterial(climbTex, this.forestUniforms, {
+          tint: new THREE.Color(0.86, 0.96, 0.9),
+          ambient: 0.32,
+          poolStrength: 0.95,
+          heroGlowGain: 0.95
+        })
+      );
+      trunk.position.set(cw.x, (cw.yMin + cw.yMax) * 0.5, -0.25);
+      trunk.renderOrder = 2;
+      this.worldGroup.add(trunk);
+    }
+
+    // 8. 26 Multi-Tier Mossy Platforms (4 vertical tiers + dropGrate root bridges!)
     for (const p of state.platforms) {
       const tex =
         p.style === 'moss_stone' ? platStoneTex : p.style === 'canopy' ? platCanopyTex : platRootTex;
-      const platH = 1.48;
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(p.width * 1.02, platH),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
-      );
-      // Place center so exact walkable moss rim (0.15 from top) lands at y === p.y (0.00m hover gap!)
+      const platH = p.dropGrate ? 0.96 : 1.48;
+      const mat = createForestLitMaterial(tex, this.forestUniforms, {
+        tint: p.dropGrate ? new THREE.Color(0.75, 1.15, 0.98) : new THREE.Color(1, 1, 1),
+        ambient: 0.38,
+        poolStrength: 0.96,
+        heroGlowGain: 0.98
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(p.width * 1.02, platH), mat);
       m.position.set(p.x, p.y - platH * (0.5 - 0.15), -0.06);
       m.renderOrder = 3;
       this.worldGroup.add(m);
     }
 
-    // Shatterable Bramble Wall (x = 4.5)
+    // 9. ~220 Interactive Swaying Wild Grass & Mossy Flower Bushes (part/rustle as fox passes!)
+    let seed = 1337;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 0xffffffff;
+    };
+
+    const grassMatBase = (tex: THREE.Texture, tintHex: number, amp: number, sens: number, phase: number) =>
+      createInteractiveGrassMaterial(tex, this.forestUniforms, {
+        tint: new THREE.Color(tintHex),
+        ambient: 0.32,
+        swayAmp: amp,
+        swaySpeed: 1.45 + (phase % 0.8),
+        swayPhase: phase,
+        bendSensitivity: sens
+      });
+
+    // Dense living bushes strictly behind hero (`renderOrder = 4`) + sleek interactive grass blades in front!
+    for (let x = -46; x <= 48; x += 0.72) {
+      const tx = x + (rng() - 0.5) * 0.35;
+      const ty = getV4TerrainY(tx);
+      const isBush = rng() < 0.26;
+      const h = isBush ? 1.85 + rng() * 1.0 : 0.68 + rng() * 0.48;
+      const w = isBush ? h * 1.28 : h * 1.25;
+      // Only sleek low grass tufts sit in front of the fox so all 4 paws stay 100% visible!
+      const front = !isBush && rng() < 0.46;
+      const tex = isBush ? bushTex : grassTex;
+      const tint = front ? 0x8ec8ba : 0xdaf4ec;
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * (rng() < 0.5 ? 1 : -1), h, 1, 2),
+        grassMatBase(tex, tint, isBush ? 0.1 : 0.26, isBush ? 0.55 : 1.35, rng() * Math.PI * 2)
+      );
+      m.geometry.translate(0, h * 0.45, 0);
+      m.position.set(tx, ty - 0.08, front ? 0.36 : -0.22);
+      m.renderOrder = front ? 24 : 4;
+      this.worldGroup.add(m);
+    }
+
+    // Lush interactive moss-grass tufts & bushes sprouting atop every canopy platform!
+    for (const p of state.platforms) {
+      if (p.dropGrate) continue;
+      const count = 4;
+      for (let k = 0; k < count; k += 1) {
+        const ox = ((k / Math.max(1, count - 1)) - 0.5) * p.width * 0.78 + (rng() - 0.5) * 0.4;
+        const isBush = k === 0 || k === count - 1 ? rng() < 0.55 : false;
+        const h = isBush ? 1.15 + rng() * 0.45 : 0.8 + rng() * 0.42;
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(h * 1.22, h, 1, 2),
+          grassMatBase(isBush ? bushTex : grassTex, 0xd8f8ee, isBush ? 0.08 : 0.18, 1.0, rng() * 6.28)
+        );
+        m.geometry.translate(0, h * 0.45, 0);
+        m.position.set(p.x + ox, p.y - 0.06, -0.12);
+        m.renderOrder = 4;
+        this.worldGroup.add(m);
+      }
+    }
+
+    // 10. 6 Bioluminescent Bounce Mushrooms (squash-stretch animated!)
+    for (const bp of state.bouncePads) {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.55, 2.55),
+        createForestLitMaterial(bounceTex, this.forestUniforms, {
+          tint: new THREE.Color(1.05, 1.18, 1.12),
+          ambient: 0.75,
+          poolStrength: 0.9,
+          heroGlowGain: 0.85
+        })
+      );
+      m.geometry.translate(0, 1.15, 0);
+      m.position.set(bp.x, bp.y - 0.08, 0.05);
+      m.renderOrder = 5;
+      const glow = new THREE.PointLight(0x5eead4, 4.5, 9.5, 1.5);
+      glow.position.set(bp.x, bp.y + 1.4, 1.2);
+      this.worldGroup.add(m, glow);
+      this.bounceNodes.set(bp.id, { mesh: m, glow, baseY: bp.y - 0.08 });
+    }
+
+    // 11. 2 Vertical Shimmering Wind Updraft Streams
+    for (const ud of state.updrafts) {
+      const h = ud.yMax - ud.yMin;
+      for (let s = 0; s < 3; s += 1) {
+        const ribbon = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.45 + s * 0.25, h * 0.65),
+          new THREE.MeshBasicMaterial({
+            map: beamTex,
+            color: 0xa7f3d0,
+            transparent: true,
+            opacity: 0.16,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        ribbon.position.set(ud.x + (s - 1) * 0.78, (ud.yMin + ud.yMax) * 0.5, -0.35);
+        ribbon.userData = { ud, phase: s * 2.1 };
+        this.worldGroup.add(ribbon);
+        this.updraftStreams.push(ribbon);
+      }
+    }
+
+    // 12. Hanging Glowing Canopy Vines & Dark Foreground Silhouette Framing (`mảng tối`!)
+    for (let x = -48; x <= 50; x += 6.5) {
+      const vh = 5.5 + (Math.abs(Math.sin(x)) * 4.5);
+      const yTop = x > -22 && x < 24 ? 17.5 : 15.8;
+      const vine = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, vh),
+        createForestLitMaterial(vineTex, this.forestUniforms, {
+          tint: new THREE.Color(0.75, 1.0, 0.92),
+          ambient: 0.42,
+          poolStrength: 0.88,
+          swayAmp: 0.36,
+          swaySpeed: 1.05,
+          swayPhase: x * 0.5,
+          heroGlowGain: 0.85
+        })
+      );
+      vine.position.set(x, yTop - vh * 0.45, 2.2);
+      vine.renderOrder = 35;
+      this.worldGroup.add(vine);
+    }
+    // Overhanging dark branches across upper foreground edge
+    for (let x = -54; x <= 58; x += 18) {
+      const br = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 9.5),
+        new THREE.MeshBasicMaterial({ map: branchTex, transparent: true, opacity: 0.9, depthWrite: false })
+      );
+      br.position.set(x, 19.8, 3.6);
+      br.renderOrder = 42;
+      this.worldGroup.add(br);
+    }
+    // Dark swaying foreground ferns framing bottom edge
+    for (let x = -66; x <= 68; x += 12) {
+      const idx = Math.round((x + 66) / 12);
+      const fw = 6.2 + (idx % 2) * 1.4;
+      const fg = new THREE.Mesh(
+        new THREE.PlaneGeometry(fw * (idx % 2 === 0 ? 1 : -1), fw * 0.72),
+        createForestLitMaterial(fernTex, this.forestUniforms, {
+          tint: new THREE.Color(0.08, 0.16, 0.2),
+          ambient: 0.45,
+          swayAmp: 0.24,
+          swaySpeed: 1.25,
+          swayPhase: idx * 2.1,
+          heroGlowGain: 0.35
+        })
+      );
+      fg.position.set(x, -4.6, 3.4);
+      fg.renderOrder = 41;
+      this.worldGroup.add(fg);
+    }
+
+    // 13. Shatterable Bramble Wall (x = 4.5)
     this.brambleMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.6, 5.8),
-      new THREE.MeshBasicMaterial({ map: createBrambleWallTexture(), transparent: true, depthWrite: false })
+      createForestLitMaterial(createBrambleWallTexture(), this.forestUniforms, {
+        ambient: 0.55,
+        poolStrength: 0.85,
+        heroGlowGain: 1.1
+      })
     );
     this.brambleMesh.position.set(state.brambleWall.x, 2.55, 0.3);
     this.worldGroup.add(this.brambleMesh);
 
-    // 3 Collectible Floating Spirit Seals with vertical beacon shafts
-    const beamTex = createMoonbeamTexture();
+    // 14. 3 Spirit Seals with luminous beacons
     for (const seal of state.seals) {
       const group = new THREE.Group();
       group.position.set(seal.x, seal.y, 0.35);
-
       const orb = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.OctahedronGeometry(0.46, 0),
         new THREE.MeshBasicMaterial({ color: 0xfde68a })
       );
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.68, 0.05, 8, 28),
-        new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.9 })
+        new THREE.TorusGeometry(0.74, 0.055, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.92 })
       );
       const beacon = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.4, 9.5),
+        new THREE.PlaneGeometry(2.8, 10.5),
         new THREE.MeshBasicMaterial({
           map: beamTex,
           color: 0x9ef7ff,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.28,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
       );
       beacon.position.y = 3.2;
-      const light = new THREE.PointLight(0xfde68a, 4.5, 9, 1.5);
+      const light = new THREE.PointLight(0xfde68a, 5.5, 11, 1.4);
       group.add(orb, ring, beacon, light);
       this.worldGroup.add(group);
       this.sealNodes.set(seal.id, { group, orb, ring, beacon, light });
     }
 
-    // 3 Ancient Lore Stones (painted mossy carved monoliths)
+    // 15. 3 Lore Stones
     const loreTex = createPaintedLoreStoneTexture();
     for (const ls of state.loreStones) {
       const g = new THREE.Group();
       g.position.set(ls.x, 0, -0.35);
       const monolith = new THREE.Mesh(
         new THREE.PlaneGeometry(1.75, 2.8),
-        new THREE.MeshBasicMaterial({ map: loreTex, transparent: true, depthWrite: false })
+        createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.42, heroGlowGain: 1.0 })
       );
       monolith.position.y = 1.32;
       const rune = new THREE.Mesh(
@@ -673,10 +800,10 @@ export class OriWorldRenderer {
       this.loreGlowMeshes.set(ls.id, rune);
     }
 
-    // Runic Pedestal (x = 28.4)
+    // 16. Runic Pedestal & Sealed Gate
     const ped = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 2.2),
-      new THREE.MeshBasicMaterial({ map: loreTex, transparent: true, depthWrite: false })
+      createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.42, heroGlowGain: 1.0 })
     );
     ped.position.set(state.pedestalX, 1.0, -0.2);
     this.pedestalOrb = new THREE.Mesh(
@@ -692,13 +819,15 @@ export class OriWorldRenderer {
     this.pedestalOrb.position.set(state.pedestalX, 2.15, 0.05);
     this.worldGroup.add(ped, this.pedestalOrb);
 
-    // Towering Painted Sealed Spirit Gate (x = 32.0)
     const archMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(6.8, 8.6),
-      new THREE.MeshBasicMaterial({ map: createPaintedGateArchTexture(), transparent: true, depthWrite: false })
+      createForestLitMaterial(createPaintedGateArchTexture(), this.forestUniforms, {
+        ambient: 0.46,
+        poolStrength: 0.95,
+        heroGlowGain: 1.05
+      })
     );
     archMesh.position.set(state.gateX, 4.1, -0.45);
-
     this.gateBarrierMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(3.2, 7.6),
       new THREE.MeshBasicMaterial({
@@ -711,7 +840,7 @@ export class OriWorldRenderer {
       })
     );
     this.gateBarrierMesh.position.set(state.gateX, 3.6, 0.1);
-    this.gateLight = new THREE.PointLight(0xc084fc, 5.5, 11, 1.5);
+    this.gateLight = new THREE.PointLight(0xc084fc, 6.5, 13, 1.4);
     this.gateLight.position.set(state.gateX, 3.6, 1.8);
     this.worldGroup.add(archMesh, this.gateBarrierMesh, this.gateLight);
 
@@ -732,10 +861,10 @@ export class OriWorldRenderer {
       this.gateBeams.push(beam);
     }
 
-    // Hidden Sanctuary Memory Heart (x = 41.8, y = 6.2) — soft glowing spirit aura, no flat circle!
+    // 17. Memory Sanctuary Heart
     this.heartGroup.position.set(state.heartX, state.heartY, 0.2);
     const heartHalo = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.2, 6.2),
+      new THREE.PlaneGeometry(6.8, 6.8),
       new THREE.MeshBasicMaterial({
         map: this.wispTex,
         transparent: true,
@@ -744,38 +873,20 @@ export class OriWorldRenderer {
       })
     );
     const heartRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.35, 0.055, 8, 48),
-      new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.78 })
+      new THREE.TorusGeometry(1.45, 0.06, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.85 })
     );
-    this.heartLight = new THREE.PointLight(0xfde68a, 9.5, 20, 1.3);
+    this.heartLight = new THREE.PointLight(0xfde68a, 10.5, 22, 1.25);
     this.heartGroup.add(heartHalo, heartRing, this.heartLight);
     this.worldGroup.add(this.heartGroup);
 
-    // Subtle atmospheric moonbeam shafts spanning valley
-    for (const bx of [-34, -18, -2, 14, 30, 41]) {
-      const bm = new THREE.Mesh(
-        new THREE.PlaneGeometry(7.2, 24),
-        new THREE.MeshBasicMaterial({
-          map: beamTex,
-          color: bx > 35 ? 0xfef3c7 : 0xc8f2ff,
-          transparent: true,
-          opacity: bx > 35 ? 0.22 : 0.12,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      bm.position.set(bx, 8.2, -6.2);
-      bm.rotation.z = -0.24;
-      this.worldGroup.add(bm);
-    }
-
-    // Floating firefly bokeh across 95m valley
-    const fCount = 190;
+    // 18. Fireflies & Drifting Forest Spores across all 4 vertical tiers
+    const fCount = 260;
     const fPos = new Float32Array(fCount * 3);
     for (let i = 0; i < fCount; i += 1) {
       fPos[i * 3] = -46 + Math.random() * 94;
-      fPos[i * 3 + 1] = 0.6 + Math.random() * 12.5;
-      fPos[i * 3 + 2] = -6 + Math.random() * 9;
+      fPos[i * 3 + 1] = -3.8 + Math.random() * 20.5;
+      fPos[i * 3 + 2] = -5 + Math.random() * 8.5;
     }
     this.fireflyBase = fPos.slice();
     const fGeo = new THREE.BufferGeometry();
@@ -784,17 +895,42 @@ export class OriWorldRenderer {
       fGeo,
       new THREE.PointsMaterial({
         map: createFireflyTexture(),
-        color: 0x9ef7ff,
-        size: 0.44,
+        color: 0xaef7ea,
+        size: 0.42,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
     this.worldGroup.add(this.fireflies);
 
-    // Dynamic sparks particle buffer
+    // Falling golden-teal forest motes / leaves
+    const lCount = 120;
+    const lPos = new Float32Array(lCount * 3);
+    for (let i = 0; i < lCount; i += 1) {
+      lPos[i * 3] = -48 + Math.random() * 98;
+      lPos[i * 3 + 1] = -2 + Math.random() * 20;
+      lPos[i * 3 + 2] = -2 + Math.random() * 5;
+    }
+    this.leafBase = lPos.slice();
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3));
+    this.leaves = new THREE.Points(
+      lGeo,
+      new THREE.PointsMaterial({
+        map: createFireflyTexture(),
+        color: 0x86efac,
+        size: 0.34,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.worldGroup.add(this.leaves);
+
+    // Dynamic particles buffer
     const sGeo = new THREE.BufferGeometry();
     sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(320 * 3), 3));
     this.particlePoints = new THREE.Points(
@@ -802,7 +938,7 @@ export class OriWorldRenderer {
       new THREE.PointsMaterial({
         map: createFireflyTexture(),
         color: 0xfff8dc,
-        size: 0.42,
+        size: 0.4,
         transparent: true,
         opacity: 0.96,
         blending: THREE.AdditiveBlending,
@@ -823,13 +959,13 @@ export class OriWorldRenderer {
       });
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       r.toneMapping = THREE.ACESFilmicToneMapping;
-      r.toneMappingExposure = 1.04;
+      r.toneMappingExposure = 1.06;
       this.renderer = r;
 
       try {
         const comp = new EffectComposer(r);
         comp.addPass(new RenderPass(this.scene, this.camera));
-        comp.addPass(new UnrealBloomPass(new THREE.Vector2(this.width, this.height), 0.16, 0.34, 0.88));
+        comp.addPass(new UnrealBloomPass(new THREE.Vector2(this.width, this.height), 0.14, 0.34, 0.93));
         this.composer = comp;
       } catch {
         this.composer = null;
@@ -853,11 +989,11 @@ export class OriWorldRenderer {
   }
 
   public setWideMode(wide: boolean): void {
-    this.camZoomLevel = wide ? 0 : 2;
+    this.camZoomLevel = wide ? 1 : 2;
   }
 
   public isWideMode(): boolean {
-    return this.camZoomLevel === 0;
+    return this.camZoomLevel === 1;
   }
 
   public resize(width: number, height: number): void {
@@ -912,49 +1048,90 @@ export class OriWorldRenderer {
 
   public render(state: V4ExplorationState, dt: number, drawFrame = true): void {
     const t = state.time;
+    const h = state.hero;
+    const fCfg = V4_FORMS[h.form];
 
-    for (const m of this.swayMats) m.uniforms.uTime.value = t;
+    // Push shared real-time lighting & interactive grass parting uniforms!
+    this.forestUniforms.uTime.value = t;
+    this.forestUniforms.uHeroPos.value.set(h.x, h.y);
+    this.forestUniforms.uHeroVel.value.set(h.vx, h.vy);
+    this.forestUniforms.uHeroColor.value.set(fCfg.glow);
 
     // Fireflies drift
     if (this.fireflies && this.fireflyBase) {
       const attr = this.fireflies.geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       for (let i = 0; i < arr.length; i += 3) {
-        arr[i] = this.fireflyBase[i] + Math.sin(t * 0.6 + i) * 0.65;
-        arr[i + 1] = this.fireflyBase[i + 1] + Math.sin(t * 1.1 + i * 0.4) * 0.35;
+        arr[i] = this.fireflyBase[i] + Math.sin(t * 0.55 + i) * 0.72;
+        arr[i + 1] = this.fireflyBase[i + 1] + Math.sin(t * 0.95 + i * 0.4) * 0.42;
       }
       attr.needsUpdate = true;
     }
 
-    // Hero GPU 2-bone Spine/Live2D multi-part rig (2-leg <-> 4-leg + Tail-Whip!)
-    const h = state.hero;
-    const fCfg = V4_FORMS[h.form];
+    // Gentle drifting forest leaves
+    if (this.leaves && this.leafBase) {
+      const attr = this.leaves.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      for (let i = 0; i < arr.length; i += 3) {
+        const drop = (t * (0.45 + (i % 5) * 0.08) + i * 0.3) % 20.0;
+        arr[i] = this.leafBase[i] + Math.sin(t * 0.7 + i) * 1.4;
+        arr[i + 1] = 17.5 - drop;
+      }
+      attr.needsUpdate = true;
+    }
+
+    // Animate shimmering wind updrafts
+    for (const st of this.updraftStreams) {
+      const { ud, phase } = st.userData as { ud: { yMin: number; yMax: number }; phase: number };
+      const u = ((t * 0.85 + phase) % 1.0);
+      st.position.y = ud.yMin + u * (ud.yMax - ud.yMin);
+      (st.material as THREE.MeshBasicMaterial).opacity = Math.sin(u * Math.PI) * 0.28;
+    }
+
+    // Bounce Mushroom squash-and-stretch spring pulse
+    for (const bp of state.bouncePads) {
+      const bn = this.bounceNodes.get(bp.id);
+      if (!bn) continue;
+      if (bp.squishTimer > 0) {
+        const k = bp.squishTimer / 0.36;
+        const bounce = Math.sin(k * Math.PI * 2.5) * 0.28 * k;
+        bn.mesh.scale.set(1 + bounce, 1 - bounce * 0.8, 1);
+        bn.glow.intensity = 6.5 + Math.abs(bounce) * 14;
+      } else {
+        bn.mesh.scale.set(1, 1 + Math.sin(t * 2.4 + bp.x) * 0.025, 1);
+        bn.glow.intensity = 4.2 + Math.sin(t * 2.4 + bp.x) * 0.9;
+      }
+    }
+
+    // Hero V5.0 22-part Feline Live2D Rig
     this.heroRig.update(state, dt);
 
-    // Contact shadow hugs the ACTUAL platform directly beneath the hero (never stuck at y = 0!)
-    let supportY = 0;
-    for (const p of state.platforms) {
-      if (Math.abs(h.x - p.x) <= p.width * 0.46 && p.y <= h.y + 0.08 && p.y > supportY) {
-        supportY = p.y;
+    // Contact shadow hugs the ACTUAL support surface beneath the fox (terrain OR platform!)
+    let supportY = getV4TerrainY(h.x);
+    if (h.dropThroughTimer <= 0) {
+      for (const p of state.platforms) {
+        if (Math.abs(h.x - p.x) <= p.width * (p.dropGrate ? 0.5 : 0.46) && p.y <= h.y + 0.12 && p.y > supportY) {
+          supportY = p.y;
+        }
       }
     }
     const heightAbove = Math.max(0, h.y - supportY);
-    this.heroShadow.position.set(h.x + h.facing * 0.14, supportY - 0.04, 0.14);
+    this.heroShadow.position.set(h.x + h.facing * 0.08, supportY - 0.04, 0.14);
     this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.14));
 
     this.heroLight.color.set(fCfg.glow);
-    this.heroLight.position.set(h.x, h.y + 1.5, 2.5);
+    this.heroLight.position.set(h.x, h.y + 1.4, 2.8);
     this.slashLight.color.set(fCfg.glow);
     this.slashLight.position.set(h.x + h.facing * 1.9, h.y + 1.5, 2.2);
     this.slashLight.intensity =
       h.attackPhase === 'swing' ? (h.action === 'skill1' ? 12 : 7.5) : Math.max(0, this.slashLight.intensity - dt * 26);
 
-    // Soft luminous dash echo rings (zero Canvas2D snapshot cost!)
+    // Soft dash echoes
     this.afterimageTimer -= dt;
     if ((h.action === 'dash' || (h.action === 'skill1' && h.attackPhase === 'swing')) && this.afterimageTimer <= 0) {
       this.afterimageTimer = 0.05;
       const gm = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.6, 2.8),
+        new THREE.PlaneGeometry(2.6, 2.4),
         new THREE.MeshBasicMaterial({
           map: this.wispTex,
           color: fCfg.glow,
@@ -964,7 +1141,7 @@ export class OriWorldRenderer {
           depthWrite: false
         })
       );
-      gm.position.set(h.x - h.facing * 0.3, h.y + 1.35, 0.12);
+      gm.position.set(h.x - h.facing * 0.3, h.y + 1.15, 0.12);
       gm.renderOrder = 8;
       this.fxGroup.add(gm);
       this.afterimages.push({ mesh: gm, age: 0, maxAge: 0.28 });
@@ -983,12 +1160,11 @@ export class OriWorldRenderer {
       return true;
     });
 
-    // Update 7-Part Articulated Painted Shadow Wolves
+    // Update Shadow Wolves
     for (const w of state.wolves) {
       const node = this.getOrCreateWolfNode(w);
       node.group.visible = w.alive || w.dissolveTimer > 0;
       if (!node.group.visible) continue;
-
       node.rig.update(w, dt);
       node.group.position.set(w.x, w.y, 0.18);
       node.hpBg.visible = w.alive;
@@ -1006,9 +1182,6 @@ export class OriWorldRenderer {
     if (this.brambleMesh.visible) {
       const shake = state.brambleWall.hitFlashTimer > 0 ? Math.sin(t * 95) * 0.14 : 0;
       this.brambleMesh.position.x = state.brambleWall.x + shake;
-      (this.brambleMesh.material as THREE.MeshBasicMaterial).color.setHex(
-        state.brambleWall.hitFlashTimer > 0 ? 0xa7f3d0 : 0xffffff
-      );
     }
 
     // Spirit Seals
@@ -1033,7 +1206,7 @@ export class OriWorldRenderer {
       }
     }
 
-    // Pedestal & Sealed Gate
+    // Pedestal & Gate
     const collected = state.seals.filter((s) => s.collected).length;
     (this.pedestalOrb.material as THREE.MeshBasicMaterial).color.setHex(collected >= 3 ? 0xfde047 : 0x38bdf8);
     this.pedestalOrb.rotation.y = t * (collected >= 3 ? 3.5 : 1.2);
@@ -1060,7 +1233,7 @@ export class OriWorldRenderer {
     // Memory Heart
     this.heartGroup.rotation.y = t * 0.8;
     this.heartGroup.position.y = state.heartY + Math.sin(t * 2.2) * 0.28;
-    this.heartLight.intensity = state.mysteryRevealed ? 14 : 7.5 + Math.sin(t * 3.4) * 1.5;
+    this.heartLight.intensity = state.mysteryRevealed ? 14 : 8.5 + Math.sin(t * 3.4) * 1.5;
 
     // Projectiles
     const activeProj = new Set<string>();
@@ -1130,28 +1303,25 @@ export class OriWorldRenderer {
       }
     }
 
-    // 3-level panoramic exploration camera: 0=Siêu Xa (Z=56), 1=Vừa (Z=34), 2=Cận Cảnh (Z=18.5)
-    const targetZ = this.camZoomLevel === 0 ? 56.0 : this.camZoomLevel === 1 ? 34.0 : 18.5;
+    // Smooth 2D multi-tier exploration camera: 0=Vừa (Z=34), 1=Toàn Cảnh (Z=48), 2=Cận Cảnh (Z=20)
+    const targetZ = this.camZoomLevel === 0 ? 34.0 : this.camZoomLevel === 1 ? 48.0 : 20.0;
     const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity : 0;
     const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.6 : 0;
-    const minCamX = this.camZoomLevel === 0 ? -20 : this.camZoomLevel === 1 ? -28 : -38;
-    const maxCamX = this.camZoomLevel === 0 ? 22 : this.camZoomLevel === 1 ? 30 : 40;
-    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 4.0)) + shakeX;
-    const camTargetY =
-      (this.camZoomLevel === 0
-        ? Math.max(8.6, 9.4 + h.y * 0.35)
-        : this.camZoomLevel === 1
-          ? Math.max(5.8, 6.6 + h.y * 0.42)
-          : Math.max(3.2, 3.6 + h.y * 0.46)) + shakeY;
-    const lookOffset = this.camZoomLevel === 0 ? 2.1 : this.camZoomLevel === 1 ? 1.4 : 0.75;
+    const minCamX = this.camZoomLevel === 1 ? -22 : this.camZoomLevel === 0 ? -29 : -38;
+    const maxCamX = this.camZoomLevel === 1 ? 24 : this.camZoomLevel === 0 ? 31 : 40;
+    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 3.5)) + shakeX;
+    const baseYOffset = this.camZoomLevel === 1 ? 5.8 : this.camZoomLevel === 0 ? 4.4 : 2.6;
+    const camTargetY = Math.max(-0.6, Math.min(16.2, h.y + baseYOffset)) + shakeY;
+    const lookOffset = this.camZoomLevel === 1 ? 1.5 : this.camZoomLevel === 0 ? 1.1 : 0.65;
 
-    this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 3.8);
-    this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 3.8);
-    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 3.2);
+    this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 4.2);
+    this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 4.2);
+    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 3.4);
     this.camera.lookAt(this.camera.position.x, this.camera.position.y - lookOffset, 0);
 
-    // Subtle parallax background drift following camera
-    this.bgMesh.position.x = this.camera.position.x * 0.8;
+    // Subtle multi-plane background parallax
+    this.bgMesh.position.x = this.camera.position.x * 0.78;
+    this.bgMesh.position.y = 19.5 + (this.camera.position.y - 5.0) * 0.35;
 
     if (drawFrame) {
       if (this.composer) this.composer.render();

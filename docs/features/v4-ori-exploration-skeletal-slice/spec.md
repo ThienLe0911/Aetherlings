@@ -1,6 +1,6 @@
 > Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V4.9 Thung Lũng Cổ Thụ (Nền Đất Đặc Khít Chân, Bóng Tiếp Xúc Thẳng Đứng & Camera Siêu Xa `Z = 56.0`)
+# Spec — V5.0 Rừng Sâu Đa Tầng (Chiaroscuro Sáng/Tối, Bụi Cỏ Tương Tác) & Hồ Ly 4 Chân Live2D (76 Mảnh)
 
 ## Goal
 Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
@@ -39,10 +39,12 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- Nhịp độ chắc tay (khử lơ lửng): `moveSpeed` (`4.8 / 5.8 / 4.3`), trọng lực bất đối xứng (**`38.0` bật / `54.0` rơi**), `jumpVel` (`16.0 / 16.6 / 15.4`), `doubleJumpVel` (`14.5 / 15.0 / 13.8`), `dashTimer = 0.26s`, Sói windup `0.78s`, gravity Sói `30.0`, kèm hạt bụi rêu khi sải bước & tiếp đất (`#a7f3d0`).
-- Nền đất đặc (`createSolidForestFloorTexture`, `1024×1024`, viền rêu đặc tại `y = +0.02`, không hở vùng đất trong suốt), `heroShadow` & bóng Sói dạng billboard thẳng đứng quay về camera (`renderOrder = 6`, không `rotateX`) để hiện rõ trên mọi góc nhìn ngang & trên 14 bệ gỗ; `quadYOffset` hạ sát đất (`moonlit -0.44`, `fox -0.35`, `knight -0.49`).
-- Camera 3 nấc `[V]`: **`Siêu Xa [V]` (`Z = 56.0`, mặc định, `fov = 44°`, `far = 260`)** ↔ **`Vừa [V]` (`Z = 34.0`)** ↔ **`Cận Cảnh [V]` (`Z = 18.5`)**; mở rộng backdrop `275×140`, cổ thụ `26–42m`, nền đất `240m` (0 viền đen).
-- Mobile ngang `844×390` nút chạm `>= 48×48px`, `0` tràn ngang.
+- **NFR V5.0:**
+  - **Ánh sáng rừng sâu chiaroscuro (`forestShaders.ts`):** Shader GLSL `createForestLitMaterial` tạo độ tối rừng rậm (`ambient 0.25–0.38`), **6 vùng sáng ánh trăng/nắng xuyên tán (`uLightPools[6]`)**, bóng lá trôi động và **đèn linh hồn động quanh Hồ Ly** chiếu sáng vách cây, bụi rậm & hầm ngầm Tầng 0.
+  - **Thế giới đa tầng dọc + ngang (4 tầng):** Tầng 0 (`y = -4.2m`, 2 hầm rễ ngầm dưới cầu `dropGrate`), Tầng 1 (`y = 0..3.6m`, địa hình nhấp nhô `getV4TerrainY` + `~220` bụi/cỏ tương tác lay đưa rẽ sang hai bên khi cáo đi qua), Tầng 2 (`y = 5.2..10.6m`, 5 thân cây bám tường `Wall-Slide/Wall-Jump`, 6 Nấm Bật nảy lò xo, 2 cột Gió Nâng), Tầng 3 (`y = 11.6..13.8m`, Vòm Rừng Ánh Trăng).
+  - **Hồ Ly 4 chân Live2D thật (`76` mảnh, 22–23 mảnh/dạng):** Xương sống 3 đốt (`rump → waist → chest`), chân 3 khớp (`uarm/farm/paw`, `thigh/shin/hpaw`), đuôi 4 đốt (`tail_1..4`), lớp mắt `eye_blink` / `eye_fierce`, **đi mèo 4 nhịp (`BL → FL → BR → FR`, `prowl`)** hòa mượt vào **phi nước đại đàn hồi (`run`)**, `crouch`, `wall_slide`.
+  - Camera 3 nấc `[V]`: **`Vừa [V]` (`Z = 34.0`, mặc định)** → **`Toàn Cảnh [V]` (`Z = 48.0`)** → **`Cận Cảnh [V]` (`Z = 20.0`)** bám mượt cả X và Y xuyên 4 tầng.
+  - Mobile ngang `844×390` nút chạm (gồm nút `▼` cúi/rơi hầm) `>= 48×48px`, `0` tràn ngang.
 
 ## Acceptance Criteria
 - **AC-1:** Khám phá đủ `x ∈ [-46, 48]`, coyote time `0.1s`, nhảy kép tự nhiên (`doubleJumpSpin === 0`), đáp đủ 14 bệ gỗ với bounding box khít `width * 0.46` và `gravity = 16.5`.

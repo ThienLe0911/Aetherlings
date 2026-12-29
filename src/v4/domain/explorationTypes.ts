@@ -4,10 +4,13 @@ export type V4AttackPhase = 'none' | 'anticipation' | 'swing' | 'follow_through'
 
 export type V4HeroAction =
   | 'idle'
+  | 'prowl'
   | 'run'
+  | 'crouch'
   | 'jump'
   | 'double_jump'
   | 'fall'
+  | 'wall_slide'
   | 'land'
   | 'dash'
   | 'attack1'
@@ -23,6 +26,34 @@ export interface V4Platform {
   y: number;
   width: number;
   style: 'root' | 'moss_stone' | 'canopy';
+  /** If true, sits flush over a sunken hollow shaft and lets player press Down to drop underneath. */
+  dropGrate?: boolean;
+}
+
+export interface V4ClimbWall {
+  id: string;
+  x: number;
+  yMin: number;
+  yMax: number;
+  width: number;
+}
+
+export interface V4BouncePad {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  bounceVel: number;
+  squishTimer: number;
+}
+
+export interface V4Updraft {
+  id: string;
+  x: number;
+  yMin: number;
+  yMax: number;
+  width: number;
+  liftAccel: number;
 }
 
 export interface V4BrambleWall {
@@ -89,6 +120,12 @@ export interface V4HeroState {
   runCycle: number;
   animTime: number;
   doubleJumpSpin: number;
+  wallSlideDir: -1 | 0 | 1;
+  dropThroughTimer: number;
+  /** Smoothly blends 0 (feline lateral-sequence walk) -> 1 (supple rotary gallop). */
+  gaitBlend: number;
+  /** Surface normal slope (radians) so 4-legged body hugs undulating forest terrain. */
+  groundSlope: number;
 }
 
 export interface V4WolfEnemy {
@@ -155,6 +192,7 @@ export interface V4DamagePop {
 export interface V4Input {
   moveX: number;
   jumpPressed?: boolean;
+  downPressed?: boolean;
   attackPressed?: boolean;
   skill1Pressed?: boolean;
   dashPressed?: boolean;
@@ -162,6 +200,8 @@ export interface V4Input {
 
 export type V4Event =
   | { type: 'jump'; isDouble: boolean }
+  | { type: 'wall_jump'; x: number; y: number }
+  | { type: 'bounce'; x: number; y: number }
   | { type: 'land' }
   | { type: 'dash'; form: V4FormId }
   | { type: 'form_switch'; form: V4FormId }
@@ -186,6 +226,9 @@ export interface V4ExplorationState {
   shakeIntensity: number;
   zone: V4ZoneId;
   platforms: V4Platform[];
+  climbWalls: V4ClimbWall[];
+  bouncePads: V4BouncePad[];
+  updrafts: V4Updraft[];
   brambleWall: V4BrambleWall;
   seals: V4SpiritSeal[];
   loreStones: V4LoreStone[];

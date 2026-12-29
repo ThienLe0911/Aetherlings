@@ -32,6 +32,7 @@ export class V4ExplorationController {
 
   private keys = new Set<string>();
   private touchMoveX = 0;
+  private touchDown = false;
   private qJump = false;
   private qAtk = false;
   private qSkill = false;
@@ -81,7 +82,7 @@ export class V4ExplorationController {
     status.append(row, hpTrack, sealRow);
 
     const controls = el('div', 'v4-controls');
-    this.camBtn = el('button', 'v4-btn', 'Siêu Xa [V]');
+    this.camBtn = el('button', 'v4-btn', 'Vừa [V]');
     this.camBtn.dataset.testid = 'v4-btn-cam';
     this.camBtn.addEventListener('click', () => this.toggleCam());
 
@@ -111,7 +112,7 @@ export class V4ExplorationController {
     const legend = el(
       'div',
       'v4-legend',
-      'A/D Khám phá • W/Space Nhảy kép • J / Click Combo • E Tuyệt chiêu • Shift Lướt • 1/2/3 Đổi dạng • V Góc cam'
+      'A/D Đi • S/↓ Cúi/Rơi hầm • W/Space Nhảy kép/Bám cây • J/Click Đuôi • E Chiêu • Shift Lướt • 1/2/3 Dạng • V Cam'
     );
 
     // Mobile controls
@@ -135,9 +136,20 @@ export class V4ExplorationController {
     };
     const lb = el('button', 'v4-touch', '◀');
     const rb = el('button', 'v4-touch', '▶');
+    const db = el('button', 'v4-touch', '▼');
+    db.dataset.testid = 'v4-touch-down';
+    db.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.audio.unlock();
+      this.touchDown = true;
+    });
+    const relDown = () => (this.touchDown = false);
+    db.addEventListener('pointerup', relDown);
+    db.addEventListener('pointercancel', relDown);
+    db.addEventListener('pointerleave', relDown);
     bindMove(lb, -1);
     bindMove(rb, 1);
-    pl.append(lb, rb);
+    pl.append(lb, db, rb);
 
     const mkAct = (txt: string, id: string, cls: string, fn: () => void) => {
       const b = el('button', `v4-touch ${cls}`, txt);
@@ -218,9 +230,9 @@ export class V4ExplorationController {
       setPaused: (paused: boolean) => {
         this.loopPaused = paused;
       },
-      step: (frames: number, moveX = 0, dt = 0.016) => {
+      step: (frames: number, moveX = 0, dt = 0.016, downPressed = false) => {
         for (let i = 0; i < frames; i += 1) {
-          stepV4Exploration(this.state, { moveX }, dt);
+          stepV4Exploration(this.state, { moveX, downPressed }, dt);
           this.renderer.render(this.state, dt, i === frames - 1);
         }
         this.syncHud();
@@ -230,7 +242,7 @@ export class V4ExplorationController {
 
   private syncCamLabel(): void {
     const lvl = this.renderer.getZoomLevel();
-    this.camBtn.textContent = lvl === 0 ? 'Siêu Xa [V]' : lvl === 1 ? 'Vừa [V]' : 'Cận Cảnh [V]';
+    this.camBtn.textContent = lvl === 0 ? 'Vừa [V]' : lvl === 1 ? 'Toàn Cảnh [V]' : 'Cận Cảnh [V]';
   }
 
   private toggleCam(): void {
@@ -282,6 +294,7 @@ export class V4ExplorationController {
   private handleBlur = (): void => {
     this.keys.clear();
     this.touchMoveX = 0;
+    this.touchDown = false;
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -327,12 +340,14 @@ export class V4ExplorationController {
     let mx = this.touchMoveX;
     if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;
     if (this.keys.has('d') || this.keys.has('arrowright')) mx += 1;
+    const downHeld = this.touchDown || this.keys.has('s') || this.keys.has('arrowdown');
 
     stepV4Exploration(
       this.state,
       {
         moveX: Math.max(-1, Math.min(1, mx)),
         jumpPressed: this.qJump,
+        downPressed: downHeld,
         attackPressed: this.qAtk,
         skill1Pressed: this.qSkill,
         dashPressed: this.qDash

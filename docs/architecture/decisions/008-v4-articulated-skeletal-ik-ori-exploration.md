@@ -44,3 +44,8 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 ## Update V4.9 (2026-12-29) — Nền đất đặc `y=+0.02`, bóng billboard & Camera Siêu Xa `Z = 56.0`
 - Thay texture nền trong suốt cũ bằng `createSolidForestFloorTexture()` (`1024×1024`, viền rêu đặc tại `y = +0.02`) + bóng tiếp xúc billboard thẳng đứng (bỏ `rotateX`) để cả 4 chân nhân vật và Sói neo chặt vào mặt đất/bệ gỗ; tăng trọng lực `38.0/54.0` + bụi rêu bước chạy/tiếp đất.
 - Kéo camera mặc định ra **`Z = 56.0`, `fov = 44°`** với chu kỳ 3 nấc `[V]` (`Siêu Xa`/`Vừa`/`Cận Cảnh`) và mở rộng toàn bộ cảnh quan (`bgMesh 275×140`, cổ thụ `26–42m`, nền đất `240m`, 0 viền đen).
+
+## Update V5.0 (2026-12-29) — Rừng Sâu Chiaroscuro 4 Tầng & Hồ Ly 4 Chân Live2D 76 Mảnh
+- Vẽ mới hoàn toàn 3 bộ sprite Hồ Ly 4 chân ngang (`moonlit`/`frost`/`verdant`) + foliage rừng rậm (`bush`, `grass_tuft`, `bounce_shroom`, `climb_trunk`), chroma-key `#FF00FF` sạch viền và cắt thành **76 mảnh Live2D** (`scripts/slice-feline-live2d.py` → `felineManifest.ts`).
+- `OriSpineRig` mô phỏng sinh cơ học mèo/cáo (cột sống 3 đốt, chân 3 khớp, đuôi 4 đốt, chớp mắt & mắt chiến đấu, đi mèo 4 nhịp `BL→FL→BR→FR` hòa mượt vào phi nước đại).
+- `forestShaders.ts` thêm chiếu sáng sáng/tối rừng rậm + đèn linh hồn động + ~220 bụi/cỏ tương tác lay đưa; thế giới mở rộng thành **4 tầng dọc + ngang** (2 hầm rễ ngầm Tầng 0, 26 bệ, 5 thân cây leo `Wall-Slide/Wall-Jump`, 6 Nấm Bật nảy, 2 cột Gió Nâng).

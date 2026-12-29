@@ -19,10 +19,11 @@ interface V4DebugApi {
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
   switchForm: (f: 'moonlit' | 'fox' | 'knight') => boolean;
   setCameraWide: (wide: boolean) => void;
+  setZoomLevel: (level: 0 | 1 | 2) => void;
   collectAllSeals: () => void;
   triggerAction: (kind: 'jump' | 'attack' | 'skill1' | 'dash') => void;
   setPaused: (paused: boolean) => void;
-  step: (frames: number, moveX?: number, dt?: number) => void;
+  step: (frames: number, moveX?: number, dt?: number, downPressed?: boolean) => void;
 }
 
 declare global {
@@ -31,11 +32,11 @@ declare global {
   }
 }
 
-test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () => {
-  test('Desktop wide exploration, 6-frame IK motion proof, wolf combat, gate awakening & forms', async ({
+test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slice', () => {
+  test('Desktop deep forest lighting, 4 tiers, 6-frame feline Live2D proof, forms & gate', async ({
     page
   }) => {
-    test.setTimeout(90000);
+    test.setTimeout(100000);
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {
@@ -45,66 +46,80 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await page.waitForSelector('[data-testid="v4-seals-hud"]');
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1400);
 
-    // 1. Wide Exploration Vista (Moonlit Brook + high canopy + Spirit Seal beacon)
+    // 1. Default V5.0 Moody Chiaroscuro Deep Forest View (Z=34.0)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
 
-    // 2. 6-Frame V4.8 Proof Strip: Idle 4-leg -> 4 consecutive rotary gallop phases -> Platform flush!
+    // 2. Tier 3 High Moonlit Canopy Crown (Z=48.0 panoramic!)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setPaused(true);
-      d.setCameraWide(false);
+      d.setZoomLevel(1);
       d.switchForm('moonlit');
-      d.teleport(-36.5, 0, 1);
+      d.teleport(-34.0, 13.0, 1);
+      d.step(35, 0, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_high_canopy.png') });
+
+    // 3. Tier 0 Sunken Root Hollow dynamically lit by fox spirit glow + Bounce Mushroom!
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.setZoomLevel(2);
+      d.teleport(9.5, -4.2, 1);
+      d.step(35, 0, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_sunken_hollow.png') });
+
+    // 4. 6-Frame Feline Live2D Proof Strip (Idle -> Cat Prowl -> Supple Gallop -> Crouch -> Tail-Whip -> Canopy Bough)
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.setZoomLevel(2);
+      d.switchForm('moonlit');
+      d.teleport(-27.2, 0, 1);
       d.step(35, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m1_run_a.png') });
 
-    // Gallop Phase 1 — Extended Reach
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(22, 1, 0.02));
+    // Slow feline lateral-sequence cat walk (prowl)
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(14, 0.35, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m2_run_b.png') });
 
-    // Gallop Phase 2 — Front Plant / Drive
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
+    // Supple rotary gallop
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(24, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m3_jump.png') });
 
-    // Gallop Phase 3 — Gather / Tuck
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
+    // Sleek hunting cat crouch
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.teleport(-26.5, 0, 1);
+      d.step(20, 0, 0.016, true);
+    });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
 
-    // Gallop Phase 4 — Hind Push-Off
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(10, 1, 0.02));
+    // 4-segment Tail-Whip swing with luminous crescent ribbon + fierce eyes!
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.triggerAction('attack');
+      d.step(14, 0, 0.016);
+    });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m5_swing_smear.png') });
 
-    // Grounded 4-paw stance flush on elevated mossy bough platform (p_start_l: x=-34.5, y=2.2)
+    // Grounded 4-paw stance on elevated mossy canopy platform
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.teleport(-34.5, 2.2, 1);
-      d.step(25, 0, 0.016);
+      d.step(28, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m6_follow.png') });
 
-    // 3. Briar Hollow: 4-legged IK Shadow Briar Wolf + Bramble Wall
+    // 5. Form B (Frost Spirit Fox w/ azure scarf) & Form C (Verdant Emerald Leaf Fox)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setCameraWide(true);
-      d.teleport(0.5, 0, 1);
-      d.step(35, 0, 0.016);
-      d.teleport(-12.5, 0, 1);
-      d.step(25, 0.6, 0.016);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wolf_combat.png') });
-
-    // 4. Form B Fox (running 4-leg -> Tail-Whip!) & Form C Knight (mossy cloak + emerald vine tail-whip!)
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setCameraWide(false);
+      d.setZoomLevel(2);
       d.switchForm('fox');
-      d.teleport(-26, 0, 1);
-      d.step(28, 1, 0.018);
-      d.triggerAction('attack');
-      d.step(14, 0, 0.016);
+      d.teleport(-13.8, 0, 1);
+      d.step(30, 0.35, 0.018);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_b_fox.png') });
 
@@ -112,16 +127,16 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.switchForm('knight');
       d.teleport(-34.5, 2.2, 1);
-      d.step(22, 0.2, 0.018);
+      d.step(26, 0.25, 0.018);
       d.triggerAction('skill1');
       d.step(14, 0, 0.016);
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_form_c_knight.png') });
 
-    // 5. Sealed Spirit Gate Awakening (3/3 seals!)
+    // 6. Sealed Spirit Gate Awakening (3/3 seals!)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
-      d.setCameraWide(true);
+      d.setZoomLevel(1);
       d.switchForm('moonlit');
       d.collectAllSeals();
       d.teleport(28.4, 0, 1);
@@ -142,13 +157,13 @@ test.describe('Aetherlings V4 — Articulated IK & Ori Exploration Slice', () =>
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('/');
     await page.waitForSelector('[data-testid="v4-mobile"]');
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1000);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 
     const sizes = await page.evaluate(() => {
-      return ['v4-touch-jump', 'v4-touch-dash', 'v4-touch-skill', 'v4-touch-attack'].map((id) => {
+      return ['v4-touch-down', 'v4-touch-jump', 'v4-touch-dash', 'v4-touch-skill', 'v4-touch-attack'].map((id) => {
         const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
         return { id, w: r.width, h: r.height };
       });
