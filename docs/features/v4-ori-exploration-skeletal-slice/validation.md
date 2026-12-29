@@ -14,6 +14,7 @@
   - Bổ sung `emissiveMap` nhẹ + nâng nhẹ scale (`1.24/1.28`) và Fresnel rim (`0.52–0.62`) giúp nhân vật & sói nổi bật rõ ràng ở cả góc siêu rộng `Z=34/48` lẫn cận cảnh `Z=18.5`.
 - **Thay hoàn toàn tiếng ù 3 sóng sine cũ bằng nhạc rừng chill (`src/v4/engine/forestAudio.ts`):** Stereo convolution reverb `2.8s`, gió rừng pink-noise LFO, felt piano + đàn hạc Celtic (D Dorian / Fmaj9 ~66 BPM), SFX êm tai & nút **`Nhạc [M]` / `Im [M]`** (khớp gọn 1 hàng trên mobile `844×390`, 0 tràn lề).
 - Kiểm chứng: `typecheck` 0 lỗi, `npm test` `36/36` (**`193/193 PASS`**), `npm run build` (`1.47s`), Playwright E2E `2/2 PASS` (`32.3s`, `modelsReady === true`, 0 lỗi console/WebGL); đã soi trực quan contact sheet Blender `v7_blender_characters_sheet.png` và đủ ảnh live Three.js (`v4_wide_exploration.png`, `v4_m1_run_a.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v5_sunken_hollow.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png`, `v4_motion_proof_strip.png`).
+- **Tinh chỉnh V7.0.1 (Chủ dự án chốt Nguyệt Linh & Hộ Vệ Rừng, yêu cầu thu nhỏ nhân vật):** Giảm ~20% scale (`moonlit` & `knight`: `1.24 → 0.98`, `fox`: `1.28 → 1.04`) và hạ nhẹ độ cao bay của Wisp (`y: 2.15 → 1.78`, `x: -0.68 → -0.56`). Đã kiểm chứng `typecheck`, `36/36` (`193/193 PASS`), `build` (`1.13s`), Playwright E2E (`2/2 PASS`, `32.6s`, 0 lỗi console) và soi trực quan 4 ảnh mới.
 
 ## Lịch sử CHG V6.5 (2026-12-29)
 - **Analytical 2-Bone Foot-Target IK (`step=1`, 30fps) & Exact Part-Locked Weighting trước `SUBSURF`:**

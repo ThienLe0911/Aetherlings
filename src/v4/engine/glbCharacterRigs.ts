@@ -70,7 +70,7 @@ const HERO_GLB_FILES: Record<
     baseEmissiveIntensity: 0.34,
     rimStrength: 0.56,
     isPhoenix: false,
-    scale: 1.24
+    scale: 0.98
   },
   fox: {
     file: 'hero_phoenix_moonlit.glb',
@@ -80,7 +80,7 @@ const HERO_GLB_FILES: Record<
     baseEmissiveIntensity: 0.42,
     rimStrength: 0.58,
     isPhoenix: true,
-    scale: 1.28
+    scale: 1.04
   },
   knight: {
     file: 'hero_kai_verdant.glb',
@@ -90,7 +90,7 @@ const HERO_GLB_FILES: Record<
     baseEmissiveIntensity: 0.30,
     rimStrength: 0.52,
     isPhoenix: false,
-    scale: 1.24
+    scale: 0.98
   }
 };
 
@@ -457,11 +457,11 @@ export class FoxGlbRig {
     this.wispMesh.visible = h.form === 'moonlit';
     if (this.wispMesh.visible) {
       this.wispMesh.position.set(
-        -0.68 + Math.sin(t * 2.1) * 0.22,
-        2.15 + Math.cos(t * 2.9) * 0.16,
+        -0.56 + Math.sin(t * 2.1) * 0.18,
+        1.78 + Math.cos(t * 2.9) * 0.14,
         0.18
       );
-      this.wispMesh.scale.setScalar(0.84 + Math.sin(t * 4.8) * 0.1);
+      this.wispMesh.scale.setScalar(0.76 + Math.sin(t * 4.8) * 0.09);
     }
 
     const emitting = (isAtk && (h.attackPhase === 'swing' || h.attackProgress < 0.72)) || h.action === 'dash';
