@@ -256,6 +256,7 @@ export interface V4DamagePop {
 export interface V4Input {
   moveX: number;
   jumpPressed?: boolean;
+  jumpHeld?: boolean;
   downPressed?: boolean;
   attackPressed?: boolean;
   skill1Pressed?: boolean;

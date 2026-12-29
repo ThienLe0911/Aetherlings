@@ -7,3 +7,15 @@
 | TC-S1-03 | AC-3 | Đi tới `sanctuary_brook` khi HP thấp; chạm `shard_c1_hollow`; hạ Sói | Hồi đầy HP + `sanctuary_rest`; tăng mảnh + bonus; rơi `+15`/`+35` Tinh Hoa | Unit | PASS (`v7-save-and-progression.spec.ts`) |
 | TC-S1-04 | AC-4 | Mở modal `[Tab]`, mua `Sinh Lực`, reload trang | Modal hiển thị 5 vùng/4 nâng cấp; sau reload giữ nguyên cấp nâng cấp & Tinh Hoa (`80 - 30 = 50`) | E2E | PASS (`v4-ori-exploration.spec.ts`) |
 | TC-S1-05 | AC-5 | Chụp `v4_wide_exploration.png`, `v7_world_map_modal.png`, `v7_upgrades_modal.png`, `v4_form_c_knight.png`, `v4_mobile_landscape.png` | `0` tràn lề mobile `844×390`, `0` lỗi console/WebGL, modal rõ nét | E2E/Visual | PASS (đã tinh chỉnh vị trí `sanctuary_brook` & `shard_c1_hollow`) |
+
+## Tinh chỉnh V7.1 — Game-Feel Nhảy Mượt & Camera Chống Chóng Mặt (2026-12-29)
+- **Vật lý nhảy 3 vùng (*Ori / Hollow Knight*):**
+  - `jumpVel`: `17.8` (Nguyệt Linh) / `17.2` (Hộ Vệ Rừng), `doubleJumpVel`: `16.0` / `15.2`, `accel`: `22.0` đất / `15.0` không trung (giảm trượt băng).
+  - Trọng lực 3 vùng + **nhấn nhanh nhảy thấp (`jumpCut = 104.0`)**, bật lên `48.0`, đỉnh `32.0`, **rơi đầm dứt khoát `76.0`**, trần rơi `-24.0` (chống cảm giác lơ lửng).
+- **Camera chống chóng mặt (`oriWorldRenderer.ts`):**
+  - Bỏ cú quất camera `±3.5m` tức thì khi quay đầu → đổi sang **`camLookAhead` mượt theo vận tốc `vx`** (`±1.45m`).
+  - Thêm **vùng chết dọc (`camAnchorY`)**: đứng yên theo chiều dọc khi nhảy thường (`[-1.5m, +3.4m]`), chỉ dịch nhẹ khi leo cao hoặc rơi sâu.
+  - Giảm parallax dọc nền sau (`0.35 → 0.14`) và giảm rung màn hình (`×0.65`).
+- **Animation nhảy / rơi / tiếp đất (`glbCharacterRigs.ts`):**
+  - Bỏ đạp chân `Run` chậm giữa không trung → dùng `Kick` (`0.55x`) lúc vọt lên, `Idle` chuẩn bị tiếp đất lúc rơi và spring co giãn **elastic squash-and-stretch** lúc cất cánh `(0.90, 1.15)` / chạm đất `(1.16, 0.82)`.
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `37/37` (**`197/197 PASS`** gồm unit test short-hop vs full-hold & terminal velocity `-24.0`), `npm run build` (`856ms`), Playwright E2E `2/2 PASS` (`34.4s`, `0` lỗi console/WebGL).

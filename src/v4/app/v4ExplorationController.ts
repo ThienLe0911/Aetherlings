@@ -53,6 +53,7 @@ export class V4ExplorationController {
   private keys = new Set<string>();
   private touchMoveX = 0;
   private touchDown = false;
+  private touchJumpHeld = false;
   private qJump = false;
   private qAtk = false;
   private qSkill = false;
@@ -239,8 +240,16 @@ export class V4ExplorationController {
       });
       return b;
     };
+    const jb = mkAct('NHẢY', 'v4-touch-jump', '', () => {
+      this.qJump = true;
+      this.touchJumpHeld = true;
+    });
+    const relJump = () => (this.touchJumpHeld = false);
+    jb.addEventListener('pointerup', relJump);
+    jb.addEventListener('pointercancel', relJump);
+    jb.addEventListener('pointerleave', relJump);
     pr.append(
-      mkAct('NHẢY', 'v4-touch-jump', '', () => (this.qJump = true)),
+      jb,
       mkAct('LƯỚT', 'v4-touch-dash', '', () => (this.qDash = true)),
       mkAct('CHIÊU', 'v4-touch-skill', '', () => (this.qSkill = true)),
       mkAct('ĐÁNH', 'v4-touch-attack', 'primary', () => (this.qAtk = true))
@@ -595,6 +604,7 @@ export class V4ExplorationController {
     this.keys.clear();
     this.touchMoveX = 0;
     this.touchDown = false;
+    this.touchJumpHeld = false;
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -652,12 +662,15 @@ export class V4ExplorationController {
     if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;
     if (this.keys.has('d') || this.keys.has('arrowright')) mx += 1;
     const downHeld = this.touchDown || this.keys.has('s') || this.keys.has('arrowdown');
+    const jumpHeld =
+      this.touchJumpHeld || this.keys.has(' ') || this.keys.has('w') || this.keys.has('arrowup');
 
     stepV4Exploration(
       this.state,
       {
         moveX: Math.max(-1, Math.min(1, mx)),
         jumpPressed: this.qJump,
+        jumpHeld,
         downPressed: downHeld,
         attackPressed: this.qAtk,
         skill1Pressed: this.qSkill,
@@ -672,7 +685,8 @@ export class V4ExplorationController {
 
     let shouldSave = false;
     for (const ev of drainV4Events(this.state)) {
-      if (ev.type === 'attack_swing') this.audio.playEvent({ type: 'attack_swing', form: ev.form });
+      if (ev.type === 'jump') this.audio.playEvent({ type: 'jump' });
+      else if (ev.type === 'attack_swing') this.audio.playEvent({ type: 'attack_swing', form: ev.form });
       else if (ev.type === 'hit') this.audio.playEvent({ type: 'hit', crit: ev.crit });
       else if (ev.type === 'dash') this.audio.playEvent({ type: 'dash', form: ev.form });
       else if (ev.type === 'form_switch') this.audio.playEvent({ type: 'form_switch', form: ev.form });

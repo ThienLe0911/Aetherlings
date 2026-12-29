@@ -196,4 +196,31 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     audio.dispose();
     expect(() => audio.playEvent({ type: 'jump' })).not.toThrow();
   });
+
+  it('supports variable jump height (short-hop vs hold) and snappy capped descent (V7.1)', () => {
+    const shortS = createV4ExplorationState('moonlit');
+    const fullS = createV4ExplorationState('moonlit');
+    shortS.hero.x = -26; fullS.hero.x = -26;
+    shortS.hero.y = 0; fullS.hero.y = 0;
+    shortS.hero.grounded = true; fullS.hero.grounded = true;
+
+    let maxShortY = 0;
+    let maxFullY = 0;
+    for (let i = 0; i < 45; i += 1) {
+      stepV4Exploration(shortS, { moveX: 0, jumpPressed: i === 0, jumpHeld: false }, 0.02);
+      stepV4Exploration(fullS, { moveX: 0, jumpPressed: i === 0, jumpHeld: true }, 0.02);
+      maxShortY = Math.max(maxShortY, shortS.hero.y);
+      maxFullY = Math.max(maxFullY, fullS.hero.y);
+    }
+    expect(maxFullY).toBeGreaterThan(maxShortY + 0.7);
+
+    // Terminal velocity clamps cleanly at -24.0 during long drops
+    const dropS = createV4ExplorationState('moonlit');
+    dropS.hero.x = -26;
+    dropS.hero.y = 50;
+    dropS.hero.grounded = false;
+    dropS.hero.vy = -10;
+    for (let i = 0; i < 40; i += 1) stepV4Exploration(dropS, { moveX: 0 }, 0.02);
+    expect(dropS.hero.vy).toBeGreaterThanOrEqual(-24.0);
+  });
 });

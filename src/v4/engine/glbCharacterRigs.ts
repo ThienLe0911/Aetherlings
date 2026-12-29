@@ -143,6 +143,11 @@ export class FoxGlbRig {
   private currentYaw = 0;
   private currentPitch = 0;
   private yawInitialized = false;
+  private wasGrounded = true;
+  private wasJumpAction = false;
+  private squashX = 1;
+  private squashY = 1;
+  private squashZ = 1;
 
   constructor(baseUrl: string, wispTex: THREE.CanvasTexture) {
     this.root.add(this.modelPivot);
@@ -316,10 +321,37 @@ export class FoxGlbRig {
     this.root.rotation.y = this.currentYaw;
     this.root.rotation.z = 0;
 
+    // Tactile elastic squash-and-stretch on jump takeoff, fall anticipation, and landing touchdown!
+    const isJumpAct = h.action === 'jump' || h.action === 'double_jump';
+    if (isJumpAct && !this.wasJumpAction) {
+      this.squashX = 0.90;
+      this.squashY = 1.15;
+      this.squashZ = 0.92;
+    } else if (h.grounded && !this.wasGrounded) {
+      this.squashX = 1.16;
+      this.squashY = 0.82;
+      this.squashZ = 1.12;
+    }
+    this.wasGrounded = h.grounded;
+    this.wasJumpAction = isJumpAct;
+
+    const restSx = h.action === 'fall' ? 0.95 : 1.0;
+    const restSy = h.action === 'fall' ? 1.07 : 1.0;
+    const restSz = h.action === 'fall' ? 0.95 : 1.0;
+    const sqAlpha = 1 - Math.exp(-15 * Math.min(dt, 0.05));
+    this.squashX += (restSx - this.squashX) * sqAlpha;
+    this.squashY += (restSy - this.squashY) * sqAlpha;
+    this.squashZ += (restSz - this.squashZ) * sqAlpha;
+    this.modelPivot.scale.set(this.squashX, this.squashY, this.squashZ);
+
     const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
     const slopePitch = h.grounded
       ? h.groundSlope * 0.55 * h.facing
-      : Math.max(-0.24, Math.min(0.28, h.vy * 0.022));
+      : h.action === 'fall'
+        ? -0.05
+        : isJumpAct
+          ? 0.07
+          : 0;
     const speedLean =
       h.action === 'dash'
         ? -0.22
@@ -360,10 +392,15 @@ export class FoxGlbRig {
       target = findActionName(active.actions, ['Run']);
       fadeSec = 0.05;
       speedMult = 1.85;
-    } else if (h.action === 'jump' || h.action === 'double_jump' || h.action === 'fall' || h.action === 'wall_slide') {
-      target = findActionName(active.actions, ['Run']);
-      fadeSec = 0.08;
-      speedMult = 0.42;
+    } else if (isJumpAct) {
+      target = findActionName(active.actions, ['Kick', 'Run']);
+      fadeSec = 0.07;
+      loopOnce = true;
+      speedMult = 0.55;
+    } else if (h.action === 'fall' || h.action === 'wall_slide') {
+      target = findActionName(active.actions, ['Idle']);
+      fadeSec = 0.12;
+      speedMult = 0.8;
     } else if (h.action === 'crouch') {
       target = findActionName(active.actions, ['Pray', 'Idle']);
       fadeSec = 0.14;

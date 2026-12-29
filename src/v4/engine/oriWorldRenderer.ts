@@ -348,6 +348,10 @@ export class OriWorldRenderer {
   private shadowTex: THREE.CanvasTexture;
   /** 0 = Vừa (Z=34.0, default deep forest view), 1 = Toàn Cảnh (Z=48.0), 2 = Cận Cảnh (Z=20.0) */
   private camZoomLevel: 0 | 1 | 2 = 0;
+  private camLookAhead = 0;
+  private camAnchorY = 0;
+  private camLastHeroX = 0;
+  private camInitialized = false;
   private width = 1280;
   private height = 720;
 
@@ -1405,25 +1409,47 @@ export class OriWorldRenderer {
       }
     }
 
-    // Smooth 2D multi-tier exploration camera: 0=Vừa (Z=34), 1=Toàn Cảnh (Z=48), 2=Cận Cảnh (Z=20)
+    // Rock-steady anti-motion-sickness camera: gentle velocity lookahead + vertical deadzone anchor!
     const targetZ = this.camZoomLevel === 0 ? 34.0 : this.camZoomLevel === 1 ? 48.0 : 20.0;
-    const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity : 0;
-    const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.6 : 0;
+    const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.65 : 0;
+    const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.4 : 0;
     const minCamX = this.camZoomLevel === 1 ? -22 : this.camZoomLevel === 0 ? -29 : -38;
     const maxCamX = this.camZoomLevel === 1 ? 24 : this.camZoomLevel === 0 ? 31 : 40;
-    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + h.facing * 3.5)) + shakeX;
     const baseYOffset = this.camZoomLevel === 1 ? 5.8 : this.camZoomLevel === 0 ? 4.4 : 2.6;
-    const camTargetY = Math.max(-0.6, Math.min(16.2, h.y + baseYOffset)) + shakeY;
     const lookOffset = this.camZoomLevel === 1 ? 1.5 : this.camZoomLevel === 0 ? 1.1 : 0.65;
 
-    this.camera.position.x += (camTargetX - this.camera.position.x) * Math.min(1, dt * 4.2);
-    this.camera.position.y += (camTargetY - this.camera.position.y) * Math.min(1, dt * 4.2);
-    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 3.4);
+    const teleported = !this.camInitialized || Math.abs(h.x - this.camLastHeroX) > 5.0;
+    if (teleported) {
+      this.camInitialized = true;
+      this.camAnchorY = h.y;
+      this.camLookAhead = 0;
+    } else {
+      const targetAhead = Math.abs(h.vx) > 0.8 ? Math.sign(h.vx) * 1.45 : 0;
+      this.camLookAhead += (targetAhead - this.camLookAhead) * (1 - Math.exp(-2.2 * dt));
+      if (h.grounded) {
+        this.camAnchorY += (h.y - this.camAnchorY) * (1 - Math.exp(-4.5 * dt));
+      } else {
+        if (h.y > this.camAnchorY + 3.4) this.camAnchorY = h.y - 3.4;
+        else if (h.y < this.camAnchorY - 1.5) this.camAnchorY = h.y + 1.5;
+      }
+    }
+    this.camLastHeroX = h.x;
+
+    const camTargetX = Math.max(minCamX, Math.min(maxCamX, h.x + this.camLookAhead)) + shakeX;
+    const camTargetY = Math.max(-0.6, Math.min(16.2, this.camAnchorY + baseYOffset)) + shakeY;
+
+    if (teleported) {
+      this.camera.position.set(camTargetX, camTargetY, targetZ);
+    } else {
+      this.camera.position.x += (camTargetX - this.camera.position.x) * (1 - Math.exp(-6.5 * dt));
+      this.camera.position.y += (camTargetY - this.camera.position.y) * (1 - Math.exp(-5.0 * dt));
+      this.camera.position.z += (targetZ - this.camera.position.z) * (1 - Math.exp(-4.5 * dt));
+    }
     this.camera.lookAt(this.camera.position.x, this.camera.position.y - lookOffset, 0);
 
-    // Subtle multi-plane background parallax
+    // Calm horizon parallax (reduced vertical shift prevents seasickness!)
     this.bgMesh.position.x = this.camera.position.x * 0.78;
-    this.bgMesh.position.y = 19.5 + (this.camera.position.y - 5.0) * 0.35;
+    this.bgMesh.position.y = 19.5 + (this.camera.position.y - 5.0) * 0.14;
 
     if (drawFrame) {
       if (this.composer) this.composer.render();

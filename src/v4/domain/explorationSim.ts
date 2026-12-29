@@ -86,8 +86,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 1,
     name: 'Nguyệt Linh',
     moveSpeed: 5.3,
-    jumpVel: 16.2,
-    doubleJumpVel: 14.8,
+    jumpVel: 17.8,
+    doubleJumpVel: 16.0,
     dashSpeed: 13.0,
     dashCooldown: 0.64,
     atk: 26,
@@ -100,8 +100,8 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
     order: 2,
     name: 'Hộ Vệ Rừng',
     moveSpeed: 4.5,
-    jumpVel: 15.6,
-    doubleJumpVel: 14.0,
+    jumpVel: 17.2,
+    doubleJumpVel: 15.2,
     dashSpeed: 11.2,
     dashCooldown: 0.86,
     atk: 36,
@@ -757,7 +757,7 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   } else {
     const targetVx = moveDir * cfg.moveSpeed;
-    const accel = h.grounded ? 12 : 7.5;
+    const accel = h.grounded ? 22.0 : 15.0;
     h.vx += (targetVx - h.vx) * Math.min(1, accel * dt);
     if (Math.abs(moveDir) > 0.1) h.facing = moveDir > 0 ? 1 : -1;
   }
@@ -823,9 +823,18 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   }
 
-  // Grounded asymmetric platformer gravity: crisp takeoff, heavier snappy descent!
-  const grav = inUpdraft ? 16.0 : h.vy < 0 ? 54.0 : 38.0;
-  if (h.dashTimer <= 0) h.vy -= grav * dt;
+  // Crisp 3-zone Ori/Hollow Knight gravity curve + variable jump height + terminal velocity cap!
+  const jumpCut = h.vy > 2.4 && input.jumpHeld === false;
+  const grav = inUpdraft
+    ? 16.0
+    : jumpCut
+      ? 104.0
+      : h.vy > 2.4
+        ? 48.0
+        : Math.abs(h.vy) <= 2.4
+          ? 32.0
+          : 76.0;
+  if (h.dashTimer <= 0) h.vy = Math.max(-24.0, h.vy - grav * dt);
 
   // Climbable mossy trunk Wall-Slide detection (airborne only so ground movement is unobstructed!)
   h.wallSlideDir = 0;
