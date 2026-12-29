@@ -1,14 +1,18 @@
 """
-V6.1 Blender 5.1+ High-Craft Painterly Spirit Fox Generator (`.glb`).
+V6.5 Blender 5.3+ AAA 2-Bone IK Feline Motion Overhaul, Fur Sculpt & Painterly UV Texture Generator.
 
-Upgrades over V6.0 preview:
-  - Fixed belly spike bug completely (`abs(p.y) > 0.068` + `z < 0.62` strict leg-lock!).
-  - Sculpted Ori-meets-Ghibli silhouette: broader soft skull, dainty muzzle, fluffy cheek
-    ruffs, chest mane, wide curved concave ears, thick muscular feline thighs & rounded paws.
-  - True sculpted layered emerald leaf-mantle for Form C & soft curved scarf for Form B.
-  - Built-in painterly Vertex Color gradient (`Col` -> exported as glTF `COLOR_0`) so each
-    fox carries rich shaded fur tones, dark ear interiors, white tail tips, and tinted paws!
-  - Smooth rounded tail tips (zero pinch!), 26-29 bones, 10 silky 30fps NLA animation clips.
+Key Upgrades over V6.1:
+  1. True Analytical 2-Bone Foot-Target IK (`solve_2bone_ik_xz`) baked at step=1 (30fps!)
+     reading exact animated shoulder/hip sockets directly from `bpy.context.view_layer.update()`:
+     - Ground-locked paws (zero skating!) with toe-roll push-off and curled feline paw lift.
+  2. Dramatic full-body spine elasticity & overlapping action:
+     - Prowl: 4-beat lateral cat walk with counter-roll hip/shoulder sway & steady gaze.
+     - Run: huge elastic cheetah/fox coil (+34° arch) <-> stretched flight (-24° concave, +0.16m lift!).
+     - Attack: 3D torso yaw twist (+-26°) + coiled crouch + whip-crack 5-bone follow-through.
+  3. Lush sculpted cheek ruffs, chest mane, elbow/hock fur feathers, multi-layered eyes
+     (iris + pupil + specular catchlight) & concave dark-inner ear shells.
+  4. Procedural 512x512 hand-painted fur brushstroke + glowing Ori rune UV texture packed into each GLB!
+  5. Renders 4-panel contact sheet `<artifact_dir>/v65_blender_fox_motion.png` (Idle, Prowl, Coil, Stretch).
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import math
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 import bpy
 import bmesh
 from mathutils import Euler, Matrix, Quaternion, Vector
@@ -36,6 +41,7 @@ def clear_scene() -> None:
         bpy.data.armatures,
         bpy.data.materials,
         bpy.data.actions,
+        bpy.data.images,
         bpy.data.cameras,
         bpy.data.lights,
     ):
@@ -46,19 +52,115 @@ def clear_scene() -> None:
         bpy.context.scene.collection.children.link(bpy.data.collections.new("Collection"))
 
 
-def make_vertex_color_mat(
-    name: str,
-    roughness: float = 0.66,
-    em_color: Optional[Tuple[float, float, float, float]] = None,
-    em_str: float = 0.0,
-) -> bpy.types.Material:
+def _smooth_fur_noise(rng: np.random.Generator, gh: int, gw: int, size: int) -> np.ndarray:
+    """Bilinearly upsample coarse anisotropic grid (gh x gw) to (size x size) for silky horizontal brushstrokes."""
+    grid = rng.normal(0.0, 1.0, (gh, gw)).astype(np.float32)
+    yy = np.linspace(0, gh - 1.001, size, dtype=np.float32)
+    xx = np.linspace(0, gw - 1.001, size, dtype=np.float32)
+    yi = np.floor(yy).astype(np.int32)
+    xi = np.floor(xx).astype(np.int32)
+    yf = (yy - yi)[:, None]
+    xf = (xx - xi)[None, :]
+    y1 = np.minimum(yi + 1, gh - 1)
+    x1 = np.minimum(xi + 1, gw - 1)
+    top = grid[yi[:, None], xi[None, :]] * (1.0 - xf) + grid[yi[:, None], x1[None, :]] * xf
+    bot = grid[y1[:, None], xi[None, :]] * (1.0 - xf) + grid[y1[:, None], x1[None, :]] * xf
+    return top * (1.0 - yf) + bot * yf
+
+
+def generate_painterly_fur_texture(form: str, size: int = 512) -> bpy.types.Image:
+    """
+    Generate a lush 512x512 silky directional fur brushstroke & Ori rune marking texture
+    mapped directly via side-planar UVs: u = (x + 1.8) / 3.15, v = z / 1.90.
+    """
+    pal = {
+        "moonlit": {
+            "top": np.array([0.92, 0.97, 1.00]),
+            "mid": np.array([0.66, 0.86, 0.95]),
+            "bot": np.array([0.36, 0.65, 0.82]),
+            "paw": np.array([0.46, 0.74, 0.88]),
+            "tip": np.array([1.00, 1.00, 1.00]),
+            "ear": np.array([0.42, 0.78, 0.94]),
+            "rune": np.array([0.62, 0.98, 1.00]),
+        },
+        "frost": {
+            "top": np.array([0.88, 0.94, 1.00]),
+            "mid": np.array([0.60, 0.76, 0.92]),
+            "bot": np.array([0.28, 0.48, 0.74]),
+            "paw": np.array([0.18, 0.34, 0.60]),
+            "tip": np.array([1.00, 1.00, 1.00]),
+            "ear": np.array([0.18, 0.32, 0.58]),
+            "rune": np.array([0.46, 0.92, 1.00]),
+        },
+        "verdant": {
+            "top": np.array([0.84, 0.92, 0.78]),
+            "mid": np.array([0.52, 0.70, 0.48]),
+            "bot": np.array([0.24, 0.38, 0.24]),
+            "paw": np.array([0.14, 0.25, 0.14]),
+            "tip": np.array([0.50, 0.94, 0.64]),
+            "ear": np.array([0.20, 0.54, 0.32]),
+            "rune": np.array([0.52, 1.00, 0.78]),
+        },
+    }[form]
+
+    yy, xx = np.indices((size, size), dtype=np.float32)
+    u = xx / max(1, size - 1)
+    v = yy / max(1, size - 1)
+    # Approximate world (x, z)
+    wx = u * 3.15 - 1.80
+    wz = v * 1.90
+
+    # Base vertical painterly fur gradient
+    t_up = np.clip((wz - 0.52) / 0.70, 0.0, 1.0)[..., None]
+    rgb = pal["bot"] * (1.0 - t_up) + pal["top"] * t_up
+    t_mid = np.clip((wz - 0.72) / 0.35, 0.0, 1.0)[..., None]
+    rgb = rgb * 0.65 + (pal["mid"] * (1.0 - t_mid) + pal["top"] * t_mid) * 0.35
+
+    # Grounded paw shading
+    t_paw = np.clip((0.36 - wz) / 0.34, 0.0, 1.0)[..., None]
+    rgb = rgb * (1.0 - t_paw * 0.85) + pal["paw"] * (t_paw * 0.85)
+
+    # Tail plume -> luminous white/emerald tip
+    t_tail = np.clip((-0.68 - wx) / 0.98, 0.0, 1.0) * np.clip((wz - 0.48) / 0.20, 0.0, 1.0)
+    rgb = rgb * (1.0 - (t_tail ** 1.3)[..., None]) + pal["tip"] * ((t_tail ** 1.3)[..., None])
+
+    # Ear tips & inner tint
+    t_ear = np.clip((wz - 1.38) / 0.38, 0.0, 1.0) * np.clip((wx - 0.42) / 0.25, 0.0, 1.0)
+    rgb = rgb * (1.0 - t_ear[..., None] * 0.75) + pal["ear"] * (t_ear[..., None] * 0.75)
+
+    # Silky anisotropic painted fur brushstrokes (stretched horizontally along body flow — zero diagonal waffle!)
+    rng = np.random.default_rng({"moonlit": 11, "frost": 22, "verdant": 33}[form])
+    n_broad = _smooth_fur_noise(rng, 24, 6, size)
+    n_mid = _smooth_fur_noise(rng, 58, 12, size)
+    n_fine = _smooth_fur_noise(rng, 128, 22, size)
+    fur_var = (n_broad * 0.028 + n_mid * 0.022 + n_fine * 0.014).astype(np.float32)
+    rgb = np.clip(rgb + fur_var[..., None], 0.0, 1.0)
+
+    # Subtle glowing Ori spirit swirl runes on flank & shoulder!
+    flank_d1 = np.abs((wz - 0.88) - 0.065 * np.sin((wx + 0.15) * 7.2))
+    flank_mask = np.clip((0.019 - flank_d1) / 0.019, 0.0, 1.0) * np.clip(1.0 - np.abs(wx + 0.06) / 0.54, 0.0, 1.0)
+    swirl_d2 = np.abs((wz - 0.87) + 0.05 * np.cos((wx - 0.36) * 9.5))
+    sh_mask = np.clip((0.015 - swirl_d2) / 0.015, 0.0, 1.0) * np.clip(1.0 - np.abs(wx - 0.36) / 0.18, 0.0, 1.0)
+    rune = np.clip(np.maximum(flank_mask, sh_mask) * 0.62, 0.0, 1.0)[..., None]
+    rgb = np.clip(rgb * (1.0 - rune * 0.38) + pal["rune"] * rune * 0.72, 0.0, 1.0)
+
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, :3] = rgb
+
+    img = bpy.data.images.new(f"fur_tex_{form}", width=size, height=size, alpha=False)
+    img.pixels.foreach_set(rgba.ravel())
+    img.pack()
+    return img
+
+
+def make_textured_mat(name: str, img: bpy.types.Image, roughness=0.68, em_color=None, em_str=0.0):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
-    vcol = nt.nodes.new("ShaderNodeVertexColor")
-    vcol.layer_name = "Col"
-    nt.links.new(vcol.outputs["Color"], bsdf.inputs["Base Color"])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = roughness
     if em_color and "Emission Color" in bsdf.inputs:
         bsdf.inputs["Emission Color"].default_value = em_color
@@ -78,21 +180,9 @@ def make_solid_mat(name, col, roughness=0.2, em=None, em_str=0.0):
     return mat
 
 
-def add_loft(
-    bm: bmesh.types.BMesh,
-    sections: List[Tuple[float, float, float, float, float]],
-    ring_verts: int = 16,
-    z_squash_bot: float = 1.0,
-    cap_round: bool = True,
-) -> List[bmesh.types.BMVert]:
-    """
-    Smooth oval anatomical tube along (cx, cy, cz, ry, rz).
-    Optional rounded hemisphere end-caps prevent sharp pinched tips!
-    """
-    rings: List[List[bmesh.types.BMVert]] = []
-    created: List[bmesh.types.BMVert] = []
+def add_loft(bm, sections, ring_verts=16, z_squash_bot=1.0, cap_round=True):
+    rings, created = [], []
     n = len(sections)
-
     for i, (cx, cy, cz, ry, rz) in enumerate(sections):
         c = Vector((cx, cy, cz))
         if i == 0:
@@ -117,20 +207,15 @@ def add_loft(
             ring.append(v)
             created.append(v)
         rings.append(ring)
-
     for i in range(n - 1):
         r0, r1 = rings[i], rings[i + 1]
         for k in range(ring_verts):
             k1 = (k + 1) % ring_verts
             bm.faces.new((r0[k], r0[k1], r1[k1], r1[k]))
-
-    # Smooth slightly-protruding end caps (eliminates pinched subsurf nipples!)
     t0 = (Vector(sections[1][:3]) - Vector(sections[0][:3])).normalized()
-    c0 = Vector(sections[0][:3]) - t0 * (min(sections[0][3], sections[0][4]) * (0.45 if cap_round else 0.05))
-    vc0 = bm.verts.new(c0)
+    vc0 = bm.verts.new(Vector(sections[0][:3]) - t0 * (min(sections[0][3], sections[0][4]) * (0.45 if cap_round else 0.06)))
     t1 = (Vector(sections[-1][:3]) - Vector(sections[-2][:3])).normalized()
-    c1 = Vector(sections[-1][:3]) + t1 * (min(sections[-1][3], sections[-1][4]) * (0.45 if cap_round else 0.05))
-    vc1 = bm.verts.new(c1)
+    vc1 = bm.verts.new(Vector(sections[-1][:3]) + t1 * (min(sections[-1][3], sections[-1][4]) * (0.45 if cap_round else 0.06)))
     created.extend([vc0, vc1])
     for k in range(ring_verts):
         k1 = (k + 1) % ring_verts
@@ -139,236 +224,183 @@ def add_loft(
     return created
 
 
-def assign_mat(bm, verts, mat_idx):
+def assign_mat(bm, verts, idx):
     vs = set(verts)
     for f in bm.faces:
         if all(v in vs for v in f.verts):
-            f.material_index = mat_idx
+            f.material_index = idx
 
 
-def mix_col(a, b, t):
-    t = max(0.0, min(1.0, t))
-    return tuple(a[i] + (b[i] - a[i]) * t for i in range(4))
-
-
-def paint_fox_vertex_colors(mesh: bpy.types.Mesh, form: str) -> None:
-    pal = {
-        "moonlit": {
-            "top": (0.94, 0.98, 1.0, 1.0),
-            "mid": (0.76, 0.90, 0.96, 1.0),
-            "shade": (0.44, 0.72, 0.86, 1.0),
-            "paw": (0.58, 0.82, 0.94, 1.0),
-            "tip": (1.0, 1.0, 1.0, 1.0),
-            "ear_tip": (0.54, 0.84, 0.96, 1.0),
-            "accent": (0.38, 0.82, 0.96, 1.0),
-        },
-        "frost": {
-            "top": (0.90, 0.95, 1.0, 1.0),
-            "mid": (0.72, 0.82, 0.94, 1.0),
-            "shade": (0.36, 0.56, 0.82, 1.0),
-            "paw": (0.28, 0.44, 0.68, 1.0),
-            "tip": (1.0, 1.0, 1.0, 1.0),
-            "ear_tip": (0.20, 0.36, 0.64, 1.0),
-            "accent": (0.14, 0.56, 0.92, 1.0),
-        },
-        "verdant": {
-            "top": (0.86, 0.92, 0.80, 1.0),
-            "mid": (0.64, 0.76, 0.60, 1.0),
-            "shade": (0.34, 0.48, 0.32, 1.0),
-            "paw": (0.16, 0.28, 0.16, 1.0),
-            "tip": (0.52, 0.92, 0.66, 1.0),
-            "ear_tip": (0.22, 0.58, 0.34, 1.0),
-            "accent": (0.18, 0.48, 0.26, 1.0),
-        },
-    }[form]
-
-    if "Col" in mesh.color_attributes:
-        mesh.color_attributes.remove(mesh.color_attributes["Col"])
-    ca = mesh.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
-
+def apply_side_uvs(mesh: bpy.types.Mesh) -> None:
+    uv_layer = mesh.uv_layers.new(name="UVMap")
     for poly in mesh.polygons:
-        is_accent = poly.material_index == 1
         for li in poly.loop_indices:
             v = mesh.vertices[mesh.loops[li].vertex_index].co
-            if is_accent:
-                # Subtle bright cyan-emerald gradient across scarf / leaf mantle
-                if form == "verdant":
-                    t_m = max(0.0, min(1.0, (v.z - 0.88) / 0.26))
-                    col = mix_col((0.12, 0.32, 0.18, 1.0), (0.42, 0.84, 0.54, 1.0), t_m)
-                else:
-                    t_s = max(0.0, min(1.0, (0.65 - v.x) / 0.95))
-                    col = mix_col((0.12, 0.48, 0.88, 1.0), (0.44, 0.88, 1.0, 1.0), t_s)
-            elif v.x < -0.66 and v.z > 0.45:
-                # Fluffy tail gradient -> luminous tip!
-                t_tail = max(0.0, min(1.0, (-0.66 - v.x) / 1.08))
-                col = mix_col(pal["mid"], pal["tip"], t_tail ** 1.35)
-            elif v.z > 1.34 and v.x > 0.48:
-                # Ear tip shading
-                t_ear = max(0.0, min(1.0, (v.z - 1.34) / 0.42))
-                col = mix_col(pal["top"], pal["ear_tip"], t_ear)
-            elif v.z < 0.34:
-                # Grounded paw shading
-                t_paw = max(0.0, min(1.0, (0.34 - v.z) / 0.32))
-                col = mix_col(pal["mid"], pal["paw"], t_paw)
-            else:
-                # Soft painterly top-down body shading (bright back, cool belly/chest shade!)
-                t_up = max(0.0, min(1.0, (v.z - 0.58) / 0.65))
-                col = mix_col(pal["shade"], pal["top"], t_up)
-                # Slightly brighten face & chest ruff!
-                if v.x > 0.48 and v.z > 0.82:
-                    col = mix_col(col, pal["top"], 0.45)
-            ca.data[li].color = col
+            u = max(0.002, min(0.998, (v.x + 1.80) / 3.15))
+            vv = max(0.002, min(0.998, v.z / 1.90))
+            uv_layer.data[li].uv = (u, vv)
 
 
 def create_fox_mesh_and_rig(form: str) -> Tuple[bpy.types.Object, bpy.types.Object]:
-    eye_col = {
-        "moonlit": (0.25, 0.94, 1.0, 1.0),
-        "frost": (0.26, 0.80, 1.0, 1.0),
-        "verdant": (0.34, 0.98, 0.56, 1.0),
-    }[form]
-    em_fur = {
-        "moonlit": ((0.46, 0.86, 1.0, 1.0), 0.14),
-        "frost": ((0.30, 0.68, 0.96, 1.0), 0.08),
-        "verdant": ((0.22, 0.72, 0.46, 1.0), 0.05),
-    }[form]
+    eye_col = {"moonlit": (0.22, 0.94, 1.0, 1.0), "frost": (0.22, 0.80, 1.0, 1.0), "verdant": (0.34, 0.98, 0.56, 1.0)}[form]
+    accent_col = {"moonlit": (0.44, 0.88, 0.98, 1.0), "frost": (0.14, 0.56, 0.94, 1.0), "verdant": (0.18, 0.52, 0.28, 1.0)}[form]
+    em_fur = {"moonlit": ((0.46, 0.88, 1.0, 1.0), 0.14), "frost": ((0.30, 0.70, 0.96, 1.0), 0.08), "verdant": ((0.24, 0.74, 0.48, 1.0), 0.06)}[form]
 
-    mat_fur = make_vertex_color_mat(f"{form}_fur", roughness=0.66, em_color=em_fur[0], em_str=em_fur[1])
-    mat_accent = make_vertex_color_mat(f"{form}_accent", roughness=0.52, em_color=eye_col, em_str=0.14)
-    mat_eye = make_solid_mat(f"{form}_eye", eye_col, roughness=0.08, em=eye_col, em_str=2.2)
-    mat_nose = make_solid_mat(f"{form}_nose", (0.10, 0.16, 0.22, 1.0), roughness=0.22)
-    mat_lash = make_solid_mat(f"{form}_lash", (0.10, 0.16, 0.24, 1.0), roughness=0.45)
+    fur_img = generate_painterly_fur_texture(form, size=512)
+    mat_fur = make_textured_mat(f"{form}_fur", fur_img, roughness=0.68, em_color=em_fur[0], em_str=em_fur[1])
+    mat_accent = make_solid_mat(f"{form}_accent", accent_col, roughness=0.52, em=accent_col, em_str=0.14)
+    mat_eye = make_solid_mat(f"{form}_eye", eye_col, roughness=0.08, em=eye_col, em_str=2.0)
+    mat_dark = make_solid_mat(f"{form}_dark", (0.06, 0.10, 0.15, 1.0), roughness=0.25)
+    mat_spec = make_solid_mat(f"{form}_spec", (1.0, 1.0, 1.0, 1.0), roughness=0.05, em=(1.0, 1.0, 1.0, 1.0), em_str=2.5)
 
     bm = bmesh.new()
+    part_groups: List[Tuple[List, str]] = []
 
-    # 1. Continuous lofted sleek feline spine -> fluffy chest -> rounded Ghibli/Ori skull -> dainty muzzle
-    body_secs = [
+    def track(verts, tag: str):
+        part_groups.append((verts, tag))
+        return verts
+
+    # 1. Sleek lofted spine -> chest -> cheek ruffs -> rounded skull -> dainty fox snout
+    assign_mat(bm, track(add_loft(bm, [
         (-0.66, 0.0, 0.84, 0.10, 0.11),
-        (-0.56, 0.0, 0.86, 0.165, 0.185),
-        (-0.42, 0.0, 0.87, 0.195, 0.215), # Muscular rounded haunches
-        (-0.22, 0.0, 0.83, 0.175, 0.19),
-        (-0.02, 0.0, 0.80, 0.15, 0.168),  # Graceful feline waist
-        (0.20, 0.0, 0.82, 0.18, 0.215),
-        (0.40, 0.0, 0.86, 0.205, 0.26),   # Deep plush chest
-        (0.57, 0.0, 0.96, 0.175, 0.21),   # Shoulder ruff
-        (0.69, 0.0, 1.11, 0.135, 0.145),  # Arched feline neck
-        (0.79, 0.0, 1.24, 0.18, 0.165),   # Wide cute fox cheek ruffs!
-        (0.90, 0.0, 1.27, 0.185, 0.165),  # Full rounded skull/forehead
-        (1.01, 0.0, 1.21, 0.10, 0.095),   # Soft muzzle bridge
-        (1.11, 0.0, 1.18, 0.062, 0.056),  # Dainty shorter fox snout!
+        (-0.56, 0.0, 0.86, 0.168, 0.188),
+        (-0.42, 0.0, 0.87, 0.198, 0.218),
+        (-0.22, 0.0, 0.83, 0.175, 0.192),
+        (-0.02, 0.0, 0.80, 0.148, 0.168),
+        (0.20, 0.0, 0.82, 0.182, 0.22),
+        (0.40, 0.0, 0.86, 0.208, 0.262),
+        (0.57, 0.0, 0.96, 0.178, 0.215),
+        (0.69, 0.0, 1.11, 0.138, 0.148),
+        (0.79, 0.0, 1.24, 0.192, 0.168), # Lush cheek ruffs!
+        (0.90, 0.0, 1.27, 0.188, 0.168),
+        (1.01, 0.0, 1.21, 0.10, 0.095),
+        (1.11, 0.0, 1.18, 0.062, 0.056),
         (1.18, 0.0, 1.175, 0.036, 0.034),
-    ]
-    assign_mat(bm, add_loft(bm, body_secs, ring_verts=16, z_squash_bot=0.92), 0)
+    ], ring_verts=16, z_squash_bot=0.92), "body"), 0)
 
-    # Sculpted fluffy chest ruff plume draping gracefully under chest!
-    chest_ruff = [
-        (0.44, 0.0, 0.72, 0.09, 0.10),
-        (0.55, 0.0, 0.80, 0.135, 0.135),
-        (0.66, 0.0, 0.95, 0.115, 0.11),
-        (0.69, 0.0, 1.07, 0.065, 0.06),
-    ]
-    assign_mat(bm, add_loft(bm, chest_ruff, ring_verts=12), 0)
+    # Fluffy sculpted chest mane & back cheek tuft wisps
+    assign_mat(bm, track(add_loft(bm, [
+        (0.42, 0.0, 0.69, 0.075, 0.08),
+        (0.54, 0.0, 0.78, 0.135, 0.13),
+        (0.65, 0.0, 0.93, 0.12, 0.11),
+        (0.69, 0.0, 1.07, 0.06, 0.06),
+    ], ring_verts=12), "body"), 0)
+    for ys in (-1.0, 1.0):
+        assign_mat(bm, track(add_loft(bm, [
+            (0.84, ys * 0.13, 1.21, 0.045, 0.065),
+            (0.74, ys * 0.18, 1.19, 0.036, 0.052),
+            (0.64, ys * 0.21, 1.17, 0.012, 0.018),
+        ], ring_verts=8), "body"), 0)
 
-    # Dark cute nose button
+    # Nose button
     nr = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.036)
     for v in nr["verts"]:
         v.co = Vector((v.co.x * 1.15 + 1.19, v.co.y * 1.05, v.co.z * 0.82 + 1.18))
-    assign_mat(bm, nr["verts"], 3)
+    assign_mat(bm, track(nr["verts"], "head"), 3)
 
-    # Expressive luminous almond eyes + dark upper eyelash rim!
+    # Multi-layered expressive almond eyes (iris + delicate lash + pupil + white catchlight!)
     for ys in (-1.0, 1.0):
-        er = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=8, radius=0.054)
+        er = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=8, radius=0.062)
         for v in er["verts"]:
-            v.co = Vector((v.co.x * 1.2 + 0.945, v.co.y * 0.56 + y_sign(ys) * 0.138, v.co.z * 0.88 + 1.275))
-        assign_mat(bm, er["verts"], 2)
+            v.co = Vector((v.co.x * 1.16 + 0.942, v.co.y * 0.52 + ys * 0.142, v.co.z * 0.92 + 1.278))
+        assign_mat(bm, track(er["verts"], "head"), 2)
 
-        lr = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.052)
+        pr = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.032)
+        for v in pr["verts"]:
+            v.co = Vector((v.co.x * 0.72 + 0.966, v.co.y * 0.46 + ys * 0.168, v.co.z * 1.04 + 1.276))
+        assign_mat(bm, track(pr["verts"], "head"), 3)
+
+        sr = bmesh.ops.create_uvsphere(bm, u_segments=6, v_segments=6, radius=0.015)
+        for v in sr["verts"]:
+            v.co = Vector((v.co.x + 0.976, v.co.y * 0.48 + ys * 0.176, v.co.z + 1.298))
+        assign_mat(bm, track(sr["verts"], "head"), 4)
+
+        # Delicate thin curved eyelash tucked cleanly over eye crown (no blocky angry bar)
+        lr = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.056)
         for v in lr["verts"]:
-            v.co = Vector((v.co.x * 1.26 + 0.942, v.co.y * 0.54 + ys * 0.136, v.co.z * 0.36 + 1.318))
-        assign_mat(bm, lr["verts"], 4)
+            tilt = (v.co.x) * 0.16
+            v.co = Vector((v.co.x * 1.14 + 0.938, v.co.y * 0.48 + ys * 0.146, v.co.z * 0.16 + 1.329 - tilt))
+        assign_mat(bm, track(lr["verts"], "head"), 3)
 
-    # Sculpted curved Spirit Fox ears (swept gracefully back so they read beautifully!)
-    ear_len = 0.42 if form == "moonlit" else 0.30
-    ear_back = 0.24 if form == "moonlit" else 0.12
-    for ys in (-1.0, 1.0):
-        e_secs = [
-            (0.82, ys * 0.095, 1.34, 0.055, 0.088),
+    # Swept sculpted ears
+    ear_len = 0.44 if form == "moonlit" else 0.31
+    ear_back = 0.25 if form == "moonlit" else 0.13
+    for s_tag, ys in (("ear_L", -1.0), ("ear_R", 1.0)):
+        assign_mat(bm, track(add_loft(bm, [
+            (0.82, ys * 0.095, 1.34, 0.056, 0.092),
             (0.82 - ear_back * 0.35, ys * 0.118, 1.34 + ear_len * 0.38, 0.042, 0.072),
             (0.82 - ear_back * 0.72, ys * 0.132, 1.34 + ear_len * 0.74, 0.026, 0.046),
             (0.82 - ear_back * 1.05, ys * 0.136, 1.34 + ear_len * 1.02, 0.012, 0.016),
-        ]
-        assign_mat(bm, add_loft(bm, e_secs, ring_verts=10), 1 if form == "verdant" else 0)
+        ], ring_verts=10), s_tag), 1 if form == "verdant" else 0)
 
-    # 2. Four muscular sculpted feline legs (tucked inside body width y = ±0.105/±0.112 -> ZERO stick plug-ins!)
-    for ys in (-1.0, 1.0):
+    # 2. Four muscular sculpted feline legs + soft fur feathers
+    for side, ys in (("L", -1.0), ("R", 1.0)):
         fy = ys * 0.108
-        f_secs = [
-            (0.41, fy, 0.88, 0.098, 0.125), # Broad blended scapula
-            (0.36, fy, 0.62, 0.074, 0.088), # Muscular elbow
-            (0.39, fy, 0.35, 0.056, 0.062), # Slender graceful forearm
-            (0.43, fy, 0.14, 0.046, 0.048), # Dainty wrist
-            (0.47, fy, 0.058, 0.060, 0.062),
-            (0.54, fy, 0.042, 0.062, 0.042),# Soft rounded feline paw!
-        ]
-        assign_mat(bm, add_loft(bm, f_secs, ring_verts=12, z_squash_bot=0.72), 0)
+        assign_mat(bm, track(add_loft(bm, [
+            (0.41, fy, 0.88, 0.10, 0.128),
+            (0.36, fy, 0.62, 0.076, 0.090),
+            (0.39, fy, 0.35, 0.056, 0.062),
+            (0.43, fy, 0.14, 0.046, 0.048),
+            (0.47, fy, 0.058, 0.062, 0.062),
+            (0.54, fy, 0.042, 0.064, 0.042),
+        ], ring_verts=12, z_squash_bot=0.72), f"front_{side}"), 0)
 
         hy = ys * 0.116
-        h_secs = [
-            (-0.44, hy, 0.88, 0.112, 0.155), # Muscular feline thigh
-            (-0.33, hy, 0.61, 0.086, 0.112), # Stifle/knee forward
-            (-0.56, hy, 0.35, 0.056, 0.064), # Digitigrade hock
-            (-0.53, hy, 0.14, 0.046, 0.048), # Slender metatarsus
-            (-0.49, hy, 0.058, 0.060, 0.062),
-            (-0.42, hy, 0.042, 0.064, 0.042),# Hind paw!
-        ]
-        assign_mat(bm, add_loft(bm, h_secs, ring_verts=12, z_squash_bot=0.72), 0)
+        assign_mat(bm, track(add_loft(bm, [
+            (-0.44, hy, 0.88, 0.116, 0.158),
+            (-0.33, hy, 0.61, 0.088, 0.114),
+            (-0.56, hy, 0.35, 0.058, 0.066),
+            (-0.53, hy, 0.14, 0.046, 0.048),
+            (-0.49, hy, 0.058, 0.062, 0.062),
+            (-0.42, hy, 0.042, 0.066, 0.042),
+        ], ring_verts=12, z_squash_bot=0.72), f"hind_{side}"), 0)
 
-    # 3. Lush continuous 5-segment fluffy Spirit Fox tail (rounded silky plume tip!)
-    tr = 0.28 if form == "frost" else 0.24 if form == "verdant" else 0.21
-    tl = 1.18 if form == "frost" else 1.14
-    t_secs = [
+    # 3. Lush 5-segment fluffy tail
+    tr = 0.28 if form == "frost" else 0.24 if form == "verdant" else 0.22
+    tl = 1.20 if form == "frost" else 1.16
+    assign_mat(bm, track(add_loft(bm, [
         (-0.54, 0.0, 0.84, 0.11, 0.12),
         (-0.54 - tl * 0.20, 0.0, 0.79, tr * 0.66, tr * 0.68),
-        (-0.54 - tl * 0.48, 0.0, 0.80, tr * 0.94, tr * 0.96),
+        (-0.54 - tl * 0.48, 0.0, 0.80, tr * 0.96, tr * 0.98),
         (-0.54 - tl * 0.74, 0.0, 0.88, tr * 0.76, tr * 0.74),
-        (-0.54 - tl * 0.91, 0.0, 0.96, tr * 0.40, tr * 0.38),
+        (-0.54 - tl * 0.91, 0.0, 0.96, tr * 0.42, tr * 0.40),
         (-0.54 - tl, 0.0, 1.02, tr * 0.16, tr * 0.15),
-    ]
-    assign_mat(bm, add_loft(bm, t_secs, ring_verts=14), 1 if form == "verdant" else 0)
+    ], ring_verts=14), "tail"), 1 if form == "verdant" else 0)
 
-    # 4. Form-specific sculpted accessories
+    # 4. Form-specific sculpted scarf / overlapping leaf mantle
     if form == "frost":
-        # Thick sculpted cozy azure neck scarf + soft wide billowing ribbon!
-        col_secs = [
-            (0.60, 0.0, 1.02, 0.195, 0.185),
-            (0.68, 0.0, 1.10, 0.20, 0.19),
-            (0.74, 0.0, 1.16, 0.175, 0.165),
-        ]
-        assign_mat(bm, add_loft(bm, col_secs, ring_verts=14), 1)
-        scarf_secs = [
-            (0.60, 0.0, 1.16, 0.12, 0.036),
-            (0.32, 0.0, 1.24, 0.14, 0.032),
-            (0.02, 0.0, 1.21, 0.125, 0.028),
-            (-0.28, 0.0, 1.27, 0.068, 0.020),
-        ]
-        assign_mat(bm, add_loft(bm, scarf_secs, ring_verts=10), 1)
-
+        assign_mat(bm, track(add_loft(bm, [
+            (0.60, 0.0, 1.02, 0.198, 0.188),
+            (0.68, 0.0, 1.10, 0.202, 0.192),
+            (0.74, 0.0, 1.16, 0.175, 0.168),
+        ], ring_verts=14), "body"), 1)
+        assign_mat(bm, track(add_loft(bm, [
+            (0.60, 0.0, 1.16, 0.125, 0.036),
+            (0.32, 0.0, 1.24, 0.145, 0.032),
+            (0.02, 0.0, 1.21, 0.128, 0.028),
+            (-0.28, 0.0, 1.27, 0.070, 0.020),
+        ], ring_verts=10), "scarf"), 1)
     elif form == "verdant":
-        # Sculpted layered overlapping mossy leaf-plates hugging back & shoulders!
-        for i, (lx, lz, w, h_l) in enumerate([
-            (0.56, 1.02, 0.215, 0.105),
-            (0.34, 0.95, 0.235, 0.12),
-            (0.08, 0.90, 0.215, 0.115),
-            (-0.18, 0.92, 0.205, 0.11),
-            (-0.42, 0.94, 0.185, 0.095),
-        ]):
-            plate = [
-                (lx - 0.14, 0.0, lz - 0.015, w * 0.65, h_l * 0.45),
-                (lx, 0.0, lz + 0.045, w, h_l * 0.52),
+        for lx, lz, w, h_l in [
+            (0.56, 1.02, 0.215, 0.11),
+            (0.34, 0.95, 0.238, 0.125),
+            (0.08, 0.90, 0.218, 0.115),
+            (-0.18, 0.92, 0.208, 0.11),
+            (-0.42, 0.94, 0.188, 0.10),
+        ]:
+            assign_mat(bm, track(add_loft(bm, [
+                (lx - 0.15, 0.0, lz - 0.015, w * 0.65, h_l * 0.45),
+                (lx, 0.0, lz + 0.05, w, h_l * 0.55),
                 (lx + 0.14, 0.0, lz + 0.025, w * 0.72, h_l * 0.42),
-            ]
-            assign_mat(bm, add_loft(bm, plate, ring_verts=12), 1)
+            ], ring_verts=12), "body"), 1)
 
     bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    vert_tags: Dict[int, str] = {}
+    for verts, tag in part_groups:
+        for v in verts:
+            vert_tags[v.index] = tag
+
     min_z = min(v.co.z for v in bm.verts)
     for v in bm.verts:
         v.co.z -= min_z
@@ -380,22 +412,12 @@ def create_fox_mesh_and_rig(form: str) -> Tuple[bpy.types.Object, bpy.types.Obje
 
     obj = bpy.data.objects.new(f"Fox_{form}", mesh)
     bpy.context.scene.collection.objects.link(obj)
-    for m in (mat_fur, mat_accent, mat_eye, mat_nose, mat_lash):
+    for m in (mat_fur, mat_accent, mat_eye, mat_dark, mat_spec):
         obj.data.materials.append(m)
     for poly in obj.data.polygons:
         poly.use_smooth = True
 
-    sub = obj.modifiers.new("Subsurf", "SUBSURF")
-    sub.levels = 1
-    sub.render_levels = 2
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.object.modifier_apply(modifier=sub.name)
-
-    # Paint rich smooth vertex colors AFTER Subsurf so gradients are ultra-silky!
-    paint_fox_vertex_colors(obj.data, form)
-
-    # Build 26-29 Bone Armature
+    # 26-29 Bone Armature
     arm_d = bpy.data.armatures.new(f"FoxArm_{form}")
     arm_o = bpy.data.objects.new(f"FoxArmature_{form}", arm_d)
     bpy.context.scene.collection.objects.link(arm_o)
@@ -419,30 +441,24 @@ def create_fox_mesh_and_rig(form: str) -> Tuple[bpy.types.Object, bpy.types.Obje
     mk("Chest", (0.34, 0, 0.86), (0.58, 0, 0.98), "Spine_02")
     mk("Neck", (0.58, 0, 0.98), (0.76, 0, 1.22), "Chest")
     mk("Head", (0.76, 0, 1.22), (1.14, 0, 1.20), "Neck")
-
     mk("Ear_L", (0.81, -0.10, 1.34), (0.82 - ear_back, -0.13, 1.34 + ear_len), "Head")
     mk("Ear_R", (0.81, 0.10, 1.34), (0.82 - ear_back, 0.13, 1.34 + ear_len), "Head")
 
-    t_pts = [
-        (-0.54, 0, 0.84),
-        (-0.54 - tl * 0.2, 0, 0.79),
-        (-0.54 - tl * 0.4, 0, 0.79),
-        (-0.54 - tl * 0.6, 0, 0.83),
-        (-0.54 - tl * 0.8, 0, 0.90),
-        (-0.54 - tl * 1.0, 0, 1.02),
-    ]
     for i in range(5):
-        mk(f"Tail_0{i + 1}", t_pts[i], t_pts[i + 1], "Pelvis" if i == 0 else f"Tail_0{i}")
+        t0, t1 = i * 0.2, (i + 1) * 0.2
+        z0 = 0.84 - 0.05 * math.sin(t0 * math.pi) + 0.20 * (t0 ** 2)
+        z1 = 0.84 - 0.05 * math.sin(t1 * math.pi) + 0.20 * (t1 ** 2)
+        mk(f"Tail_0{i + 1}", (-0.54 - tl * t0, 0, z0), (-0.54 - tl * t1, 0, z1), "Pelvis" if i == 0 else f"Tail_0{i}")
 
     for s, ys in [("L", -1.0), ("R", 1.0)]:
         fy = ys * 0.108
-        mk(f"FrontUpper_{s}", (0.41, fy, 0.88), (0.36, fy, 0.60), "Chest")
-        mk(f"FrontLower_{s}", (0.36, fy, 0.60), (0.43, fy, 0.14), f"FrontUpper_{s}")
-        mk(f"FrontPaw_{s}", (0.43, fy, 0.14), (0.55, fy, 0.02), f"FrontLower_{s}")
+        mk(f"FrontUpper_{s}", (0.41, fy, 0.88), (0.36, fy, 0.56), "Chest")
+        mk(f"FrontLower_{s}", (0.36, fy, 0.56), (0.43, fy, 0.12), f"FrontUpper_{s}")
+        mk(f"FrontPaw_{s}", (0.43, fy, 0.12), (0.55, fy, 0.02), f"FrontLower_{s}")
         hy = ys * 0.116
-        mk(f"HindUpper_{s}", (-0.44, hy, 0.88), (-0.33, hy, 0.60), "Pelvis")
-        mk(f"HindLower_{s}", (-0.33, hy, 0.60), (-0.53, hy, 0.14), f"HindUpper_{s}")
-        mk(f"HindPaw_{s}", (-0.53, hy, 0.14), (-0.40, hy, 0.02), f"HindLower_{s}")
+        mk(f"HindUpper_{s}", (-0.44, hy, 0.88), (-0.33, hy, 0.58), "Pelvis")
+        mk(f"HindLower_{s}", (-0.33, hy, 0.58), (-0.53, hy, 0.12), f"HindUpper_{s}")
+        mk(f"HindPaw_{s}", (-0.53, hy, 0.12), (-0.40, hy, 0.02), f"HindLower_{s}")
 
     if form == "frost":
         mk("Scarf_01", (0.60, 0, 1.16), (0.32, 0, 1.24), "Chest")
@@ -453,8 +469,6 @@ def create_fox_mesh_and_rig(form: str) -> Tuple[bpy.types.Object, bpy.types.Obje
     bpy.ops.object.mode_set(mode="OBJECT")
 
     obj.parent = arm_o
-    am = obj.modifiers.new("Armature", "ARMATURE")
-    am.object = arm_o
     vgs = {n: obj.vertex_groups.new(name=n) for n in segs}
 
     def sd(p, a, b):
@@ -467,268 +481,351 @@ def create_fox_mesh_and_rig(form: str) -> Tuple[bpy.types.Object, bpy.types.Obje
     tails = [f"Tail_0{i}" for i in range(1, 6)]
     scarfs = ["Scarf_01", "Scarf_02", "Scarf_03"] if form == "frost" else []
 
+    # Assign exact part-locked weights on base mesh BEFORE Subsurf (ZERO belly spikes forever!)
     for v in obj.data.vertices:
         p = v.co
-        # STRICT region lock (`abs(p.y) > 0.032` and `p.z < 0.64`) eliminates belly spike pulls 100%!
-        if p.x < -0.60 and p.z > 0.45:
-            cand, sig = tails, 0.24
-        elif form == "frost" and p.z > 1.15 and -0.35 < p.x < 0.60:
+        tag = vert_tags.get(v.index, "body")
+        if tag == "head":
+            vgs["Head"].add([v.index], 1.0, "REPLACE")
+            continue
+        if tag == "ear_L":
+            vgs["Ear_L"].add([v.index], 1.0, "REPLACE")
+            continue
+        if tag == "ear_R":
+            vgs["Ear_R"].add([v.index], 1.0, "REPLACE")
+            continue
+        if tag == "tail":
+            cand, sig = (["Pelvis"] + tails if p.x > -0.62 else tails), 0.24
+        elif tag == "scarf":
             cand, sig = scarfs, 0.16
-        elif p.z > 1.35 and 0.42 < p.x < 0.88:
-            cand, sig = (["Ear_L"] if p.y < 0 else ["Ear_R"]), 0.16
-        elif p.z < 0.64 and abs(p.y) > 0.032 and p.x >= 0.10:
-            s = "L" if p.y < 0 else "R"
-            cand, sig = [f"FrontUpper_{s}", f"FrontLower_{s}", f"FrontPaw_{s}"], 0.14
-        elif p.z < 0.64 and abs(p.y) > 0.032 and p.x < 0.10:
-            s = "L" if p.y < 0 else "R"
-            cand, sig = [f"HindUpper_{s}", f"HindLower_{s}", f"HindPaw_{s}"], 0.15
+        elif tag in ("front_L", "front_R"):
+            s = tag[-1]
+            cand, sig = ([f"FrontUpper_{s}", f"FrontLower_{s}", f"FrontPaw_{s}"] + (["Chest"] if p.z > 0.72 else [])), 0.14
+        elif tag in ("hind_L", "hind_R"):
+            s = tag[-1]
+            cand, sig = ([f"HindUpper_{s}", f"HindLower_{s}", f"HindPaw_{s}"] + (["Pelvis"] if p.z > 0.72 else [])), 0.15
         else:
             cand, sig = list(spine), 0.24
-
         ws = sorted([(n, math.exp(-((sd(p, *segs[n]) / sig) ** 2))) for n in cand], key=lambda x: x[1], reverse=True)[:3]
         tot = sum(w for _, w in ws) or 1.0
         for n, w in ws:
             if w / tot > 0.01:
                 vgs[n].add([v.index], w / tot, "REPLACE")
 
+    # Subsurf smoothly interpolates the exact part-locked vertex groups!
+    sub = obj.modifiers.new("Subsurf", "SUBSURF")
+    sub.levels = 1
+    sub.render_levels = 2
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=sub.name)
+
+    am = obj.modifiers.new("Armature", "ARMATURE")
+    am.object = arm_o
+    apply_side_uvs(obj.data)
     return arm_o, obj
 
 
-def y_sign(v: float) -> float:
-    return v
-
-
-def build_fox_animations(arm_obj: bpy.types.Object, form: str) -> None:
-    bpy.context.view_layer.objects.active = arm_obj
+def build_fox_animations(arm_o: bpy.types.Object, form: str) -> None:
+    """
+    Bake 10 silky 30fps clips at STEP=1 using real Analytical 2-Bone Foot-Target IK!
+    Paws plant strictly flat on Z = 0.00 during stance, curl gracefully on swing lift,
+    and the entire spine coils & stretches organically like a real cat/cheetah!
+    """
+    bpy.context.view_layer.objects.active = arm_o
     bpy.ops.object.mode_set(mode="POSE")
-    pbones = arm_obj.pose.bones
-    r3 = {pb.name: pb.bone.matrix_local.to_3x3() for pb in pbones}
-    for pb in pbones:
+    pbs = arm_o.pose.bones
+    r3 = {pb.name: pb.bone.matrix_local.to_3x3() for pb in pbs}
+    rest_ang: Dict[str, float] = {}
+    bone_len: Dict[str, float] = {}
+    for pb in pbs:
         pb.rotation_mode = "QUATERNION"
+        v = pb.bone.tail_local - pb.bone.head_local
+        rest_ang[pb.name] = math.atan2(v.x, -v.z) # 0 = straight down -Z, + = forward +X
+        bone_len[pb.name] = v.length
 
-    def rot(name, ry, rz=0.0):
-        pb = pbones.get(name)
+    def set_rot_y(name: str, ry: float, rz: float = 0.0) -> None:
+        pb = pbones_get(name)
         if not pb:
             return
         m = Matrix.Rotation(ry, 3, "Y") @ Matrix.Rotation(rz, 3, "Z")
         pb.rotation_quaternion = (r3[name].inverted() @ m @ r3[name]).to_quaternion()
 
-    def loc(dx=0.0, dy=0.0, dz=0.0):
-        pbones["Pelvis"].location = r3["Pelvis"].inverted() @ Vector((dx, dy, dz))
+    def pbones_get(n):
+        return pbs.get(n)
 
-    def reset():
-        for pb in pbones:
+    def set_loc(dx=0.0, dy=0.0, dz=0.0) -> None:
+        pbs["Pelvis"].location = r3["Pelvis"].inverted() @ Vector((dx, dy, dz))
+
+    def reset() -> None:
+        for pb in pbs:
             pb.rotation_quaternion = Quaternion((1, 0, 0, 0))
             pb.location = Vector((0, 0, 0))
 
-    def key(f):
-        for pb in pbones:
+    def key(f: int) -> None:
+        for pb in pbs:
             pb.keyframe_insert(data_path="rotation_quaternion", frame=f)
-        pbones["Pelvis"].keyframe_insert(data_path="location", frame=f)
+        pbs["Pelvis"].keyframe_insert(data_path="location", frame=f)
 
-    def push(name, frames, fn):
+    def solve_2bone_ik_xz(kind: str, side: str, tx: float, tz: float, parent_world_y: float, paw_world_ang: float) -> None:
+        """
+        Exact analytical 2-bone IK in XZ plane using REAL animated socket position!
+        bend_sign: Front elbow bends BACK (-1), Hind knee/stifle bends FORWARD (+1).
+        """
+        u_name = f"{kind}Upper_{side}"
+        l_name = f"{kind}Lower_{side}"
+        p_name = f"{kind}Paw_{side}"
+        L1 = bone_len[u_name]
+        L2 = bone_len[l_name]
+
+        sock = arm_o.matrix_world @ pbs[u_name].head
+        dx = tx - sock.x
+        dz = tz - sock.z
+        d = max(abs(L1 - L2) + 0.02, min(L1 + L2 - 0.015, math.hypot(dx, dz)))
+        base = math.atan2(dx, -dz)
+        cos_a = max(-1.0, min(1.0, (L1 * L1 + d * d - L2 * L2) / (2.0 * L1 * d)))
+        a = math.acos(cos_a)
+        bend_sign = -1.0 if kind == "Front" else 1.0
+        ang_u = base + bend_sign * a
+        mx = sock.x + L1 * math.sin(ang_u)
+        mz = sock.z - L1 * math.cos(ang_u)
+        ang_l = math.atan2(tx - mx, -(tz - mz))
+
+        # World-Y sign: theta = -(ang - rest_ang)
+        wy_u = -(ang_u - rest_ang[u_name])
+        wy_l = -(ang_l - rest_ang[l_name])
+        wy_p = -(paw_world_ang - rest_ang[p_name])
+
+        set_rot_y(u_name, wy_u - parent_world_y)
+        set_rot_y(l_name, wy_l - wy_u)
+        set_rot_y(p_name, wy_p - wy_l)
+
+    def foot_traj(u: float, center_x: float, stride: float, lift_h: float, stance_end: float, is_front: bool) -> Tuple[float, float, float]:
+        """Ground-locked foot trajectory with elastic toe-roll & graceful cat paw curl!"""
+        u = u % 1.0
+        x_front = center_x + stride * 0.5
+        x_back = center_x - stride * 0.5
+        if u < stance_end:
+            s = u / stance_end
+            px = x_front + (x_back - x_front) * s
+            # Tiny toe push-off lift in final 14% of stance
+            pz = 0.08 + (max(0.0, (s - 0.86) / 0.14) * 0.06)
+            paw_ang = 1.48 - max(0.0, (s - 0.82) / 0.18) * 0.55
+            return px, pz, paw_ang
+        s = (u - stance_end) / (1.0 - stance_end)
+        ease = 0.5 - 0.5 * math.cos(s * math.pi)
+        px = x_back + (x_front - x_back) * ease
+        pz = 0.08 + math.sin(s * math.pi) * lift_h
+        # Graceful relaxed cat wrist/paw droop curling downward while lifted!
+        paw_ang = 1.48 - math.sin(s * math.pi) * (0.95 if is_front else 0.72)
+        return px, pz, paw_ang
+
+    def tail(base: float, wave: float, phase: float) -> None:
+        for i in range(5):
+            set_rot_y(f"Tail_0{i + 1}", base + math.sin(phase - i * 0.58) * wave * (0.65 + i * 0.16))
+
+    def scarf(wave: float, phase: float) -> None:
+        if form == "frost":
+            for i in range(3):
+                set_rot_y(f"Scarf_0{i + 1}", math.sin(phase - i * 0.72) * wave * (0.72 + i * 0.25))
+
+    def apply_spine(pel: float, s1: float, s2: float, ch: float, nk: float, hd: float, pel_z: float = 0.0, pel_x: float = 0.0, yaw: float = 0.0):
+        set_loc(dx=pel_x, dz=pel_z)
+        set_rot_y("Pelvis", pel, yaw * 0.4)
+        set_rot_y("Spine_01", s1, yaw * 0.3)
+        set_rot_y("Spine_02", s2, yaw * 0.3)
+        set_rot_y("Chest", ch)
+        set_rot_y("Neck", nk)
+        set_rot_y("Head", hd)
+        bpy.context.view_layer.update()
+        return pel, pel + s1 + s2 + ch
+
+    def push(name: str, frames: int, fn) -> None:
         act = bpy.data.actions.new(name)
-        if not arm_obj.animation_data:
-            arm_obj.animation_data_create()
-        arm_obj.animation_data.action = act
-        for f in range(0, frames + 1, 2 if frames > 24 else 1):
+        if not arm_o.animation_data:
+            arm_o.animation_data_create()
+        arm_o.animation_data.action = act
+        # Bake EVERY single frame (step=1) for liquid-smooth 30fps IK curves!
+        for f in range(0, frames + 1):
             reset()
             fn(f / max(1, frames))
             key(f)
-        reset()
-        fn(1.0)
-        key(frames)
-        trk = arm_obj.animation_data.nla_tracks.new()
+        trk = arm_o.animation_data.nla_tracks.new()
         trk.name = name
         st = trk.strips.new(name, 0, act)
         st.action_frame_start = 0
         st.action_frame_end = frames
-        arm_obj.animation_data.action = None
+        arm_o.animation_data.action = None
 
-    def feline_leg(phase, is_f, gallop=False):
-        u = ((phase % math.tau) + math.tau) % math.tau / math.tau
-        se = 0.44 if gallop else 0.60
-        fwd = (-0.60 if is_f else -0.48) if gallop else (-0.34 if is_f else -0.28)
-        bck = (0.54 if is_f else 0.66) if gallop else (0.30 if is_f else 0.34)
-        if u < se:
-            s = u / se
-            up = fwd + (bck - fwd) * s
-            return up, math.sin(s * math.pi) * (-0.08 if is_f else 0.08), -up * 0.42
-        s = (u - se) / (1.0 - se)
-        up = bck + (fwd - bck) * (0.5 - 0.5 * math.cos(s * math.pi))
-        lf = math.sin(s * math.pi)
-        return up, (0.68 if is_f else 0.80) * lf * (1.0 if gallop else 0.68), (0.72 if is_f else 0.56) * lf * (1.0 if gallop else 0.72)
-
-    def tail(base, wave, phase):
-        for i in range(5):
-            rot(f"Tail_0{i + 1}", base + math.sin(phase - i * 0.55) * wave * (0.65 + i * 0.14))
-
-    def scarf(wave, phase):
-        if form == "frost":
-            for i in range(3):
-                rot(f"Scarf_0{i + 1}", math.sin(phase - i * 0.7) * wave * (0.7 + i * 0.25))
-
+    # 1. Idle (60f): living chest breath, curious head tilt, ear twitch, languid S-wave tail
     def anim_idle(t):
         p = t * math.tau
-        loc(dz=math.sin(p) * 0.015)
-        rot("Spine_01", math.sin(p - 0.3) * 0.025)
-        rot("Chest", math.sin(p) * 0.03)
-        rot("Neck", -math.sin(p) * 0.025)
-        rot("Head", math.sin(p * 0.5) * 0.03)
-        rot("Ear_L", math.sin(p * 2.0) * 0.06)
-        rot("Ear_R", math.sin(p * 2.0 + 0.4) * 0.05)
-        tail(0.08, 0.12, p)
-        scarf(0.14, p)
+        pel_y, ch_y = apply_spine(
+            math.sin(p) * 0.025,
+            math.sin(p - 0.4) * 0.035,
+            math.sin(p - 0.8) * 0.035,
+            -math.sin(p - 0.3) * 0.04,
+            -math.sin(p) * 0.035,
+            math.sin(p * 0.5) * 0.06,
+            pel_z=math.sin(p) * 0.018,
+        )
+        set_rot_y("Ear_L", math.sin(p * 2.0) * 0.08 + max(0.0, math.sin(p * 3.0 - 1.2)) * 0.14)
+        set_rot_y("Ear_R", math.sin(p * 2.0 + 0.5) * 0.07)
+        # All 4 paws locked rock-solid on ground Z = 0.08!
+        solve_2bone_ik_xz("Front", "L", 0.44, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Front", "R", 0.39, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Hind", "L", -0.49, 0.08, pel_y, 1.48)
+        solve_2bone_ik_xz("Hind", "R", -0.43, 0.08, pel_y, 1.48)
+        tail(0.10, 0.16, p)
+        scarf(0.16, p)
 
+    # 2. Prowl (36f): True silky 4-beat feline lateral-sequence walk (BL -> FL -> BR -> FR!)
     def anim_prowl(t):
         p = t * math.tau
-        loc(dz=math.sin(p * 2.0) * 0.022 - 0.02)
-        rot("Pelvis", math.sin(p) * 0.04, math.cos(p) * 0.03)
-        rot("Spine_01", -math.sin(p - 0.3) * 0.05)
-        rot("Spine_02", math.sin(p - 0.6) * 0.05)
-        rot("Chest", -math.sin(p - 0.9) * 0.04)
-        rot("Neck", 0.08 + math.sin(p * 2.0) * 0.025)
-        rot("Head", -0.06)
-        for k, s, ph, is_f in [("Hind", "L", p, False), ("Front", "L", p + 1.57, True), ("Hind", "R", p + 3.14, False), ("Front", "R", p + 4.71, True)]:
-            u, lo, pw = feline_leg(ph, is_f, False)
-            rot(f"{k}Upper_{s}", u)
-            rot(f"{k}Lower_{s}", lo)
-            rot(f"{k}Paw_{s}", pw)
-        tail(0.10, 0.16, p)
-        scarf(0.20, p * 2.0)
+        pel_y, ch_y = apply_spine(
+            math.sin(p) * 0.07,
+            -math.sin(p - 0.4) * 0.09,
+            math.sin(p - 0.8) * 0.08,
+            -math.sin(p - 1.1) * 0.07,
+            0.12 + math.sin(p * 2.0) * 0.04,
+            -0.08 - math.sin(p * 2.0) * 0.03,
+            pel_z=math.sin(p * 2.0) * 0.038 - 0.06,
+            yaw=math.cos(p) * 0.06,
+        )
+        set_rot_y("Ear_L", 0.08 + math.sin(p * 2.0) * 0.05)
+        set_rot_y("Ear_R", 0.08 + math.sin(p * 2.0 + 0.5) * 0.05)
+        for kind, side, u_off, cx, is_f in [
+            ("Hind", "L", 0.00, -0.46, False),
+            ("Front", "L", 0.25, 0.42, True),
+            ("Hind", "R", 0.50, -0.46, False),
+            ("Front", "R", 0.75, 0.42, True),
+        ]:
+            px, pz, pa = foot_traj(t + u_off, cx, 0.62, 0.22, 0.62, is_f)
+            solve_2bone_ik_xz(kind, side, px, pz, ch_y if is_f else pel_y, pa)
+        tail(0.14, 0.22, p)
+        scarf(0.24, p * 2.0)
 
+    # 3. Run (24f): True biomechanical fox/cheetah gallop!
+    #    p = pi/2  (coil = +1): CONVEX rainbow arch UP, paws tucked gracefully under body!
+    #    p = 3pi/2 (coil = -1): SLEEK stretched flight, front reaches forward & hind launches back!
     def anim_run(t):
         p = t * math.tau
-        loc(dz=math.sin(p) * 0.09 + 0.03)
-        rot("Pelvis", math.sin(p) * 0.20)
-        rot("Spine_01", -math.sin(p - 0.25) * 0.18)
-        rot("Spine_02", -math.sin(p - 0.5) * 0.15)
-        rot("Chest", math.sin(p - 0.75) * 0.12)
-        rot("Neck", -0.09 - math.sin(p) * 0.07)
-        rot("Head", 0.07 + math.sin(p) * 0.05)
-        rot("Ear_L", 0.14 + math.sin(p) * 0.08)
-        rot("Ear_R", 0.14 + math.sin(p + 0.3) * 0.08)
-        for k, s, ph, is_f in [("Front", "L", p, True), ("Front", "R", p - 0.5, True), ("Hind", "L", p + 3.14, False), ("Hind", "R", p + 2.64, False)]:
-            u, lo, pw = feline_leg(ph, is_f, True)
-            rot(f"{k}Upper_{s}", u)
-            rot(f"{k}Lower_{s}", lo)
-            rot(f"{k}Paw_{s}", pw)
-        tail(-0.04, 0.20, p)
-        scarf(0.28, p * 1.5)
+        coil = math.sin(p)
+        pel_y, ch_y = apply_spine(
+            -coil * 0.22,
+            coil * 0.14,
+            coil * 0.16,
+            coil * 0.12,
+            -0.10 - coil * 0.24,
+            0.06 + coil * 0.08,
+            pel_z=0.06 - coil * 0.05 + max(0.0, -coil) * 0.05,
+        )
+        set_rot_y("Ear_L", 0.26 + coil * 0.08)
+        set_rot_y("Ear_R", 0.26 + coil * 0.06)
+        # Front legs lead forward on stretch (sin<0) & gather back under chest on coil (sin>0)
+        for side, ph_off in [("L", 0.0), ("R", 0.14)]:
+            pf = p - ph_off
+            px = 0.50 - 0.36 * math.sin(pf)
+            pz = 0.08 + 0.18 * (0.5 - 0.5 * math.cos(pf)) + 0.08 * max(0.0, -math.sin(pf))
+            pa = 1.48 - 0.65 * max(0.0, -math.cos(pf)) + 0.28 * max(0.0, -math.sin(pf))
+            solve_2bone_ik_xz("Front", side, px, pz, ch_y, pa)
+        # Hind legs tuck forward under belly on coil (sin>0) & launch powerfully back on stretch (sin<0)
+        for side, ph_off in [("L", 0.0), ("R", 0.14)]:
+            ph = p - ph_off
+            px = -0.46 + 0.36 * math.sin(ph)
+            pz = 0.08 + 0.14 * (0.5 + 0.5 * math.cos(ph)) + 0.10 * max(0.0, -math.sin(ph))
+            pa = 1.48 + 0.55 * max(0.0, -math.sin(ph)) - 0.40 * max(0.0, math.cos(ph))
+            solve_2bone_ik_xz("Hind", side, px, pz, pel_y, pa)
+        tail(0.04 + coil * 0.12, 0.22, p)
+        scarf(0.32, p * 1.4)
 
+    # 4. Crouch (30f): Sleek low hunting cat stalk
     def anim_crouch(t):
         p = t * math.tau
-        loc(dz=-0.24 + math.sin(p) * 0.01)
-        rot("Pelvis", 0.10)
-        rot("Spine_01", -0.06)
-        rot("Chest", 0.12)
-        rot("Neck", -0.18)
-        rot("Head", 0.06)
-        for s in ("L", "R"):
-            rot(f"FrontUpper_{s}", -0.42)
-            rot(f"FrontLower_{s}", 0.58)
-            rot(f"FrontPaw_{s}", -0.14)
-            rot(f"HindUpper_{s}", 0.40)
-            rot(f"HindLower_{s}", -0.54)
-            rot(f"HindPaw_{s}", 0.14)
-        tail(-0.06, 0.18, p * 2.0)
-        scarf(0.10, p)
+        pel_y, ch_y = apply_spine(0.12, -0.06, -0.06, 0.14, -0.22, 0.08, pel_z=-0.28 + math.sin(p) * 0.015)
+        solve_2bone_ik_xz("Front", "L", 0.54, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Front", "R", 0.44, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Hind", "L", -0.56, 0.08, pel_y, 1.48)
+        solve_2bone_ik_xz("Hind", "R", -0.44, 0.08, pel_y, 1.48)
+        tail(-0.06, 0.22, p * 2.0)
+        scarf(0.12, p)
 
+    # 5. Jump (18f): Explosive upward feline leap!
     def anim_jump(t):
-        loc(dz=0.06)
-        rot("Pelvis", -0.30)
-        rot("Spine_01", 0.08)
-        rot("Chest", -0.06)
-        rot("Neck", 0.10)
-        rot("Head", 0.10)
-        for s, off in [("L", 0.0), ("R", 0.18)]:
-            rot(f"FrontUpper_{s}", -0.64 + off)
-            rot(f"FrontLower_{s}", 0.28)
-            rot(f"FrontPaw_{s}", 0.42)
-            rot(f"HindUpper_{s}", 0.68 - off)
-            rot(f"HindLower_{s}", 0.16)
-            rot(f"HindPaw_{s}", -0.28)
-        tail(-0.18, 0.08, t * math.pi)
-        scarf(0.24, t * math.tau)
+        pel_y, ch_y = apply_spine(-0.34, 0.08, 0.08, -0.06, 0.12, 0.14, pel_z=0.10)
+        solve_2bone_ik_xz("Front", "L", 0.86, 0.42, ch_y, 0.72)
+        solve_2bone_ik_xz("Front", "R", 0.72, 0.34, ch_y, 0.82)
+        solve_2bone_ik_xz("Hind", "L", -1.04, 0.22, pel_y, 2.15)
+        solve_2bone_ik_xz("Hind", "R", -0.92, 0.28, pel_y, 2.05)
+        tail(-0.22, 0.10, t * math.pi)
+        scarf(0.28, t * math.tau)
 
+    # 6. Fall (20f): Arched descent reaching paws down to land
     def anim_fall(t):
         p = t * math.tau
-        rot("Pelvis", 0.22)
-        rot("Spine_01", -0.12)
-        rot("Chest", 0.10)
-        rot("Neck", -0.10)
-        for s, off in [("L", 0.0), ("R", 0.14)]:
-            rot(f"FrontUpper_{s}", -0.36 + off)
-            rot(f"FrontLower_{s}", 0.08)
-            rot(f"HindUpper_{s}", -0.16 + off)
-            rot(f"HindLower_{s}", 0.22)
-        tail(0.26, 0.12, p)
-        scarf(0.26, p)
+        pel_y, ch_y = apply_spine(0.26, -0.14, -0.10, 0.12, -0.14, 0.04, pel_z=0.04)
+        solve_2bone_ik_xz("Front", "L", 0.62, 0.08, ch_y, 1.15)
+        solve_2bone_ik_xz("Front", "R", 0.50, 0.14, ch_y, 1.25)
+        solve_2bone_ik_xz("Hind", "L", -0.36, 0.14, pel_y, 1.15)
+        solve_2bone_ik_xz("Hind", "R", -0.48, 0.20, pel_y, 1.22)
+        tail(0.28, 0.14, p)
+        scarf(0.30, p)
 
+    # 7. Land (16f): Deep cushioned feline absorption dip!
     def anim_land(t):
         k = math.sin(t * math.pi)
-        loc(dz=-0.20 * k)
-        rot("Spine_01", 0.10 * k)
-        rot("Chest", -0.08 * k)
-        for s in ("L", "R"):
-            rot(f"FrontUpper_{s}", -0.32 * k)
-            rot(f"FrontLower_{s}", 0.42 * k)
-            rot(f"HindUpper_{s}", 0.32 * k)
-            rot(f"HindLower_{s}", -0.40 * k)
-        tail(0.08, 0.14, t * math.tau)
+        pel_y, ch_y = apply_spine(0.08 * k, 0.12 * k, 0.06 * k, -0.10 * k, -0.06 * k, 0.08 * k, pel_z=-0.30 * k)
+        solve_2bone_ik_xz("Front", "L", 0.48, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Front", "R", 0.42, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Hind", "L", -0.48, 0.08, pel_y, 1.48)
+        solve_2bone_ik_xz("Hind", "R", -0.42, 0.08, pel_y, 1.48)
+        tail(0.10, 0.22, t * math.tau)
 
+    # 8. WallSlide (24f): Agile trunk cling
     def anim_wall(t):
         p = t * math.tau
-        rot("Pelvis", 0.85)
-        rot("Spine_01", -0.18)
-        rot("Chest", -0.22)
-        rot("Head", -0.18)
-        for s in ("L", "R"):
-            rot(f"FrontUpper_{s}", -0.72)
-            rot(f"HindUpper_{s}", -0.35)
-        tail(-0.28, 0.10, p)
+        pel_y, ch_y = apply_spine(0.88, -0.18, -0.16, -0.16, -0.18, -0.10, pel_z=0.05)
+        solve_2bone_ik_xz("Front", "L", 0.56, 1.18, ch_y, 0.3)
+        solve_2bone_ik_xz("Front", "R", 0.50, 1.08, ch_y, 0.35)
+        solve_2bone_ik_xz("Hind", "L", -0.10, 0.42, pel_y, 0.5)
+        solve_2bone_ik_xz("Hind", "R", -0.18, 0.34, pel_y, 0.55)
+        tail(-0.30, 0.12, p)
 
+    # 9. Dash (16f): Horizontal streaking pounce!
     def anim_dash(t):
         p = t * math.tau
-        loc(dz=-0.06)
-        rot("Spine_01", -0.06)
-        rot("Chest", 0.08)
-        rot("Neck", 0.12)
-        rot("Head", -0.08)
-        for s in ("L", "R"):
-            rot(f"FrontUpper_{s}", -0.82)
-            rot(f"FrontLower_{s}", 0.12)
-            rot(f"HindUpper_{s}", 0.84)
-            rot(f"HindLower_{s}", 0.16)
-        tail(-0.02, 0.10, p * 2.0)
-        scarf(0.28, p * 2.0)
+        pel_y, ch_y = apply_spine(-0.14, -0.06, -0.04, 0.10, 0.14, -0.08, pel_z=-0.06)
+        solve_2bone_ik_xz("Front", "L", 0.96, 0.48, ch_y, 0.65)
+        solve_2bone_ik_xz("Front", "R", 0.84, 0.44, ch_y, 0.72)
+        solve_2bone_ik_xz("Hind", "L", -1.10, 0.34, pel_y, 2.25)
+        solve_2bone_ik_xz("Hind", "R", -0.98, 0.38, pel_y, 2.15)
+        tail(-0.04, 0.12, p * 2.0)
+        scarf(0.32, p * 2.0)
 
+    # 10. Attack (22f): Coiled crouch anticipation -> 3D torso twist -> sweeping 215° tail whip!
     def anim_attack(t):
         if t < 0.25:
             k = t / 0.25
-            loc(dz=-0.16 * k)
-            rot("Pelvis", -0.18 * k)
-            rot("Spine_01", 0.14 * k)
+            pel_y, ch_y = apply_spine(-0.20 * k, 0.16 * k, 0.12 * k, -0.10 * k, -0.08 * k, 0.08 * k, pel_z=-0.20 * k, yaw=-0.42 * k)
             for i in range(5):
-                rot(f"Tail_0{i + 1}", -0.18 * k)
+                set_rot_y(f"Tail_0{i + 1}", -0.22 * k)
         elif t < 0.65:
             k = (t - 0.25) / 0.40
             ease = 1.0 - (1.0 - k) ** 3
-            loc(dz=-0.05)
-            rot("Pelvis", 0.22 * ease)
-            rot("Spine_01", -0.12 * ease)
-            rot("Chest", -0.08 * ease)
-            rot("Tail_01", -0.18 + 2.45 * ease)
-            rot("Tail_02", 0.28 * ease)
-            rot("Tail_03", 0.22 * ease)
-            rot("Tail_04", 0.18 * ease)
-            rot("Tail_05", 0.14 * ease)
+            pel_y, ch_y = apply_spine(0.28 * ease, -0.16 * ease, -0.12 * ease, 0.08 * ease, 0.10 * ease, -0.08 * ease, pel_z=-0.04, yaw=-0.42 + 0.88 * ease)
+            set_rot_y("Tail_01", -0.22 + 2.65 * ease)
+            for i in range(2, 6):
+                set_rot_y(f"Tail_0{i}", 0.30 * ease)
         else:
             k = (t - 0.65) / 0.35
-            rot("Pelvis", 0.22 * (1 - k))
-            rot("Tail_01", 2.27 * (1 - k))
+            pel_y, ch_y = apply_spine(0.28 * (1 - k), -0.16 * (1 - k), -0.12 * (1 - k), 0.08 * (1 - k), 0.10 * (1 - k), -0.08 * (1 - k), pel_z=-0.04 * (1 - k), yaw=0.46 * (1 - k))
+            set_rot_y("Tail_01", 2.43 * (1 - k))
             for i in range(2, 6):
-                rot(f"Tail_0{i}", 0.20 * (1 - k))
+                set_rot_y(f"Tail_0{i}", 0.28 * (1 - k))
+        solve_2bone_ik_xz("Front", "L", 0.48, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Front", "R", 0.36, 0.08, ch_y, 1.48)
+        solve_2bone_ik_xz("Hind", "L", -0.48, 0.08, pel_y, 1.48)
+        solve_2bone_ik_xz("Hind", "R", -0.36, 0.08, pel_y, 1.48)
 
     push("Idle", 60, anim_idle)
     push("Prowl", 36, anim_prowl)
@@ -743,11 +840,11 @@ def build_fox_animations(arm_obj: bpy.types.Object, form: str) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def setup_preview_and_render(out_path: Path, arm_o: bpy.types.Object) -> None:
+def render_4panel_contact_sheet(arm_o: bpy.types.Object, out_path: Path) -> None:
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
-    sc.render.resolution_x = 1200
-    sc.render.resolution_y = 680
+    sc.render.resolution_x = 640
+    sc.render.resolution_y = 360
     sc.world.use_nodes = True
     bg = sc.world.node_tree.nodes.get("Background")
     if bg:
@@ -762,7 +859,7 @@ def setup_preview_and_render(out_path: Path, arm_o: bpy.types.Object) -> None:
     bpy.context.scene.collection.objects.link(ko)
 
     r = bpy.data.lights.new("Rim", "AREA")
-    r.energy = 190
+    r.energy = 180
     r.color = (0.48, 0.92, 1.0)
     ro = bpy.data.objects.new("Rim", r)
     ro.location = (-2.4, 2.8, 2.8)
@@ -770,21 +867,44 @@ def setup_preview_and_render(out_path: Path, arm_o: bpy.types.Object) -> None:
     bpy.context.scene.collection.objects.link(ro)
 
     cd = bpy.data.cameras.new("Cam")
-    cd.lens = 45
+    cd.lens = 40
     co = bpy.data.objects.new("Cam", cd)
-    co.location = (-0.15, -4.8, 0.96)
+    co.location = (-0.12, -5.5, 0.96)
     co.rotation_euler = Euler((math.pi * 0.5, 0.0, 0.0))
     bpy.context.scene.collection.objects.link(co)
     sc.camera = co
 
-    run_trk = arm_o.animation_data.nla_tracks.get("Run")
-    for tr in arm_o.animation_data.nla_tracks:
-        tr.mute = tr != run_trk
-    sc.frame_set(6)
-    sc.render.filepath = str(out_path)
-    bpy.ops.render.render(write_still=True)
+    panels = [("Idle", 15), ("Prowl", 9), ("Run", 6), ("Run", 18)]
+    imgs = []
+    tmp_dir = Path("/tmp")
+    for idx, (trk_name, frame) in enumerate(panels):
+        for tr in arm_o.animation_data.nla_tracks:
+            tr.mute = tr.name != trk_name
+        sc.frame_set(frame)
+        tp = tmp_dir / f"v65_fox_p{idx}.png"
+        sc.render.filepath = str(tp)
+        bpy.ops.render.render(write_still=True)
+        imgs.append(tp)
+
     for tr in arm_o.animation_data.nla_tracks:
         tr.mute = False
+
+    # Stitch 2x2 contact sheet using Blender Image API (zero PIL dependency!)
+    loaded = [bpy.data.images.load(str(p)) for p in imgs]
+    w, h = 640, 360
+    sheet = np.zeros((h * 2, w * 2, 4), dtype=np.float32)
+    for i, im in enumerate(loaded):
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        im.pixels.foreach_get(buf)
+        buf = buf.reshape((h, w, 4))
+        row = 1 - (i // 2)  # Top row first in Blender bottom-up UV!
+        col = i % 2
+        sheet[row * h : (row + 1) * h, col * w : (col + 1) * w, :] = buf
+    out_im = bpy.data.images.new("v65_fox_sheet", width=w * 2, height=h * 2, alpha=False)
+    out_im.pixels.foreach_set(sheet.ravel())
+    out_im.filepath_raw = str(out_path)
+    out_im.file_format = "PNG"
+    out_im.save()
 
 
 def export_glb(arm_o: bpy.types.Object, mesh_o: bpy.types.Object, out_path: Path) -> None:
@@ -813,12 +933,12 @@ def main() -> None:
         clear_scene()
         arm_o, mesh_o = create_fox_mesh_and_rig(form)
         build_fox_animations(arm_o, form)
-        fn = "v6_blender_fox_preview.png" if form == "moonlit" else f"v6_blender_{form}_preview.png"
-        setup_preview_and_render(ARTIFACT_DIR / fn, arm_o)
+        if form == "moonlit":
+            render_4panel_contact_sheet(arm_o, ARTIFACT_DIR / "v65_blender_fox_motion.png")
         gp = OUT_DIR / f"fox_{form}.glb"
         export_glb(arm_o, mesh_o, gp)
         summary.append((form, len(mesh_o.data.vertices), round(gp.stat().st_size / 1024, 1)))
-    print("EXPORTED_V61_FOXES:", summary)
+    print("EXPORTED_V65_FOXES:", summary)
 
 
 if __name__ == "__main__":

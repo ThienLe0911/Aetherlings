@@ -53,3 +53,8 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 ## Update V6.0 (2026-12-29) — Chuyển Nhân Vật & Quái Sang 3D Skinned Blender `.glb` + `AnimationMixer` (Chuẩn *Ori*)
 - Kết nối trực tiếp **Blender 5.3 qua Blender Lab MCP** để dựng, gắn xương (24–29 bones, smooth analytical capsule skinning) và bake **10 clip (Hồ Ly) / 6 clip (Sói)** ở 30fps ra `public/assets/v6/models/{fox_moonlit,fox_frost,fox_verdant,wolf_briar}.glb`.
 - `src/v4/engine/glbCharacterRigs.ts` nạp qua `GLTFLoader` + `SkeletonUtils.clone`, chạy `THREE.AnimationMixer` với **`crossFadeTo`** mượt và shader **Ori Fresnel Rim-Glow** (`onBeforeCompile`) đặt trong đúng không gian rừng sâu chiaroscuro 4 tầng V5.0.
+
+## Update V6.5 (2026-12-29) — Analytical 2-Bone IK (`step=1`), Part-Locked Skinning, `512×512` Fur UV & Smooth 3D Turnaround
+- Gán vertex group theo từng bộ phận **TRƯỚC** khi `SUBSURF` (`body`, `head`, `ear_L/R`, `front_L/R`, `hind_L/R`, `tail`, `scarf`, `jaw`) triệt tiêu hoàn toàn gai kéo da bụng/nách trên mọi tư thế phi nước đại & quất đuôi.
+- Bake toàn bộ animation bằng **Analytical 2-Bone Foot-Target IK (`step=1`, 30fps)** kết hợp chu kỳ `coil = sin(p)` đồng bộ cột sống & đối pha chân trước/sau; pack texture lông ngang mượt `512×512` (pure `numpy` anisotropic stretched noise) + rune Ori.
+- Thay `scale.x = ±1` bằng xoay `root.rotation.y` damped (`0 ↔ Math.PI`, giữ `scale.x > 0`) và tách `modelPivot` xử lý pitch/slope/lean không gây gimbal fight.

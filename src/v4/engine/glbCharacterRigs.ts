@@ -77,13 +77,15 @@ function crossFadeAction(rig: LoadedCharacterRig, targetName: string, fadeSec: n
 }
 
 /**
- * V6.0 True 3D Skinned Blender Spirit Fox Rig (`fox_{moonlit,frost,verdant}.glb`):
- *  - Smooth Subsurf 3D mesh with 26-29 bones & 10 baked 30fps NLA clips
- *  - Real-time `THREE.AnimationMixer` crossFadeTo blending
- *  - Ori Fresnel rim-glow shader + real 3D tail-bone ribbon trail!
+ * V6.5 True 3D Skinned Blender Spirit Fox Rig (`fox_{moonlit,frost,verdant}.glb`):
+ *  - Smooth Subsurf 3D mesh with 26-29 bones & 10 step=1 (30fps) 2-Bone IK NLA clips
+ *  - Packed 512x512 silky fur brushstroke & Ori rune UV textures
+ *  - Real-time `THREE.AnimationMixer` crossFadeTo blending + smooth damped 3D yaw turnaround
+ *  - Inner `modelPivot` pitch/slope decoupling + Ori Fresnel rim-glow + real 3D tail-bone ribbon!
  */
 export class FoxGlbRig {
   public readonly root = new THREE.Group();
+  public readonly modelPivot = new THREE.Group();
   public readonly ribbonMain: DynamicBladeRibbon;
   public readonly ribbonOff: DynamicBladeRibbon;
 
@@ -95,8 +97,12 @@ export class FoxGlbRig {
   private lastForm: V4FormId = 'moonlit';
   private lastX = 0;
   private loadedCount = 0;
+  private currentYaw = 0;
+  private currentPitch = 0;
+  private yawInitialized = false;
 
   constructor(baseUrl: string, wispTex: THREE.CanvasTexture) {
+    this.root.add(this.modelPivot);
     const loader = new GLTFLoader();
 
     (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
@@ -121,9 +127,13 @@ export class FoxGlbRig {
               const cloned = list.map((m) => {
                 if (m instanceof THREE.MeshStandardMaterial) {
                   const c = m.clone();
-                  // Keep eyes crisp & preserve delicate Blender vertex-color fur gradients!
-                  const isEye = c.name.includes('eye');
-                  enhancePainterlyMaterial(c, cfg.rimHex, isEye ? 0.08 : 0.36);
+                  // Keep eyes/pupils/catchlights/nose crisp & preserve silky 512x512 fur UV brushstrokes!
+                  const isDetail =
+                    c.name.includes('eye') ||
+                    c.name.includes('spec') ||
+                    c.name.includes('pupil') ||
+                    c.name.includes('dark');
+                  enhancePainterlyMaterial(c, cfg.rimHex, isDetail ? 0.08 : 0.34);
                   mats.push(c);
                   return c;
                 }
@@ -159,7 +169,7 @@ export class FoxGlbRig {
           mixer.update(0.016);
 
           model.visible = fid === this.lastForm;
-          this.root.add(model);
+          this.modelPivot.add(model);
           this.forms[fid] = rig;
           this.loadedCount += 1;
         },
@@ -198,7 +208,7 @@ export class FoxGlbRig {
     this.jumpRing.renderOrder = 20;
     this.jumpRing.visible = false;
 
-    this.root.add(this.wispMesh);
+    this.modelPivot.add(this.wispMesh);
     this.ribbonMain = new DynamicBladeRibbon(16, 0x67e8f9);
     this.ribbonOff = new DynamicBladeRibbon(12, 0x6ee7b7);
   }
@@ -215,12 +225,22 @@ export class FoxGlbRig {
     const h = state.hero;
     const t = state.time;
 
-    if (h.form !== this.lastForm || Math.abs(h.x - this.lastX) > 3.5) {
+    const targetYaw = h.facing >= 0 ? 0 : Math.PI;
+    const teleported = Math.abs(h.x - this.lastX) > 3.5;
+    if (h.form !== this.lastForm || teleported) {
       this.ribbonMain.reset();
       this.ribbonOff.reset();
       this.lastForm = h.form;
     }
     this.lastX = h.x;
+
+    if (!this.yawInitialized || teleported) {
+      this.currentYaw = targetYaw;
+      this.yawInitialized = true;
+    } else {
+      const yawAlpha = 1 - Math.exp(-16 * Math.min(dt, 0.05));
+      this.currentYaw += (targetYaw - this.currentYaw) * yawAlpha;
+    }
 
     // 3D double-jump expanding air-kick ring
     const isDouble = h.action === 'double_jump';
@@ -244,9 +264,18 @@ export class FoxGlbRig {
     }
 
     this.root.position.set(h.x, h.y, 0.25);
-    // Flip cleanly in 3D via scale.x = facing (+1 right, -1 left) — preserves side silhouette!
-    this.root.scale.x = h.facing;
-    this.root.rotation.z = h.grounded ? h.groundSlope * 0.65 * h.facing : 0;
+    // Smooth 3D yaw turnaround (scale.x stays +1 so normals & Fresnel lighting never invert!)
+    this.root.scale.x = 1;
+    this.root.rotation.y = this.currentYaw;
+    this.root.rotation.z = 0;
+
+    // Inner modelPivot handles groundSlope, subtle run lean & airborne vy pitch without gimbal fight
+    const slopePitch = h.grounded ? h.groundSlope * 0.65 * h.facing : Math.max(-0.22, Math.min(0.24, h.vy * 0.018));
+    const speedLean = h.grounded && h.action === 'run' ? -0.045 * Math.min(1, Math.abs(h.vx) / 4.5) : 0;
+    const targetPitch = slopePitch + speedLean;
+    const pitchAlpha = 1 - Math.exp(-14 * Math.min(dt, 0.05));
+    this.currentPitch += (targetPitch - this.currentPitch) * pitchAlpha;
+    this.modelPivot.rotation.z = this.currentPitch;
 
     (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
       const rig = this.forms[fid];
@@ -291,11 +320,11 @@ export class FoxGlbRig {
     } else if (h.action === 'run') {
       targetClip = 'Run';
       fadeSec = 0.14;
-      speedMult = Math.max(0.72, Math.min(1.55, Math.abs(h.vx) / 3.8));
+      speedMult = Math.max(0.85, Math.min(1.70, Math.abs(h.vx) / 3.4));
     } else if (h.action === 'prowl') {
       targetClip = 'Prowl';
       fadeSec = 0.16;
-      speedMult = Math.max(0.65, Math.min(1.35, Math.abs(h.vx) / 1.8));
+      speedMult = Math.max(0.75, Math.min(1.65, Math.abs(h.vx) / 1.45));
     }
 
     crossFadeAction(active, targetClip, fadeSec, loopOnce);
@@ -389,10 +418,14 @@ export class WolfGlbLibrary {
         const cloned = list.map((m) => {
           if (m instanceof THREE.MeshStandardMaterial) {
             const c = m.clone();
-            const isEye = c.name.includes('eye');
+            const isDetail = c.name.includes('eye') || c.name.includes('pupil') || c.name.includes('fang');
             c.transparent = true;
             c.opacity = 1;
-            enhancePainterlyMaterial(c, isEye ? 0xe879f9 : 0x8b5cf6, isEye ? 0.2 : 0.56);
+            enhancePainterlyMaterial(
+              c,
+              c.name.includes('eye') ? 0xe879f9 : 0x8b5cf6,
+              isDetail ? 0.16 : 0.50
+            );
             mats.push(c);
             return c;
           }
@@ -426,6 +459,8 @@ export class WolfGlbLibrary {
 export class WolfGlbRig {
   public readonly group = new THREE.Group();
   private readonly rig: LoadedCharacterRig;
+  private currentYaw = 0;
+  private yawInitialized = false;
 
   constructor(rig: LoadedCharacterRig) {
     this.rig = rig;
@@ -433,7 +468,16 @@ export class WolfGlbRig {
   }
 
   public update(w: V4WolfEnemy, dt: number): void {
-    this.rig.scene.scale.x = Math.abs(this.rig.scene.scale.x) * (w.facing >= 0 ? 1 : -1);
+    const targetYaw = w.facing >= 0 ? 0 : Math.PI;
+    if (!this.yawInitialized) {
+      this.currentYaw = targetYaw;
+      this.yawInitialized = true;
+    } else {
+      const alpha = 1 - Math.exp(-14 * Math.min(dt, 0.05));
+      this.currentYaw += (targetYaw - this.currentYaw) * alpha;
+    }
+    this.rig.scene.scale.x = Math.abs(this.rig.scene.scale.x);
+    this.group.rotation.y = this.currentYaw;
 
     let clip = 'Idle';
     let fade = 0.14;

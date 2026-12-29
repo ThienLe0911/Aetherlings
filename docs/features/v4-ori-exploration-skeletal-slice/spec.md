@@ -1,6 +1,6 @@
 > Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V6.0 Nhân Vật & Quái 3D Rig Xương Blender (`.glb` + `AnimationMixer`) Trong Rừng Sâu V5.0
+# Spec — V6.5 Nhân Vật & Quái 3D Rig Xương Blender (2-Bone IK + Turnaround 3D) Trong Rừng Sâu V5.0
 
 ## Goal
 Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
@@ -39,10 +39,11 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- **NFR V6.0 (Mới):**
-  - **Mô hình & Rig 3D Blender thật (`public/assets/v6/models/*.glb`):** 3 bộ Hồ Ly (`fox_moonlit.glb`, `fox_frost.glb`, `fox_verdant.glb`, `26–29` xương, **10 animation clips 30fps**: `Idle`, `Prowl`, `Run`, `Crouch`, `Jump`, `Fall`, `Land`, `WallSlide`, `Dash`, `Attack`) và Sói Gai Bóng Đêm (`wolf_briar.glb`, `24` xương, **6 animation clips 30fps**: `Idle`, `Patrol`, `Chase`, `Windup`, `Lunge`, `Stagger`) dựng trực tiếp trong Blender 5.3 qua **Blender Lab MCP**, smooth Subsurf + vertex-color gradient + analytical capsule skinning (0 lỗi kéo rách bụng).
-  - **Render & Blending mượt trong Three.js (`src/v4/engine/glbCharacterRigs.ts`):** `GLTFLoader` + `SkeletonUtils.clone` (cho từng cá thể Sói), `THREE.AnimationMixer` với **`crossFadeTo`** mượt (`0.06–0.16s`), `timeScale` khớp tốc độ di chuyển `|vx|`, shader **Ori Fresnel Rim-Glow** (`onBeforeCompile`) hòa nhập vào nền tranh rừng 2D V5.0, dải `DynamicBladeRibbon` bám trực tiếp xương đuôi 3D `Tail_05`.
-  - Giữ nguyên toàn bộ nền rừng sâu chiaroscuro 4 tầng V5.0 (~220 bụi/cỏ tương tác, 2 hầm ngầm Tầng 0, 5 thân cây leo, 6 Nấm Bật, 2 cột Gió Nâng, camera 3 nấc `[V]`).
+- **NFR V6.5 (Mới):**
+  - **Analytical 2-Bone Foot-Target IK (`solve_2bone_ik_xz`) baked ở `step=1` (30fps)** trong Blender 5.3 qua **Blender Lab MCP**: đọc trực tiếp vị trí khớp vai/hông thực tế sau `bpy.context.view_layer.update()`, **exact part-locked vertex weighting gán TRƯỚC khi `SUBSURF`** (triệt tiêu 100% gai bụng/kẽ nách), chu kỳ nước đại đối pha `coil = sin(p)` uốn cong ↔ duỗi bay chân thực.
+  - **Texture lông vẽ tay `512×512` (pure `numpy` anisotropic stretched noise, zero diagonal waffle) + rune phát sáng Ori** packed thẳng vào từng `.glb` (`fox_moonlit.glb` `763.3KB`, `fox_frost.glb` `823.4KB`, `fox_verdant.glb` `838.8KB`, `wolf_briar.glb` `607.4KB`), mắt nhiều lớp (iris + con ngươi dọc/tròn + đốm sáng catchlight + mi cong mảnh).
+  - **Smooth 3D Yaw Turnaround (`src/v4/engine/glbCharacterRigs.ts`):** Thay lật `scale.x = ±1` tức thì bằng **`root.rotation.y` damped (`0 ↔ Math.PI`, giữ `scale.x = +1` bảo toàn normal & Fresnel)** + inner `modelPivot` tách riêng pitch địa hình/nhảy `vy`/lean chạy.
+  - Giữ nguyên 100% rừng sâu chiaroscuro 4 tầng V5.0 (~220 bụi/cỏ tương tác, 2 hầm ngầm Tầng 0, 5 thân cây leo, 6 Nấm Bật, 2 cột Gió Nâng, camera 3 nấc `[V]`).
 
 ## Acceptance Criteria
 - **AC-1:** Khám phá đủ `x ∈ [-46, 48]`, coyote time `0.1s`, nhảy kép tự nhiên (`doubleJumpSpin === 0`), đáp đủ 14 bệ gỗ với bounding box khít `width * 0.46` và `gravity = 16.5`.

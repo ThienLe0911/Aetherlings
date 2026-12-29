@@ -73,7 +73,7 @@ test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slic
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v5_sunken_hollow.png') });
 
-    // 4. 6-Frame Feline Live2D Proof Strip (Idle -> Cat Prowl -> Supple Gallop -> Crouch -> Tail-Whip -> Canopy Bough)
+    // 4. 6-Frame V6.5 2-Bone IK Proof Strip (Idle -> Cat Prowl -> Run Coil -> Run Stretch -> 3D Tail-Whip -> Canopy Bough)
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.setZoomLevel(2);
@@ -84,24 +84,22 @@ test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slic
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m1_run_a.png') });
 
     // Slow feline lateral-sequence cat walk (prowl)
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(14, 0.35, 0.02));
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(18, 0.35, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m2_run_b.png') });
 
-    // Supple rotary gallop
-    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(24, 1, 0.02));
+    // Elastic Run — Phase A (Gathered Coil)
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(16, 1, 0.02));
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m3_jump.png') });
 
-    // Sleek hunting cat crouch
+    // Elastic Run — Phase B (~half-cycle later: Stretched Flight!)
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(18, 1, 0.02));
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
+
+    // 3D Tail-Whip swing with torso twist + luminous crescent ribbon!
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;
       d.teleport(-26.5, 0, 1);
-      d.step(20, 0, 0.016, true);
-    });
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_m4_windup.png') });
-
-    // 4-segment Tail-Whip swing with luminous crescent ribbon + fierce eyes!
-    await page.evaluate(() => {
-      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.step(8, 0, 0.016);
       d.triggerAction('attack');
       d.step(14, 0, 0.016);
     });

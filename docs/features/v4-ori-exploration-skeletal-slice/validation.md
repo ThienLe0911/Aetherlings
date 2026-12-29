@@ -8,6 +8,14 @@
 | TC-V4-04 | AC-4 | Combo 3 đòn, đổi dạng A/B/C, kiểm tra Wisp và hạ Sói 4 chân | Combo tăng sát thương, Wisp chỉ bắn ở dạng A, Sói stagger & bị KO đúng luật | Unit | PASS (V4.5, 191/191) |
 | TC-V4-05 | AC-5 | Kiểm tra `v45_spine_parts_proof.jpg`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_wolf_combat.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` | 39 mảnh vẽ tay ghép mượt không hở khớp/cạnh vuông, camera siêu rộng `Z=31.5`, Cổng Cổ Ngữ phủ rêu, E2E `2/2` (`22.0s`), `0` lỗi console | E2E / Visual | PASS (V4.5 — chờ Chủ dự án duyệt) |
 
+## Lịch sử CHG V6.5 (2026-12-29)
+- **Analytical 2-Bone Foot-Target IK (`step=1`, 30fps) & Exact Part-Locked Weighting trước `SUBSURF`:**
+  - Chạy lại Blender 5.3 qua `blender_blender` MCP cho cả 4 mô hình: `fox_moonlit.glb` (`763.3KB`), `fox_frost.glb` (`823.4KB`), `fox_verdant.glb` (`838.8KB`), `wolf_briar.glb` (`607.4KB`).
+  - Khắc phục triệt để gai bụng/nách trên cả 8 khung Blender contact sheet (`v65_blender_fox_motion.png`, `v65_blender_wolf_motion.png`); sửa hướng uốn cột sống và chu kỳ chân `coil = sin(p)` đối pha thật giữa thu chân cuộn (`Run Coil`) và duỗi bay (`Run Stretch`); thay sọc chéo waffle bằng noise lông ngang mượt `512×512` packed + rune Ori phát sáng; làm mềm mi mắt Hồ Ly và thêm con ngươi dọc sắc sảo cho Sói.
+- **Smooth Damped 3D Yaw Turnaround (`src/v4/engine/glbCharacterRigs.ts`):**
+  - Chuyển cả `FoxGlbRig` & `WolfGlbRig` từ lật `scale.x = ±1` sang `root.rotation.y` damped (`0 ↔ Math.PI`, giữ `scale.x = +1`) kèm inner `modelPivot` tách riêng pitch `groundSlope` / airborne `vy` / run lean. Tinh chỉnh Fresnel rim (`0.34/0.50`) và `speedMult` giảm trượt chân.
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `36/36` (`192/192 PASS`), `npm run build` (`786ms`), Playwright E2E `2/2 PASS` (`32.9s`, `modelsReady === true`, 0 lỗi console); đã soi trực quan 2 Blender contact sheets + đủ 8 ảnh Three.js (`v4_wide_exploration.png`, `v5_sunken_hollow.png`, `v4_motion_proof_strip.png`, `v4_m1_run_a.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png`).
+
 ## Lịch sử CHG V6.0 (2026-12-29)
 - **Thay rối giấy 2D bằng mô hình 3D xương thật từ Blender 5.3 (`blender_blender` MCP):**
   - `fox_moonlit.glb` (`511.5KB`, 26 xương), `fox_frost.glb` (`564.7KB`, 29 xương, khăn bay), `fox_verdant.glb` (`569.1KB`, 26 xương, áo choàng lá ngọc), **10 animation clips 30fps/mẫu** (`Idle`, `Prowl`, `Run`, `Crouch`, `Jump`, `Fall`, `Land`, `WallSlide`, `Dash`, `Attack`).
