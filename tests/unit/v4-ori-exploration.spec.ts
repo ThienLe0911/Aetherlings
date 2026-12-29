@@ -6,6 +6,7 @@ import {
   stepV4Exploration,
   switchV4Form
 } from '../../src/v4/domain/explorationSim';
+import { ForestAudioEngine } from '../../src/v4/engine/forestAudio';
 
 describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
   it('supports bounds, coyote-time jump, double-jump, and landing on elevated ledges (AC-1)', () => {
@@ -179,5 +180,20 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     s.hero.grounded = false;
     stepV4Exploration(s, { moveX: 0 }, 0.04);
     expect(s.hero.vy).toBeGreaterThan(0);
+  });
+
+  it('handles ForestAudioEngine mute toggle, safe headless playback & disposal (V7.0)', () => {
+    const audio = new ForestAudioEngine();
+    const initial = audio.isMuted();
+    expect(audio.toggleMute()).toBe(!initial);
+    audio.setMuted(false);
+    expect(audio.isMuted()).toBe(false);
+    audio.unlock();
+    audio.playEvent({ type: 'form_switch', form: 'fox' });
+    audio.playEvent({ type: 'attack_swing', form: 'moonlit' });
+    audio.playEvent({ type: 'hit', crit: true });
+    audio.playEvent({ type: 'gate_awakening' });
+    audio.dispose();
+    expect(() => audio.playEvent({ type: 'jump' })).not.toThrow();
   });
 });

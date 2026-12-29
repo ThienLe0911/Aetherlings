@@ -1,6 +1,6 @@
 > Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V6.5 Nhân Vật & Quái 3D Rig Xương Blender (2-Bone IK + Turnaround 3D) Trong Rừng Sâu V5.0
+# Spec — V7.0 Nhân Vật & Quái 3D Sketchfab (KAI + Phượng Linh Bạc Ánh Trăng + Hell Wolf) & Nhạc Rừng Chill
 
 ## Goal
 Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
@@ -39,10 +39,13 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- **NFR V6.5 (Mới):**
-  - **Analytical 2-Bone Foot-Target IK (`solve_2bone_ik_xz`) baked ở `step=1` (30fps)** trong Blender 5.3 qua **Blender Lab MCP**: đọc trực tiếp vị trí khớp vai/hông thực tế sau `bpy.context.view_layer.update()`, **exact part-locked vertex weighting gán TRƯỚC khi `SUBSURF`** (triệt tiêu 100% gai bụng/kẽ nách), chu kỳ nước đại đối pha `coil = sin(p)` uốn cong ↔ duỗi bay chân thực.
-  - **Texture lông vẽ tay `512×512` (pure `numpy` anisotropic stretched noise, zero diagonal waffle) + rune phát sáng Ori** packed thẳng vào từng `.glb` (`fox_moonlit.glb` `763.3KB`, `fox_frost.glb` `823.4KB`, `fox_verdant.glb` `838.8KB`, `wolf_briar.glb` `607.4KB`), mắt nhiều lớp (iris + con ngươi dọc/tròn + đốm sáng catchlight + mi cong mảnh).
-  - **Smooth 3D Yaw Turnaround (`src/v4/engine/glbCharacterRigs.ts`):** Thay lật `scale.x = ±1` tức thì bằng **`root.rotation.y` damped (`0 ↔ Math.PI`, giữ `scale.x = +1` bảo toàn normal & Fresnel)** + inner `modelPivot` tách riêng pitch địa hình/nhảy `vy`/lean chạy.
+- **NFR V7.0 (Mới):**
+  - **Nhân vật & Quái 3D nghệ sĩ điêu khắc (CC-BY 4.0, ghi nhận tại `docs/ASSETS_CREDITS.md`):**
+    - **`[1]` Nguyệt Linh (`hero_kai_moonlit.glb`, `2.6MB`):** *KAI — The Little Fox Warrior* (41 xương Mixamo, **8 animation clips thật**: `Idle`, `Walk`, `Run`, `Punch`, `Kick`, `Pray`, `Hello`, `T-Pose`), tinh chỉnh ánh sáng ánh trăng + `emissiveMap` nhẹ nổi rõ trên nền rừng tối.
+    - **`[2]` Phượng Linh (`hero_phoenix_moonlit.glb`, `1.2MB`):** *Phoenix Bird* (89 xương, chu kỳ vỗ cánh `Take 001`), **đổi toàn bộ bảng màu trong Blender** từ vàng/tím/cầu vồng sang **Bạc Ánh Trăng & Lam Sương Dịu** chuẩn *Ori* (giữ nguyên alpha lông cánh, `DoubleSide`, `alphaTest = 0.22`).
+    - **`[3]` Hộ Vệ Rừng (`hero_kai_verdant.glb`, `2.6MB`):** Biến thể giáp rêu ngọc & xanh lục bảo của *KAI* (8 clip thật).
+    - **Quái Sói (`wolf_hell_briar.glb`, `2.3MB`):** *Hell Wolf* (34 xương Bip01 nguyên bản giữ 100% rig/animation `Take 001`), đổi màu bản đồ phát sáng `emissive` sang **tím chạng vạng / ngọc bóng đêm**.
+  - **Âm thanh & Nhạc rừng chill (`src/v4/engine/forestAudio.ts`):** Thay toàn bộ tiếng ù 3 sóng sine cũ bằng **stereo convolution reverb 2.8s**, gió rừng pink-noise LFO, hợp âm **felt piano + đàn hạc Celtic** (D Dorian / F Major 9th, ~66 BPM), SFX hữu cơ nhẹ nhàng và nút bật/tắt nhạc **`Nhạc [M]` / `Im [M]`** lưu `localStorage`.
   - Giữ nguyên 100% rừng sâu chiaroscuro 4 tầng V5.0 (~220 bụi/cỏ tương tác, 2 hầm ngầm Tầng 0, 5 thân cây leo, 6 Nấm Bật, 2 cột Gió Nâng, camera 3 nấc `[V]`).
 
 ## Acceptance Criteria

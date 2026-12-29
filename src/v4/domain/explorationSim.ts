@@ -96,7 +96,7 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
   fox: {
     id: 'fox',
     order: 2,
-    name: 'Hồ Ly',
+    name: 'Phượng Linh',
     moveSpeed: 5.8,
     jumpVel: 16.6,
     doubleJumpVel: 15.0,
@@ -110,7 +110,7 @@ export const V4_FORMS: Record<V4FormId, V4FormConfig> = {
   knight: {
     id: 'knight',
     order: 3,
-    name: 'Hiệp Sĩ Lá',
+    name: 'Hộ Vệ Rừng',
     moveSpeed: 4.3,
     jumpVel: 15.4,
     doubleJumpVel: 13.8,

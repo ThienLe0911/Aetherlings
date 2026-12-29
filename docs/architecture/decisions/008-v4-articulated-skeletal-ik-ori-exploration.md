@@ -58,3 +58,7 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 - Gán vertex group theo từng bộ phận **TRƯỚC** khi `SUBSURF` (`body`, `head`, `ear_L/R`, `front_L/R`, `hind_L/R`, `tail`, `scarf`, `jaw`) triệt tiêu hoàn toàn gai kéo da bụng/nách trên mọi tư thế phi nước đại & quất đuôi.
 - Bake toàn bộ animation bằng **Analytical 2-Bone Foot-Target IK (`step=1`, 30fps)** kết hợp chu kỳ `coil = sin(p)` đồng bộ cột sống & đối pha chân trước/sau; pack texture lông ngang mượt `512×512` (pure `numpy` anisotropic stretched noise) + rune Ori.
 - Thay `scale.x = ±1` bằng xoay `root.rotation.y` damped (`0 ↔ Math.PI`, giữ `scale.x > 0`) và tách `modelPivot` xử lý pitch/slope/lean không gây gimbal fight.
+
+## Update V7.0 (2026-12-29) — Artist-Sculpted Sketchfab 3D Assets (CC-BY 4.0) & Procedural Chill Forest Audio
+- Thay bộ model procedural cũ bằng **3 mẫu 3D nghệ sĩ** (`KAI`, `Phoenix Bird`, `Hell Wolf`, credit đầy đủ tại `docs/ASSETS_CREDITS.md`), chuẩn hóa/nén/recolor trong Blender 5.3 (riêng `hell_wolf.glb` patch trực tiếp `emissiveTexture` nhị phân để tránh lỗi scale Bip01 `0.01/100.0` của importer Blender).
+- Thay `AudioV2` (3 sóng sine cố định) trong V4 bằng `ForestAudioEngine` (`src/v4/engine/forestAudio.ts`: felt piano + đàn hạc Celtic + stereo convolution reverb + gió rừng pink-noise LFO + nút bật/tắt `[M]`).

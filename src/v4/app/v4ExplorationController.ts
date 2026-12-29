@@ -1,4 +1,4 @@
-import { AudioV2 } from '../../v2/engine/audioV2';
+import { ForestAudioEngine } from '../engine/forestAudio';
 import {
   V4_FORMS,
   V4_ZONE_NAMES,
@@ -27,7 +27,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 export class V4ExplorationController {
   private uiLayer: HTMLElement;
   private renderer: OriWorldRenderer;
-  private audio = new AudioV2();
+  private audio = new ForestAudioEngine();
   private state: V4ExplorationState;
 
   private keys = new Set<string>();
@@ -47,6 +47,7 @@ export class V4ExplorationController {
   private whisperTitle: HTMLElement;
   private whisperBody: HTMLElement;
   private camBtn: HTMLButtonElement;
+  private audioBtn: HTMLButtonElement;
   private formBtns = new Map<V4FormId, HTMLButtonElement>();
 
   private rafId = 0;
@@ -86,12 +87,16 @@ export class V4ExplorationController {
     this.camBtn.dataset.testid = 'v4-btn-cam';
     this.camBtn.addEventListener('click', () => this.toggleCam());
 
+    this.audioBtn = el('button', 'v4-btn', this.audio.isMuted() ? 'Im [M]' : 'Nhạc [M]');
+    this.audioBtn.dataset.testid = 'v4-btn-audio';
+    this.audioBtn.addEventListener('click', () => this.toggleAudio());
+
     const resetBtn = el('button', 'v4-btn', 'Chơi Lại');
     resetBtn.addEventListener('click', () => {
       this.state = createV4ExplorationState(this.state.hero.form);
       this.syncHud();
     });
-    controls.append(this.camBtn, resetBtn);
+    controls.append(this.camBtn, this.audioBtn, resetBtn);
 
     (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
       const b = el('button', `v4-btn${fid === 'moonlit' ? ' active' : ''}`, `${V4_FORMS[fid].name} [${V4_FORMS[fid].order}]`);
@@ -112,7 +117,7 @@ export class V4ExplorationController {
     const legend = el(
       'div',
       'v4-legend',
-      'A/D Đi • S/↓ Cúi/Rơi hầm • W/Space Nhảy kép/Bám cây • J/Click Đuôi • E Chiêu • Shift Lướt • 1/2/3 Dạng • V Cam'
+      'A/D Đi • S/↓ Cúi/Rơi hầm • W/Space Nhảy kép/Bám cây • J/Click Đánh • E Chiêu • Shift Lướt • 1/2/3 Dạng • V Cam • M Nhạc'
     );
 
     // Mobile controls
@@ -251,6 +256,12 @@ export class V4ExplorationController {
     this.syncCamLabel();
   }
 
+  private toggleAudio(): void {
+    this.audio.unlock();
+    const muted = this.audio.toggleMute();
+    this.audioBtn.textContent = muted ? 'Im [M]' : 'Nhạc [M]';
+  }
+
   private doSwitch(f: V4FormId): boolean {
     this.audio.unlock();
     const ok = switchV4Form(this.state, f);
@@ -323,6 +334,8 @@ export class V4ExplorationController {
       this.doSwitch(ord[(ord.indexOf(this.state.hero.form) + 1) % 3]);
     } else if (k === 'v') {
       this.toggleCam();
+    } else if (k === 'm') {
+      this.toggleAudio();
     }
   };
 
@@ -361,12 +374,13 @@ export class V4ExplorationController {
     this.qDash = false;
 
     for (const ev of drainV4Events(this.state)) {
-      if (ev.type === 'attack_swing') this.audio.handleEvent({ type: 'slash', form: ev.form, comboStep: 1 });
-      else if (ev.type === 'hit') this.audio.handleEvent({ type: 'enemy_hit', enemyId: 'w', amount: ev.amount, crit: ev.crit, shieldHit: false, x: ev.x, z: ev.y });
-      else if (ev.type === 'dash') this.audio.handleEvent({ type: 'dash', form: ev.form });
-      else if (ev.type === 'form_switch') this.audio.handleEvent({ type: 'form_switch', form: ev.form });
-      else if (ev.type === 'seal_collect' || ev.type === 'mystery_revealed') this.audio.handleEvent({ type: 'pickup', kind: 'essence', value: 1 });
-      else if (ev.type === 'gate_awakening') this.audio.handleEvent({ type: 'stage_clear', stageId: '1-1', essenceBonus: 1 });
+      if (ev.type === 'attack_swing') this.audio.playEvent({ type: 'attack_swing', form: ev.form });
+      else if (ev.type === 'hit') this.audio.playEvent({ type: 'hit', crit: ev.crit });
+      else if (ev.type === 'dash') this.audio.playEvent({ type: 'dash', form: ev.form });
+      else if (ev.type === 'form_switch') this.audio.playEvent({ type: 'form_switch', form: ev.form });
+      else if (ev.type === 'seal_collect') this.audio.playEvent({ type: 'seal_collect' });
+      else if (ev.type === 'mystery_revealed') this.audio.playEvent({ type: 'mystery_revealed' });
+      else if (ev.type === 'gate_awakening') this.audio.playEvent({ type: 'gate_awakening' });
     }
 
     this.syncHud();

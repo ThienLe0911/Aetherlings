@@ -5,20 +5,20 @@ import type { V4ExplorationState, V4FormId, V4WolfEnemy } from '../domain/explor
 import { DynamicBladeRibbon } from './spineRigUtils';
 
 /**
- * Adds a soft Ori-inspired Fresnel rim-glow onto a Three.js MeshStandardMaterial
- * so smooth-skinned Blender 3D characters blend magically into the 2D painted chiaroscuro forest!
+ * Adds a subtle Ori-inspired Fresnel rim-glow onto a Three.js MeshStandardMaterial
+ * while keeping artist-sculpted Sketchfab textures sharp and rich (never washed out!).
  */
 function enhancePainterlyMaterial(
   mat: THREE.MeshStandardMaterial,
   rimColorHex: number,
-  rimStrength = 0.72
+  rimStrength = 0.26
 ): void {
   const rimCol = new THREE.Color(rimColorHex);
   mat.userData.oriBaseEmissive = mat.emissive.clone();
   mat.userData.oriBaseEmissiveIntensity = mat.emissiveIntensity;
-  mat.roughness = Math.min(0.78, Math.max(0.28, mat.roughness));
-  mat.metalness = 0.04;
-  mat.customProgramCacheKey = () => `ori_fresnel_${rimColorHex.toString(16)}_${rimStrength.toFixed(2)}`;
+  mat.roughness = Math.min(0.82, Math.max(0.35, mat.roughness));
+  mat.metalness = Math.min(0.18, mat.metalness);
+  mat.customProgramCacheKey = () => `ori_v7_fresnel_${rimColorHex.toString(16)}_${rimStrength.toFixed(2)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRimColor = { value: rimCol };
     shader.uniforms.uRimStrength = { value: rimStrength };
@@ -30,7 +30,7 @@ function enhancePainterlyMaterial(
         #include <emissivemap_fragment>
         vec3 oriN = normalize( vNormal );
         vec3 oriV = normalize( vViewPosition );
-        float oriRim = pow( 1.0 - clamp( abs( dot( oriN, oriV ) ), 0.0, 1.0 ), 2.2 );
+        float oriRim = pow( 1.0 - clamp( abs( dot( oriN, oriV ) ), 0.0, 1.0 ), 2.6 );
         totalEmissiveRadiance += uRimColor * oriRim * uRimStrength;
         `
       );
@@ -44,17 +44,76 @@ interface LoadedCharacterRig {
   actions: Record<string, THREE.AnimationAction>;
   currentActionName: string;
   materials: THREE.MeshStandardMaterial[];
-  tailHiltBone: THREE.Object3D;
-  tailTipBone: THREE.Object3D;
+  ribbonHilt: THREE.Object3D;
+  ribbonTip: THREE.Object3D;
+  isPhoenix: boolean;
 }
 
-const FOX_GLB_FILES: Record<V4FormId, { file: string; rimHex: number; glowHex: number }> = {
-  moonlit: { file: 'fox_moonlit.glb', rimHex: 0x7ef9ff, glowHex: 0x67e8f9 },
-  fox: { file: 'fox_frost.glb', rimHex: 0x60c6ff, glowHex: 0x38bdf8 },
-  knight: { file: 'fox_verdant.glb', rimHex: 0x6ee7b7, glowHex: 0x34d399 }
+const HERO_GLB_FILES: Record<
+  V4FormId,
+  {
+    file: string;
+    rimHex: number;
+    glowHex: number;
+    baseEmissiveHex: number;
+    baseEmissiveIntensity: number;
+    rimStrength: number;
+    isPhoenix: boolean;
+    scale: number;
+  }
+> = {
+  moonlit: {
+    file: 'hero_kai_moonlit.glb',
+    rimHex: 0x9ef7ff,
+    glowHex: 0x67e8f9,
+    baseEmissiveHex: 0x4594ad,
+    baseEmissiveIntensity: 0.34,
+    rimStrength: 0.56,
+    isPhoenix: false,
+    scale: 1.24
+  },
+  fox: {
+    file: 'hero_phoenix_moonlit.glb',
+    rimHex: 0xbef6ff,
+    glowHex: 0x7dd3fc,
+    baseEmissiveHex: 0x64b6cf,
+    baseEmissiveIntensity: 0.42,
+    rimStrength: 0.58,
+    isPhoenix: true,
+    scale: 1.28
+  },
+  knight: {
+    file: 'hero_kai_verdant.glb',
+    rimHex: 0x8ef5c8,
+    glowHex: 0x34d399,
+    baseEmissiveHex: 0x32a874,
+    baseEmissiveIntensity: 0.30,
+    rimStrength: 0.52,
+    isPhoenix: false,
+    scale: 1.24
+  }
 };
 
-function crossFadeAction(rig: LoadedCharacterRig, targetName: string, fadeSec: number, loopOnce = false): void {
+function findActionName(actions: Record<string, THREE.AnimationAction>, preferred: string[]): string | null {
+  const keys = Object.keys(actions);
+  for (const name of preferred) {
+    if (actions[name]) return name;
+  }
+  for (const name of preferred) {
+    const lower = name.toLowerCase();
+    const match = keys.find((k) => k.toLowerCase().includes(lower));
+    if (match) return match;
+  }
+  return keys[0] ?? null;
+}
+
+function crossFadeAction(
+  rig: LoadedCharacterRig,
+  targetName: string | null,
+  fadeSec: number,
+  loopOnce = false
+): void {
+  if (!targetName) return;
   const next = rig.actions[targetName];
   if (!next || rig.currentActionName === targetName) return;
   const prev = rig.actions[rig.currentActionName];
@@ -77,11 +136,10 @@ function crossFadeAction(rig: LoadedCharacterRig, targetName: string, fadeSec: n
 }
 
 /**
- * V6.5 True 3D Skinned Blender Spirit Fox Rig (`fox_{moonlit,frost,verdant}.glb`):
- *  - Smooth Subsurf 3D mesh with 26-29 bones & 10 step=1 (30fps) 2-Bone IK NLA clips
- *  - Packed 512x512 silky fur brushstroke & Ori rune UV textures
- *  - Real-time `THREE.AnimationMixer` crossFadeTo blending + smooth damped 3D yaw turnaround
- *  - Inner `modelPivot` pitch/slope decoupling + Ori Fresnel rim-glow + real 3D tail-bone ribbon!
+ * V7.0 Artist-Sculpted Sketchfab 3D Hero Rigs:
+ *  - Form [1] Nguyệt Linh: KAI Moonlit Spirit (41 Mixamo bones, 8 clips)
+ *  - Form [2] Phượng Linh: Recolored Moonlit Silver Phoenix (89 bones, continuous wing-flap flight)
+ *  - Form [3] Hộ Vệ Rừng: KAI Verdant Guardian (emerald armor variant, 8 clips)
  */
 export class FoxGlbRig {
   public readonly root = new THREE.Group();
@@ -106,34 +164,34 @@ export class FoxGlbRig {
     const loader = new GLTFLoader();
 
     (['moonlit', 'fox', 'knight'] as V4FormId[]).forEach((fid) => {
-      const cfg = FOX_GLB_FILES[fid];
+      const cfg = HERO_GLB_FILES[fid];
       loader.load(
-        `${baseUrl}assets/v6/models/${cfg.file}`,
+        `${baseUrl}assets/v7/models/${cfg.file}`,
         (gltf: GLTF) => {
           const model = gltf.scene;
-          model.scale.setScalar(1.16);
+          model.scale.setScalar(cfg.scale);
+
+          const mats: THREE.MeshStandardMaterial[] = [];
           model.traverse((obj) => {
             if (obj instanceof THREE.Mesh) {
               obj.castShadow = false;
               obj.receiveShadow = false;
               obj.renderOrder = 16;
-            }
-          });
-
-          const mats: THREE.MeshStandardMaterial[] = [];
-          model.traverse((obj) => {
-            if (obj instanceof THREE.Mesh) {
               const list = Array.isArray(obj.material) ? obj.material : [obj.material];
               const cloned = list.map((m) => {
                 if (m instanceof THREE.MeshStandardMaterial) {
                   const c = m.clone();
-                  // Keep eyes/pupils/catchlights/nose crisp & preserve silky 512x512 fur UV brushstrokes!
-                  const isDetail =
-                    c.name.includes('eye') ||
-                    c.name.includes('spec') ||
-                    c.name.includes('pupil') ||
-                    c.name.includes('dark');
-                  enhancePainterlyMaterial(c, cfg.rimHex, isDetail ? 0.08 : 0.34);
+                  if (cfg.isPhoenix) {
+                    c.side = THREE.DoubleSide;
+                    c.transparent = true;
+                    c.alphaTest = 0.22;
+                    c.depthWrite = true;
+                  } else {
+                    c.emissive.setHex(cfg.baseEmissiveHex);
+                    c.emissiveMap = c.map;
+                    c.emissiveIntensity = cfg.baseEmissiveIntensity;
+                  }
+                  enhancePainterlyMaterial(c, cfg.rimHex, cfg.rimStrength);
                   mats.push(c);
                   return c;
                 }
@@ -149,12 +207,28 @@ export class FoxGlbRig {
             actions[clip.name] = mixer.clipAction(clip);
           }
 
-          let tailHiltBone: THREE.Object3D = model;
-          let tailTipBone: THREE.Object3D = model;
+          // Locate expressive attachment bones for glowing action ribbons
+          let ribbonHilt: THREE.Object3D | null = null;
+          let ribbonTip: THREE.Object3D | null = null;
           model.traverse((obj) => {
-            if (obj.name === 'Tail_03') tailHiltBone = obj;
-            if (obj.name === 'Tail_05') tailTipBone = obj;
+            if (cfg.isPhoenix) {
+              if (obj.name.includes('B_Tail_3')) ribbonHilt = obj;
+              if (obj.name.includes('B_Tail_5')) ribbonTip = obj;
+            } else {
+              if (obj.name.includes('RightForeArm')) ribbonHilt = obj;
+              if (obj.name.includes('RightHandIndex') || obj.name === 'mixamorigRightHand') ribbonTip = obj;
+            }
           });
+
+          if (!ribbonHilt || !ribbonTip) {
+            const fallbackHilt = new THREE.Object3D();
+            fallbackHilt.position.set(0.35, 0.95, 0.15);
+            const fallbackTip = new THREE.Object3D();
+            fallbackTip.position.set(0.95, 1.15, 0.25);
+            model.add(fallbackHilt, fallbackTip);
+            ribbonHilt = fallbackHilt;
+            ribbonTip = fallbackTip;
+          }
 
           const rig: LoadedCharacterRig = {
             scene: model,
@@ -162,10 +236,15 @@ export class FoxGlbRig {
             actions,
             currentActionName: '',
             materials: mats,
-            tailHiltBone,
-            tailTipBone
+            ribbonHilt,
+            ribbonTip,
+            isPhoenix: cfg.isPhoenix
           };
-          crossFadeAction(rig, 'Idle', 0.01);
+
+          const initialClip = cfg.isPhoenix
+            ? findActionName(actions, ['Take 001', 'Take'])
+            : findActionName(actions, ['Idle']);
+          crossFadeAction(rig, initialClip, 0.01);
           mixer.update(0.016);
 
           model.visible = fid === this.lastForm;
@@ -224,6 +303,7 @@ export class FoxGlbRig {
   public update(state: V4ExplorationState, dt: number): void {
     const h = state.hero;
     const t = state.time;
+    const cfg = HERO_GLB_FILES[h.form];
 
     const targetYaw = h.facing >= 0 ? 0 : Math.PI;
     const teleported = Math.abs(h.x - this.lastX) > 3.5;
@@ -246,17 +326,17 @@ export class FoxGlbRig {
     const isDouble = h.action === 'double_jump';
     if (isDouble && !this.wasDoubleJump) {
       this.jumpRingAge = 0;
-      this.jumpRing.position.set(h.x, h.y + 0.18, 0.3);
+      this.jumpRing.position.set(h.x, h.y + 0.25, 0.3);
       this.jumpRing.scale.setScalar(0.5);
       this.jumpRing.visible = true;
-      (this.jumpRing.material as THREE.MeshBasicMaterial).color.setHex(FOX_GLB_FILES[h.form].glowHex);
+      (this.jumpRing.material as THREE.MeshBasicMaterial).color.setHex(cfg.glowHex);
     }
     this.wasDoubleJump = isDouble;
 
     if (this.jumpRingAge < 0.42) {
       this.jumpRingAge += dt;
       const u = this.jumpRingAge / 0.42;
-      this.jumpRing.scale.setScalar(0.5 + u * 2.9);
+      this.jumpRing.scale.setScalar(0.5 + u * 3.0);
       (this.jumpRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - u) * 0.9);
       this.jumpRing.visible = true;
     } else {
@@ -264,16 +344,26 @@ export class FoxGlbRig {
     }
 
     this.root.position.set(h.x, h.y, 0.25);
-    // Smooth 3D yaw turnaround (scale.x stays +1 so normals & Fresnel lighting never invert!)
     this.root.scale.x = 1;
     this.root.rotation.y = this.currentYaw;
     this.root.rotation.z = 0;
 
-    // Inner modelPivot handles groundSlope, subtle run lean & airborne vy pitch without gimbal fight
-    const slopePitch = h.grounded ? h.groundSlope * 0.65 * h.facing : Math.max(-0.22, Math.min(0.24, h.vy * 0.018));
-    const speedLean = h.grounded && h.action === 'run' ? -0.045 * Math.min(1, Math.abs(h.vx) / 4.5) : 0;
+    const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
+    const slopePitch = h.grounded
+      ? cfg.isPhoenix
+        ? Math.sin(t * 2.2) * 0.04
+        : h.groundSlope * 0.55 * h.facing
+      : Math.max(-0.24, Math.min(0.28, h.vy * 0.022));
+    const speedLean =
+      h.action === 'dash'
+        ? -0.22
+        : h.action === 'run'
+          ? cfg.isPhoenix
+            ? -0.10
+            : -0.05 * Math.min(1, Math.abs(h.vx) / 4.5)
+          : 0;
     const targetPitch = slopePitch + speedLean;
-    const pitchAlpha = 1 - Math.exp(-14 * Math.min(dt, 0.05));
+    const pitchAlpha = 1 - Math.exp(-13 * Math.min(dt, 0.05));
     this.currentPitch += (targetPitch - this.currentPitch) * pitchAlpha;
     this.modelPivot.rotation.z = this.currentPitch;
 
@@ -286,48 +376,63 @@ export class FoxGlbRig {
     const active = this.forms[h.form];
     if (!active) return;
 
-    const isAtk = h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1';
-    let targetClip = 'Idle';
-    let fadeSec = 0.14;
-    let loopOnce = false;
     let speedMult = 1.0;
+    if (active.isPhoenix) {
+      // Serene hovering float above forest floor; energetic flap on run/jump/attack, graceful glide on fall!
+      const hoverY = h.grounded ? 0.34 + Math.sin(t * 2.8) * 0.14 : 0.18;
+      active.scene.position.y = hoverY;
+      const take = findActionName(active.actions, ['Take 001', 'Take']);
+      crossFadeAction(active, take, 0.08, false);
+      if (isAtk || h.action === 'dash') speedMult = 1.95;
+      else if (h.action === 'jump' || h.action === 'double_jump') speedMult = 1.65;
+      else if (h.action === 'fall') speedMult = 0.45;
+      else if (h.action === 'run') speedMult = 1.32;
+      else if (h.action === 'prowl') speedMult = 1.02;
+      else speedMult = 0.85;
+    } else {
+      active.scene.position.y = 0;
+      let target: string | null = findActionName(active.actions, ['Idle']);
+      let fadeSec = 0.15;
+      let loopOnce = false;
 
-    if (isAtk) {
-      targetClip = 'Attack';
-      fadeSec = 0.06;
-      loopOnce = true;
-      speedMult = 1.25;
-    } else if (h.action === 'dash') {
-      targetClip = 'Dash';
-      fadeSec = 0.06;
-    } else if (h.action === 'wall_slide') {
-      targetClip = 'WallSlide';
-      fadeSec = 0.08;
-    } else if (h.action === 'jump' || h.action === 'double_jump') {
-      targetClip = 'Jump';
-      fadeSec = 0.07;
-      loopOnce = true;
-    } else if (h.action === 'fall') {
-      targetClip = 'Fall';
-      fadeSec = 0.12;
-    } else if (h.action === 'land') {
-      targetClip = 'Land';
-      fadeSec = 0.06;
-      loopOnce = true;
-    } else if (h.action === 'crouch') {
-      targetClip = 'Crouch';
-      fadeSec = 0.12;
-    } else if (h.action === 'run') {
-      targetClip = 'Run';
-      fadeSec = 0.14;
-      speedMult = Math.max(0.85, Math.min(1.70, Math.abs(h.vx) / 3.4));
-    } else if (h.action === 'prowl') {
-      targetClip = 'Prowl';
-      fadeSec = 0.16;
-      speedMult = Math.max(0.75, Math.min(1.65, Math.abs(h.vx) / 1.45));
+      if (h.action === 'attack1') {
+        target = findActionName(active.actions, ['Punch', 'Kick']);
+        fadeSec = 0.05;
+        loopOnce = true;
+        speedMult = 1.75;
+      } else if (h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1') {
+        target = findActionName(active.actions, ['Kick', 'Punch']);
+        fadeSec = 0.05;
+        loopOnce = true;
+        speedMult = 1.65;
+      } else if (h.action === 'dash') {
+        target = findActionName(active.actions, ['Run']);
+        fadeSec = 0.05;
+        speedMult = 1.85;
+      } else if (h.action === 'jump' || h.action === 'double_jump' || h.action === 'fall' || h.action === 'wall_slide') {
+        target = findActionName(active.actions, ['Run']);
+        fadeSec = 0.08;
+        speedMult = 0.42;
+      } else if (h.action === 'crouch') {
+        target = findActionName(active.actions, ['Pray', 'Idle']);
+        fadeSec = 0.14;
+        speedMult = 0.9;
+      } else if (h.action === 'run') {
+        target = findActionName(active.actions, ['Run']);
+        fadeSec = 0.14;
+        speedMult = Math.max(0.85, Math.min(1.65, Math.abs(h.vx) / 3.8));
+      } else if (h.action === 'prowl') {
+        target = findActionName(active.actions, ['Walk', 'Run']);
+        fadeSec = 0.16;
+        speedMult = Math.max(0.75, Math.min(1.6, Math.abs(h.vx) / 1.8));
+      } else if (h.action === 'land') {
+        target = findActionName(active.actions, ['Idle']);
+        fadeSec = 0.08;
+      }
+
+      crossFadeAction(active, target, fadeSec, loopOnce);
     }
 
-    crossFadeAction(active, targetClip, fadeSec, loopOnce);
     const curAct = active.actions[active.currentActionName];
     if (curAct) curAct.setEffectiveTimeScale(speedMult);
     active.mixer.update(dt);
@@ -338,32 +443,31 @@ export class FoxGlbRig {
     for (const mat of active.materials) {
       if (hitFlash) {
         mat.emissive.setHex(0xff7a7a);
-        mat.emissiveIntensity = 0.9;
+        mat.emissiveIntensity = 0.85;
       } else if (formFlash) {
-        mat.emissive.setHex(FOX_GLB_FILES[h.form].glowHex);
-        mat.emissiveIntensity = 0.72;
+        mat.emissive.setHex(cfg.glowHex);
+        mat.emissiveIntensity = 0.65;
       } else {
         mat.emissive.copy(mat.userData.oriBaseEmissive as THREE.Color);
         mat.emissiveIntensity = mat.userData.oriBaseEmissiveIntensity as number;
       }
     }
 
-    // Companion wisp orbits smoothly above Moonlit Spirit Fox
+    // Companion wisp orbits smoothly above Moonlit KAI
     this.wispMesh.visible = h.form === 'moonlit';
     if (this.wispMesh.visible) {
       this.wispMesh.position.set(
-        -0.48 + Math.sin(t * 2.1) * 0.22,
-        2.05 + Math.cos(t * 2.9) * 0.16,
-        0.16
+        -0.68 + Math.sin(t * 2.1) * 0.22,
+        2.15 + Math.cos(t * 2.9) * 0.16,
+        0.18
       );
       this.wispMesh.scale.setScalar(0.84 + Math.sin(t * 4.8) * 0.1);
     }
 
-    // Real 3D tail-bone glowing ribbon trail!
     const emitting = (isAtk && (h.attackPhase === 'swing' || h.attackProgress < 0.72)) || h.action === 'dash';
-    this.ribbonMain.setColor(h.action === 'skill1' ? 0xfde047 : FOX_GLB_FILES[h.form].glowHex);
-    this.ribbonMain.update(active.tailHiltBone, active.tailTipBone, emitting, dt);
-    this.ribbonOff.update(active.tailHiltBone, active.tailTipBone, false, dt);
+    this.ribbonMain.setColor(h.action === 'skill1' ? 0xfde047 : cfg.glowHex);
+    this.ribbonMain.update(active.ribbonHilt, active.ribbonTip, emitting, dt);
+    this.ribbonOff.update(active.ribbonHilt, active.ribbonTip, false, dt);
   }
 
   public dispose(): void {
@@ -380,7 +484,8 @@ export class FoxGlbRig {
 }
 
 /**
- * Shared loader & factory for Shadow Briar Wolf GLB instances (clones via `SkeletonUtils.clone`!).
+ * Shared loader & factory for Sketchfab Hell Wolf GLB (`wolf_hell_briar.glb`),
+ * normalized directly in Three.js so untouched Bip01 bone scales stay 100% pristine!
  */
 export class WolfGlbLibrary {
   private gltf: GLTF | null = null;
@@ -389,14 +494,14 @@ export class WolfGlbLibrary {
   constructor(baseUrl: string) {
     const loader = new GLTFLoader();
     loader.load(
-      `${baseUrl}assets/v6/models/wolf_briar.glb`,
+      `${baseUrl}assets/v7/models/wolf_hell_briar.glb`,
       (gltf) => {
         this.gltf = gltf;
         this.ready = true;
       },
       undefined,
       (err) => {
-        console.error('Failed loading wolf_briar.glb:', err);
+        console.error('Failed loading wolf_hell_briar.glb:', err);
       }
     );
   }
@@ -408,9 +513,15 @@ export class WolfGlbLibrary {
   public createInstance(scale: number): WolfGlbRig | null {
     if (!this.gltf) return null;
     const clonedScene = SkeletonUtils.clone(this.gltf.scene) as THREE.Group;
-    clonedScene.scale.setScalar(0.96 * scale);
-    const mats: THREE.MeshStandardMaterial[] = [];
+    const pivot = new THREE.Group();
+    const normWrapper = new THREE.Group();
+    normWrapper.add(clonedScene);
+    pivot.add(normWrapper);
 
+    // Hell Wolf's raw FBX head points along +Z in glTF Y-up -> rotate +90deg around Y to face +X right!
+    normWrapper.rotation.y = Math.PI * 0.5;
+
+    const mats: THREE.MeshStandardMaterial[] = [];
     clonedScene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.renderOrder = 15;
@@ -418,14 +529,9 @@ export class WolfGlbLibrary {
         const cloned = list.map((m) => {
           if (m instanceof THREE.MeshStandardMaterial) {
             const c = m.clone();
-            const isDetail = c.name.includes('eye') || c.name.includes('pupil') || c.name.includes('fang');
             c.transparent = true;
             c.opacity = 1;
-            enhancePainterlyMaterial(
-              c,
-              c.name.includes('eye') ? 0xe879f9 : 0x8b5cf6,
-              isDetail ? 0.16 : 0.50
-            );
+            enhancePainterlyMaterial(c, 0xb975ff, 0.62);
             mats.push(c);
             return c;
           }
@@ -441,17 +547,42 @@ export class WolfGlbLibrary {
       actions[clip.name] = mixer.clipAction(clip);
     }
 
+    const runClipName = findActionName(actions, ['Take 001', 'Take']);
+    if (runClipName) {
+      const act = actions[runClipName];
+      act.setLoop(THREE.LoopRepeat, Infinity);
+      act.play();
+    }
+    mixer.update(0.05);
+
+    // Auto-normalize height to ~1.48m * scale & ground paws at y = 0 cleanly!
+    normWrapper.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clonedScene);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const rawH = size.y > 0.05 ? size.y : 1.0;
+    const normS = (1.48 * scale) / rawH;
+    // Also guard against overly wide/tiny meshes if SkinnedMesh bounding box falls back to rest pose
+    const safeS = Math.max(0.0005, Math.min(8.0, normS));
+    normWrapper.scale.setScalar(safeS);
+    normWrapper.position.set(
+      -center.z * safeS,
+      -box.min.y * safeS,
+      center.x * safeS
+    );
+
     const loaded: LoadedCharacterRig = {
-      scene: clonedScene,
+      scene: pivot,
       mixer,
       actions,
-      currentActionName: '',
+      currentActionName: runClipName ?? '',
       materials: mats,
-      tailHiltBone: clonedScene,
-      tailTipBone: clonedScene
+      ribbonHilt: pivot,
+      ribbonTip: pivot,
+      isPhoenix: false
     };
-    crossFadeAction(loaded, 'Idle', 0.01);
-    mixer.update(0.016);
     return new WolfGlbRig(loaded);
   }
 }
@@ -461,6 +592,8 @@ export class WolfGlbRig {
   private readonly rig: LoadedCharacterRig;
   private currentYaw = 0;
   private yawInitialized = false;
+  private currentPitch = 0;
+  private timeAcc = 0;
 
   constructor(rig: LoadedCharacterRig) {
     this.rig = rig;
@@ -468,6 +601,7 @@ export class WolfGlbRig {
   }
 
   public update(w: V4WolfEnemy, dt: number): void {
+    this.timeAcc += dt;
     const targetYaw = w.facing >= 0 ? 0 : Math.PI;
     if (!this.yawInitialized) {
       this.currentYaw = targetYaw;
@@ -476,33 +610,39 @@ export class WolfGlbRig {
       const alpha = 1 - Math.exp(-14 * Math.min(dt, 0.05));
       this.currentYaw += (targetYaw - this.currentYaw) * alpha;
     }
-    this.rig.scene.scale.x = Math.abs(this.rig.scene.scale.x);
     this.group.rotation.y = this.currentYaw;
 
-    let clip = 'Idle';
-    let fade = 0.14;
-    let speed = 1.0;
+    // Expressive animation pacing + crouch/lunge/recoil body language from Hell Wolf's crisp Run cycle
+    let speed = 0.14;
+    let targetPitch = 0;
+    let squashY = 1 + Math.sin(this.timeAcc * 3.0) * 0.025;
 
     if (w.aiState === 'stagger') {
-      clip = 'Stagger';
-      fade = 0.05;
+      speed = 0.08;
+      targetPitch = 0.24;
+      squashY = 0.94;
     } else if (w.aiState === 'windup') {
-      clip = 'Windup';
-      fade = 0.08;
+      speed = 0.22;
+      targetPitch = -0.16;
+      squashY = 0.84;
     } else if (w.aiState === 'lunge') {
-      clip = 'Lunge';
-      fade = 0.06;
+      speed = 1.55;
+      targetPitch = 0.10;
+      squashY = 0.98;
     } else if (w.aiState === 'chase') {
-      clip = 'Chase';
-      fade = 0.12;
-      speed = 1.15;
+      speed = 1.18;
+      targetPitch = -0.04;
+      squashY = 1.0;
     } else if (w.aiState === 'patrol' && Math.abs(w.vx) > 0.25) {
-      clip = 'Patrol';
-      fade = 0.16;
-      speed = 0.9;
+      speed = 0.56;
+      squashY = 1.0;
     }
 
-    crossFadeAction(this.rig, clip, fade, clip === 'Stagger' || clip === 'Windup');
+    const pAlpha = 1 - Math.exp(-12 * Math.min(dt, 0.05));
+    this.currentPitch += (targetPitch - this.currentPitch) * pAlpha;
+    this.rig.scene.rotation.z = this.currentPitch;
+    this.rig.scene.scale.y += (squashY - this.rig.scene.scale.y) * pAlpha;
+
     const act = this.rig.actions[this.rig.currentActionName];
     if (act) act.setEffectiveTimeScale(speed);
     this.rig.mixer.update(dt);
@@ -512,7 +652,7 @@ export class WolfGlbRig {
       mat.opacity = alpha;
       if (w.hitFlashTimer > 0) {
         mat.emissive.setHex(0xff9494);
-        mat.emissiveIntensity = 1.1;
+        mat.emissiveIntensity = 1.05;
       } else {
         mat.emissive.copy(mat.userData.oriBaseEmissive as THREE.Color);
         mat.emissiveIntensity = mat.userData.oriBaseEmissiveIntensity as number;

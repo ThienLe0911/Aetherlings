@@ -8,6 +8,13 @@
 | TC-V4-04 | AC-4 | Combo 3 đòn, đổi dạng A/B/C, kiểm tra Wisp và hạ Sói 4 chân | Combo tăng sát thương, Wisp chỉ bắn ở dạng A, Sói stagger & bị KO đúng luật | Unit | PASS (V4.5, 191/191) |
 | TC-V4-05 | AC-5 | Kiểm tra `v45_spine_parts_proof.jpg`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_wolf_combat.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` | 39 mảnh vẽ tay ghép mượt không hở khớp/cạnh vuông, camera siêu rộng `Z=31.5`, Cổng Cổ Ngữ phủ rêu, E2E `2/2` (`22.0s`), `0` lỗi console | E2E / Visual | PASS (V4.5 — chờ Chủ dự án duyệt) |
 
+## Lịch sử CHG V7.0 (2026-12-29)
+- **Thay tạo hình procedural bằng 3 mẫu 3D nghệ sĩ điêu khắc từ Sketchfab (CC-BY 4.0, `docs/ASSETS_CREDITS.md`):**
+  - `hero_kai_moonlit.glb` (`2.6MB`, 41 xương Mixamo, 8 clip thật), `hero_phoenix_moonlit.glb` (`1.2MB`, 89 xương, **khử màu cầu vồng sang bạc ánh trăng & lam sương chuẩn *Ori***, giữ nguyên alpha lông cánh), `hero_kai_verdant.glb` (`2.6MB`, giáp rêu ngọc), `wolf_hell_briar.glb` (`2.3MB`, 34 xương Bip01 nguyên bản giữ 100% rig + emission tím chạng vạng).
+  - Bổ sung `emissiveMap` nhẹ + nâng nhẹ scale (`1.24/1.28`) và Fresnel rim (`0.52–0.62`) giúp nhân vật & sói nổi bật rõ ràng ở cả góc siêu rộng `Z=34/48` lẫn cận cảnh `Z=18.5`.
+- **Thay hoàn toàn tiếng ù 3 sóng sine cũ bằng nhạc rừng chill (`src/v4/engine/forestAudio.ts`):** Stereo convolution reverb `2.8s`, gió rừng pink-noise LFO, felt piano + đàn hạc Celtic (D Dorian / Fmaj9 ~66 BPM), SFX êm tai & nút **`Nhạc [M]` / `Im [M]`** (khớp gọn 1 hàng trên mobile `844×390`, 0 tràn lề).
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `36/36` (**`193/193 PASS`**), `npm run build` (`1.47s`), Playwright E2E `2/2 PASS` (`32.3s`, `modelsReady === true`, 0 lỗi console/WebGL); đã soi trực quan contact sheet Blender `v7_blender_characters_sheet.png` và đủ ảnh live Three.js (`v4_wide_exploration.png`, `v4_m1_run_a.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v5_sunken_hollow.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png`, `v4_motion_proof_strip.png`).
+
 ## Lịch sử CHG V6.5 (2026-12-29)
 - **Analytical 2-Bone Foot-Target IK (`step=1`, 30fps) & Exact Part-Locked Weighting trước `SUBSURF`:**
   - Chạy lại Blender 5.3 qua `blender_blender` MCP cho cả 4 mô hình: `fox_moonlit.glb` (`763.3KB`), `fox_frost.glb` (`823.4KB`), `fox_verdant.glb` (`838.8KB`), `wolf_briar.glb` (`607.4KB`).
