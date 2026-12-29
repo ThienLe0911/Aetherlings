@@ -196,7 +196,8 @@ export class V4ExplorationController {
         seals: getCollectedSealCount(this.state),
         gateState: this.state.gateState,
         brambleBroken: this.state.brambleWall.broken,
-        mysteryRevealed: this.state.mysteryRevealed
+        mysteryRevealed: this.state.mysteryRevealed,
+        modelsReady: this.renderer.areModelsReady()
       }),
       teleport: (x: number, y = 0, facing: 1 | -1 = 1) => {
         this.state.hero.x = x;

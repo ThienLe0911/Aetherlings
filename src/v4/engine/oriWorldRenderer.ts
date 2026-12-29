@@ -14,12 +14,10 @@ import {
   createForestUniformBundle,
   createInteractiveGrassMaterial
 } from './forestShaders';
-import { OriSpineRig } from './oriSpineRig';
-import type { SpinePartKey } from './spineManifest';
-import { WolfSpineRig, loadWolfSpineTextures } from './wolfSpineRig';
+import { FoxGlbRig, WolfGlbLibrary, WolfGlbRig } from './glbCharacterRigs';
 
 interface WolfVisualNode {
-  rig: WolfSpineRig;
+  rig: WolfGlbRig;
   shadow: THREE.Mesh;
   hpBg: THREE.Mesh;
   hpFill: THREE.Mesh;
@@ -321,12 +319,12 @@ export class OriWorldRenderer {
   private particlePoints: THREE.Points | null = null;
   private updraftStreams: THREE.Mesh[] = [];
 
-  private heroRig: OriSpineRig;
+  private heroRig: FoxGlbRig;
   private heroShadow: THREE.Mesh;
   private heroLight: THREE.PointLight;
   private slashLight: THREE.PointLight;
 
-  private wolfTexMap: Record<SpinePartKey, THREE.Texture>;
+  private wolfLib: WolfGlbLibrary;
   private wolfNodes = new Map<string, WolfVisualNode>();
   private bounceNodes = new Map<string, BounceVisualNode>();
   private brambleMesh!: THREE.Mesh;
@@ -365,20 +363,25 @@ export class OriWorldRenderer {
     this.scene.add(this.worldGroup);
     this.worldGroup.add(this.fxGroup);
 
-    this.scene.add(new THREE.HemisphereLight(0x52a8bf, 0x061614, 0.72));
-    const dir = new THREE.DirectionalLight(0xaadfee, 0.7);
-    dir.position.set(8, 22, 12);
+    // Balanced front-key + cool Ori back-rim lights illuminating ONLY the 3D skinned GLB characters!
+    // (Preserves rich Blender vertex-color fur gradients, eyes & Form C emerald leaf mantle.)
+    this.scene.add(new THREE.HemisphereLight(0x88d4ee, 0x0f2a2a, 0.72));
+    const dir = new THREE.DirectionalLight(0xeef8ff, 0.95);
+    dir.position.set(10, 18, 22);
     this.scene.add(dir);
+    const rimDir = new THREE.DirectionalLight(0x67e8f9, 0.75);
+    rimDir.position.set(-14, 12, -14);
+    this.scene.add(rimDir);
 
     this.wispTex = createWispTexture();
     this.shadowTex = createContactShadowTexture();
 
-    // V5.0 True Quadrupedal Feline Live2D Spirit Fox Rig (76 painted parts!)
-    this.heroRig = new OriSpineRig(loader, baseUrl, this.wispTex);
+    // V6.0 True 3D Skinned Blender Spirit Fox GLB Rig (26-29 bones, 10 baked NLA clips!)
+    this.heroRig = new FoxGlbRig(baseUrl, this.wispTex);
     this.worldGroup.add(this.heroRig.root);
     this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh, this.heroRig.getJumpRingMesh());
 
-    this.wolfTexMap = loadWolfSpineTextures(loader, baseUrl);
+    this.wolfLib = new WolfGlbLibrary(baseUrl);
 
     this.heroShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(2.8, 0.5),
@@ -387,9 +390,9 @@ export class OriWorldRenderer {
     this.heroShadow.renderOrder = 6;
     this.worldGroup.add(this.heroShadow);
 
-    this.heroLight = new THREE.PointLight(0x7ef9ff, 5.2, 17, 1.35);
+    this.heroLight = new THREE.PointLight(0x7ef9ff, 1.8, 14, 1.5);
     this.worldGroup.add(this.heroLight);
-    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 16, 1.3);
+    this.slashLight = new THREE.PointLight(0x67e8f9, 0, 14, 1.4);
     this.worldGroup.add(this.slashLight);
 
     this.buildDeepForestWorld(baseUrl, loader, initialState);
@@ -992,6 +995,10 @@ export class OriWorldRenderer {
     this.camZoomLevel = wide ? 1 : 2;
   }
 
+  public areModelsReady(): boolean {
+    return this.heroRig.isReady() && this.wolfLib.isReady();
+  }
+
   public isWideMode(): boolean {
     return this.camZoomLevel === 1;
   }
@@ -1012,11 +1019,12 @@ export class OriWorldRenderer {
     }
   }
 
-  private getOrCreateWolfNode(w: V4WolfEnemy): WolfVisualNode {
+  private getOrCreateWolfNode(w: V4WolfEnemy): WolfVisualNode | null {
     const found = this.wolfNodes.get(w.id);
     if (found) return found;
 
-    const rig = new WolfSpineRig(this.wolfTexMap, w.scale, this.wispTex);
+    const rig = this.wolfLib.createInstance(w.scale);
+    if (!rig) return null;
     const group = new THREE.Group();
     group.add(rig.group);
 
@@ -1160,9 +1168,10 @@ export class OriWorldRenderer {
       return true;
     });
 
-    // Update Shadow Wolves
+    // Update 3D Skinned Shadow Briar Wolves (cloned via SkeletonUtils!)
     for (const w of state.wolves) {
       const node = this.getOrCreateWolfNode(w);
+      if (!node) continue;
       node.group.visible = w.alive || w.dissolveTimer > 0;
       if (!node.group.visible) continue;
       node.rig.update(w, dt);
@@ -1334,7 +1343,6 @@ export class OriWorldRenderer {
     this.wispTex.dispose();
     this.shadowTex.dispose();
     for (const wn of this.wolfNodes.values()) wn.rig.dispose();
-    for (const t of Object.values(this.wolfTexMap)) t.dispose();
     this.composer?.dispose();
     this.renderer?.dispose();
   }

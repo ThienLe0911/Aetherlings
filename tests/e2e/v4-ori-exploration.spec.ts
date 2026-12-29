@@ -15,6 +15,7 @@ interface V4DebugApi {
     gateState: string;
     brambleBroken: boolean;
     mysteryRevealed: boolean;
+    modelsReady: boolean;
   };
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
   switchForm: (f: 'moonlit' | 'fox' | 'knight') => boolean;
@@ -46,7 +47,8 @@ test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slic
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await page.waitForSelector('[data-testid="v4-seals-hud"]');
-    await page.waitForTimeout(1400);
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+    await page.waitForTimeout(800);
 
     // 1. Default V5.0 Moody Chiaroscuro Deep Forest View (Z=34.0)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
@@ -157,7 +159,8 @@ test.describe('Aetherlings V5.0 — Deep Chiaroscuro Forest & Feline Live2D Slic
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('/');
     await page.waitForSelector('[data-testid="v4-mobile"]');
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+    await page.waitForTimeout(500);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);

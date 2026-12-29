@@ -1,6 +1,6 @@
 > Status: Draft (Vertical Slice V4.6 — Chờ Chủ dự án duyệt)
 
-# Spec — V5.0 Rừng Sâu Đa Tầng (Chiaroscuro Sáng/Tối, Bụi Cỏ Tương Tác) & Hồ Ly 4 Chân Live2D (76 Mảnh)
+# Spec — V6.0 Nhân Vật & Quái 3D Rig Xương Blender (`.glb` + `AnimationMixer`) Trong Rừng Sâu V5.0
 
 ## Goal
 Xây dựng **1 thung lũng rừng cổ liên thông ~95m** nơi người chơi điều khiển 3 dạng Ori (hệ thống **Spine/Live2D 2-khớp GPU Three.js lắp từ 54 mảnh vẽ tay**, đứng **2 chân** ↔ chạy **4 chân**, tấn công bằng **Quất Đuôi 3 đốt**, **nhảy tự nhiên không xoay vòng**) với **nhịp độ êm ái**, **camera toàn cảnh `Z = 40.5`**, **14 bệ gỗ phẳng rêu sáng bám khít chân (`0.00m` hở)**, đánh Sói 7 mảnh, phá tường gai bí mật, gom đủ **3 Ấn Linh Hồn**, mở khóa **Cổng Cổ Ngữ** và khám phá **Thánh Địa Ký Ức**.
@@ -39,12 +39,10 @@ Không áp dụng.
 `Three.js`, `EffectComposer` + `UnrealBloomPass`, 54 mảnh `public/assets/v4/spine/*.png`, 3 sprite bệ gỗ `public/assets/v4/platforms/*.png`, môi trường tranh vẽ `public/assets/v3/*`.
 
 ## Non Functional Requirements
-- **NFR V5.0:**
-  - **Ánh sáng rừng sâu chiaroscuro (`forestShaders.ts`):** Shader GLSL `createForestLitMaterial` tạo độ tối rừng rậm (`ambient 0.25–0.38`), **6 vùng sáng ánh trăng/nắng xuyên tán (`uLightPools[6]`)**, bóng lá trôi động và **đèn linh hồn động quanh Hồ Ly** chiếu sáng vách cây, bụi rậm & hầm ngầm Tầng 0.
-  - **Thế giới đa tầng dọc + ngang (4 tầng):** Tầng 0 (`y = -4.2m`, 2 hầm rễ ngầm dưới cầu `dropGrate`), Tầng 1 (`y = 0..3.6m`, địa hình nhấp nhô `getV4TerrainY` + `~220` bụi/cỏ tương tác lay đưa rẽ sang hai bên khi cáo đi qua), Tầng 2 (`y = 5.2..10.6m`, 5 thân cây bám tường `Wall-Slide/Wall-Jump`, 6 Nấm Bật nảy lò xo, 2 cột Gió Nâng), Tầng 3 (`y = 11.6..13.8m`, Vòm Rừng Ánh Trăng).
-  - **Hồ Ly 4 chân Live2D thật (`76` mảnh, 22–23 mảnh/dạng):** Xương sống 3 đốt (`rump → waist → chest`), chân 3 khớp (`uarm/farm/paw`, `thigh/shin/hpaw`), đuôi 4 đốt (`tail_1..4`), lớp mắt `eye_blink` / `eye_fierce`, **đi mèo 4 nhịp (`BL → FL → BR → FR`, `prowl`)** hòa mượt vào **phi nước đại đàn hồi (`run`)**, `crouch`, `wall_slide`.
-  - Camera 3 nấc `[V]`: **`Vừa [V]` (`Z = 34.0`, mặc định)** → **`Toàn Cảnh [V]` (`Z = 48.0`)** → **`Cận Cảnh [V]` (`Z = 20.0`)** bám mượt cả X và Y xuyên 4 tầng.
-  - Mobile ngang `844×390` nút chạm (gồm nút `▼` cúi/rơi hầm) `>= 48×48px`, `0` tràn ngang.
+- **NFR V6.0 (Mới):**
+  - **Mô hình & Rig 3D Blender thật (`public/assets/v6/models/*.glb`):** 3 bộ Hồ Ly (`fox_moonlit.glb`, `fox_frost.glb`, `fox_verdant.glb`, `26–29` xương, **10 animation clips 30fps**: `Idle`, `Prowl`, `Run`, `Crouch`, `Jump`, `Fall`, `Land`, `WallSlide`, `Dash`, `Attack`) và Sói Gai Bóng Đêm (`wolf_briar.glb`, `24` xương, **6 animation clips 30fps**: `Idle`, `Patrol`, `Chase`, `Windup`, `Lunge`, `Stagger`) dựng trực tiếp trong Blender 5.3 qua **Blender Lab MCP**, smooth Subsurf + vertex-color gradient + analytical capsule skinning (0 lỗi kéo rách bụng).
+  - **Render & Blending mượt trong Three.js (`src/v4/engine/glbCharacterRigs.ts`):** `GLTFLoader` + `SkeletonUtils.clone` (cho từng cá thể Sói), `THREE.AnimationMixer` với **`crossFadeTo`** mượt (`0.06–0.16s`), `timeScale` khớp tốc độ di chuyển `|vx|`, shader **Ori Fresnel Rim-Glow** (`onBeforeCompile`) hòa nhập vào nền tranh rừng 2D V5.0, dải `DynamicBladeRibbon` bám trực tiếp xương đuôi 3D `Tail_05`.
+  - Giữ nguyên toàn bộ nền rừng sâu chiaroscuro 4 tầng V5.0 (~220 bụi/cỏ tương tác, 2 hầm ngầm Tầng 0, 5 thân cây leo, 6 Nấm Bật, 2 cột Gió Nâng, camera 3 nấc `[V]`).
 
 ## Acceptance Criteria
 - **AC-1:** Khám phá đủ `x ∈ [-46, 48]`, coyote time `0.1s`, nhảy kép tự nhiên (`doubleJumpSpin === 0`), đáp đủ 14 bệ gỗ với bounding box khít `width * 0.46` và `gravity = 16.5`.

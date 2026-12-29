@@ -8,6 +8,14 @@
 | TC-V4-04 | AC-4 | Combo 3 đòn, đổi dạng A/B/C, kiểm tra Wisp và hạ Sói 4 chân | Combo tăng sát thương, Wisp chỉ bắn ở dạng A, Sói stagger & bị KO đúng luật | Unit | PASS (V4.5, 191/191) |
 | TC-V4-05 | AC-5 | Kiểm tra `v45_spine_parts_proof.jpg`, `v4_wide_exploration.png`, `v4_motion_proof_strip.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_wolf_combat.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png` | 39 mảnh vẽ tay ghép mượt không hở khớp/cạnh vuông, camera siêu rộng `Z=31.5`, Cổng Cổ Ngữ phủ rêu, E2E `2/2` (`22.0s`), `0` lỗi console | E2E / Visual | PASS (V4.5 — chờ Chủ dự án duyệt) |
 
+## Lịch sử CHG V6.0 (2026-12-29)
+- **Thay rối giấy 2D bằng mô hình 3D xương thật từ Blender 5.3 (`blender_blender` MCP):**
+  - `fox_moonlit.glb` (`511.5KB`, 26 xương), `fox_frost.glb` (`564.7KB`, 29 xương, khăn bay), `fox_verdant.glb` (`569.1KB`, 26 xương, áo choàng lá ngọc), **10 animation clips 30fps/mẫu** (`Idle`, `Prowl`, `Run`, `Crouch`, `Jump`, `Fall`, `Land`, `WallSlide`, `Dash`, `Attack`).
+  - `wolf_briar.glb` (`423.2KB`, 24 xương, **6 animation clips**: `Idle`, `Patrol`, `Chase`, `Windup`, `Lunge`, `Stagger`), clone nhiều cá thể qua `SkeletonUtils.clone`.
+  - Đã xử lý triệt để lỗi kéo rách bụng bằng strict region-lock (`abs(p.y) > 0.032` / `0.045`), thêm vertex color gradient hội họa (`Col` → `COLOR_0`) và cân chỉnh ánh sáng `DirectionalLight (0.95)` + Ori Fresnel rim (`0.36/0.56`) giữ rõ chi tiết mắt, móng & lớp lá ngọc.
+- **Tích hợp `src/v4/engine/glbCharacterRigs.ts`:** `THREE.AnimationMixer` với **`crossFadeTo`** mượt (`0.06–0.16s`), `timeScale` khớp `|vx|`, dải `DynamicBladeRibbon` bám trực tiếp xương `Tail_05`, giữ nguyên 100% rừng sâu 4 tầng V5.0.
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `36/36` (`192/192 PASS`), `npm run build` (`870ms`), Playwright E2E `2/2 PASS` (`29.7s`, `modelsReady === true`, 0 lỗi console/WebGL); đã soi trực quan 4 render Blender + toàn bộ screenshot Three.js (`v4_wide_exploration.png`, `v5_sunken_hollow.png`, `v4_motion_proof_strip.png`, `v4_m1_run_a.png`, `v4_form_b_fox.png`, `v4_form_c_knight.png`, `v4_gate_awakening.png`, `v4_mobile_landscape.png`).
+
 ## Lịch sử CHG V5.0 (2026-12-29)
 - **Rừng sâu chiaroscuro sáng/tối đan xen (`src/v4/engine/forestShaders.ts`):** Shader `createForestLitMaterial` thay sprite phẳng sáng đồng loạt bằng ambient rừng rậm (`0.25–0.38`) + 6 vùng ánh sáng xuyên tán (`uLightPools[6]`) + bóng lá trôi động + ánh sáng linh hồn động quanh Hồ Ly; dịu `UnrealBloomPass` (`0.14 / 0.93`) để nét vẽ lông sắc nét.
 - **Map đa tầng dọc + ngang (4 tầng):** Địa hình nhấp nhô `getV4TerrainY` + 2 hầm rễ ngầm Tầng 0 (`y = -4.2m`) có khung vách rễ & cầu `dropGrate`, 26 bệ gỗ 4 tầng, 5 thân cây bám tường (`Wall-Slide/Wall-Jump`), 6 Nấm Bật nảy đàn hồi, 2 cột Gió Nâng, ~220 bụi hoa & cỏ tương tác lay đưa (`createInteractiveGrassMaterial`, bụi rậm xếp sau chân hồ ly `renderOrder = 4`, cỏ thấp trước chân `renderOrder = 24` rẽ mượt khi cáo đi qua).

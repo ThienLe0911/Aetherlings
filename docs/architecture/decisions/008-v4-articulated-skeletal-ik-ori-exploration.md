@@ -49,3 +49,7 @@ Theo phản hồi của Chủ dự án sau V4.0 ("tốc độ nhanh quá", "cầ
 - Vẽ mới hoàn toàn 3 bộ sprite Hồ Ly 4 chân ngang (`moonlit`/`frost`/`verdant`) + foliage rừng rậm (`bush`, `grass_tuft`, `bounce_shroom`, `climb_trunk`), chroma-key `#FF00FF` sạch viền và cắt thành **76 mảnh Live2D** (`scripts/slice-feline-live2d.py` → `felineManifest.ts`).
 - `OriSpineRig` mô phỏng sinh cơ học mèo/cáo (cột sống 3 đốt, chân 3 khớp, đuôi 4 đốt, chớp mắt & mắt chiến đấu, đi mèo 4 nhịp `BL→FL→BR→FR` hòa mượt vào phi nước đại).
 - `forestShaders.ts` thêm chiếu sáng sáng/tối rừng rậm + đèn linh hồn động + ~220 bụi/cỏ tương tác lay đưa; thế giới mở rộng thành **4 tầng dọc + ngang** (2 hầm rễ ngầm Tầng 0, 26 bệ, 5 thân cây leo `Wall-Slide/Wall-Jump`, 6 Nấm Bật nảy, 2 cột Gió Nâng).
+
+## Update V6.0 (2026-12-29) — Chuyển Nhân Vật & Quái Sang 3D Skinned Blender `.glb` + `AnimationMixer` (Chuẩn *Ori*)
+- Kết nối trực tiếp **Blender 5.3 qua Blender Lab MCP** để dựng, gắn xương (24–29 bones, smooth analytical capsule skinning) và bake **10 clip (Hồ Ly) / 6 clip (Sói)** ở 30fps ra `public/assets/v6/models/{fox_moonlit,fox_frost,fox_verdant,wolf_briar}.glb`.
+- `src/v4/engine/glbCharacterRigs.ts` nạp qua `GLTFLoader` + `SkeletonUtils.clone`, chạy `THREE.AnimationMixer` với **`crossFadeTo`** mượt và shader **Ori Fresnel Rim-Glow** (`onBeforeCompile`) đặt trong đúng không gian rừng sâu chiaroscuro 4 tầng V5.0.
