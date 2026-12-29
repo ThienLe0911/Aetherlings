@@ -19,3 +19,11 @@
 - **Animation nhảy / rơi / tiếp đất (`glbCharacterRigs.ts`):**
   - Bỏ đạp chân `Run` chậm giữa không trung → dùng `Kick` (`0.55x`) lúc vọt lên, `Idle` chuẩn bị tiếp đất lúc rơi và spring co giãn **elastic squash-and-stretch** lúc cất cánh `(0.90, 1.15)` / chạm đất `(1.16, 0.82)`.
 - Kiểm chứng: `typecheck` 0 lỗi, `npm test` `37/37` (**`197/197 PASS`** gồm unit test short-hop vs full-hold & terminal velocity `-24.0`), `npm run build` (`856ms`), Playwright E2E `2/2 PASS` (`34.4s`, `0` lỗi console/WebGL).
+
+## Tinh chỉnh V7.2 — Vệt Chém 1:1 Hiển Thị Rõ Khoảng Cách Đòn Đánh (2026-12-29)
+- **Căn chuẩn hitbox khớp 1:1 với vệt năng lượng:** `attack1: 3.1m`, `attack2: 3.4m`, `attack3: 4.0m`, `skill1: 4.6m`; thu biên chạm Sói `1.2 → 0.65 × scale` (hết đánh trúng khoảng không ngoài vệt chém).
+- **Vệt chém lưỡi liềm & Sóng ánh trăng 360° (`oriWorldRenderer.ts`):**
+  - `createSlashArcTexture()` (viền trắng sắc nét chỉ rõ biên tầm đánh ngoài cùng, phong cách *Hollow Knight / Ori*).
+  - `attack1` chém ngang, `attack2` móc ngược hướng lên (`+0.24 rad`), `attack3` chém kết liễu ánh vàng lớn, `skill1` Nguyệt Linh tạo **vòng sóng 360° bán kính đúng `4.6m`**, `skill1` Hộ Vệ Rừng phóng **sóng lưỡi liềm vàng-ngọc `4.6m`**.
+  - **Dấu kim cương báo tầm (`rangePip`)** trên thanh máu Sói sáng lên ngay khi lọt đúng tầm đòn `attack1`.
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `37/37` (`197/197 PASS`), `npm run build` (`841ms`), Playwright E2E `2/2 PASS` (`33.4s`, `0` lỗi console/WebGL), soi trực quan `v7_attack_reach_proof.png` & `v4_form_c_knight.png`.

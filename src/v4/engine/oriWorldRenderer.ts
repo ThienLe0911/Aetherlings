@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { V4_FORMS, getV4TerrainY } from '../domain/explorationSim';
+import { V4_ATTACK_SPECS, V4_FORMS, getV4TerrainY } from '../domain/explorationSim';
 import type { V4ExplorationState, V4WolfEnemy } from '../domain/explorationTypes';
 import {
   createFireflyTexture,
@@ -21,7 +21,18 @@ interface WolfVisualNode {
   shadow: THREE.Mesh;
   hpBg: THREE.Mesh;
   hpFill: THREE.Mesh;
+  rangePip: THREE.Mesh;
   group: THREE.Group;
+}
+
+interface SlashArcVfx {
+  mesh: THREE.Mesh;
+  age: number;
+  maxAge: number;
+  isNova: boolean;
+  startScale: number;
+  endScale: number;
+  driftX: number;
 }
 
 interface SealNode {
@@ -301,6 +312,87 @@ function createBrambleWallTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createSlashArcTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Luminous Hollow Knight / Ori style tapered crescent slash sweeping toward RIGHT (+X)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(28, 22);
+  ctx.quadraticCurveTo(476, 48, 496, 128);
+  ctx.quadraticCurveTo(476, 208, 28, 234);
+  ctx.quadraticCurveTo(352, 168, 358, 128);
+  ctx.quadraticCurveTo(352, 88, 28, 22);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(40, 128, 496, 128);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.0)');
+  grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.36)');
+  grad.addColorStop(0.78, 'rgba(255, 255, 255, 0.85)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 1.0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Soft outer rim glow defining exact maximum attack reach edge!
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.lineWidth = 7;
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(76, 28);
+  ctx.quadraticCurveTo(476, 50, 495, 128);
+  ctx.quadraticCurveTo(476, 206, 76, 228);
+  ctx.stroke();
+
+  // Delicate energy streak flecks along wake
+  ctx.shadowBlur = 6;
+  for (let i = 0; i < 16; i += 1) {
+    const t = i / 15;
+    const x = 140 + Math.sin(t * Math.PI) * 320 + (i % 3) * 14 - 16;
+    const y = 38 + t * 180;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.beginPath();
+    ctx.arc(x, y, 1.8 + (i % 3) * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createNovaRingTexture(): THREE.CanvasTexture {
+  const s = 512;
+  const c = document.createElement('canvas');
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext('2d')!;
+  const cx = s * 0.5;
+  const cy = s * 0.5;
+
+  const g = ctx.createRadialGradient(cx, cy, s * 0.24, cx, cy, s * 0.49);
+  g.addColorStop(0, 'rgba(255, 255, 255, 0.0)');
+  g.addColorStop(0.62, 'rgba(255, 255, 255, 0.14)');
+  g.addColorStop(0.86, 'rgba(255, 255, 255, 0.88)');
+  g.addColorStop(0.95, 'rgba(255, 255, 255, 0.96)');
+  g.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, s * 0.49, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class OriWorldRenderer {
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -343,9 +435,14 @@ export class OriWorldRenderer {
   private dmgSprites = new Map<string, THREE.Sprite>();
   private afterimages: AfterimageGhost[] = [];
   private afterimageTimer = 0;
+  private slashArcs: SlashArcVfx[] = [];
+  private lastAttackPhase = 'none';
+  private lastActionName = 'idle';
 
   private wispTex: THREE.CanvasTexture;
   private shadowTex: THREE.CanvasTexture;
+  private slashTex: THREE.CanvasTexture;
+  private novaTex: THREE.CanvasTexture;
   /** 0 = Vừa (Z=34.0, default deep forest view), 1 = Toàn Cảnh (Z=48.0), 2 = Cận Cảnh (Z=20.0) */
   private camZoomLevel: 0 | 1 | 2 = 0;
   private camLookAhead = 0;
@@ -381,6 +478,8 @@ export class OriWorldRenderer {
 
     this.wispTex = createWispTexture();
     this.shadowTex = createContactShadowTexture();
+    this.slashTex = createSlashArcTexture();
+    this.novaTex = createNovaRingTexture();
 
     // V6.0 True 3D Skinned Blender Spirit Fox GLB Rig (26-29 bones, 10 baked NLA clips!)
     this.heroRig = new FoxGlbRig(baseUrl, this.wispTex);
@@ -1114,10 +1213,25 @@ export class OriWorldRenderer {
       new THREE.MeshBasicMaterial({ color: w.isAlpha ? 0xfb7185 : 0xc084fc })
     );
     hpFill.position.set(0, 2.55 * w.scale, 0.12);
-    group.add(hpBg, hpFill);
+
+    // Subtle diamond target pip above wolf HP bar lights up when inside exact melee reach!
+    const rangePip = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.32),
+      new THREE.MeshBasicMaterial({
+        color: 0x7ef9ff,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    rangePip.rotation.z = Math.PI * 0.25;
+    rangePip.position.set(0, 2.86 * w.scale, 0.16);
+    rangePip.visible = false;
+    group.add(hpBg, hpFill, rangePip);
 
     this.worldGroup.add(group);
-    const node: WolfVisualNode = { rig, shadow, hpBg, hpFill, group };
+    const node: WolfVisualNode = { rig, shadow, hpBg, hpFill, rangePip, group };
     this.wolfNodes.set(w.id, node);
     return node;
   }
@@ -1236,7 +1350,107 @@ export class OriWorldRenderer {
       return true;
     });
 
+    // Exact 1:1 Energy Slash Arcs & 360° Lunar Nova matching hitboxes pixel-for-pixel!
+    const enteredSwing =
+      h.attackPhase === 'swing' &&
+      (this.lastAttackPhase !== 'swing' || this.lastActionName !== h.action);
+    this.lastAttackPhase = h.attackPhase;
+    this.lastActionName = h.action;
+
+    if (
+      enteredSwing &&
+      (h.action === 'attack1' || h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1')
+    ) {
+      const sp = V4_ATTACK_SPECS[h.action];
+      if (h.action === 'skill1' && h.form === 'moonlit') {
+        const ring = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.0, 2.0),
+          new THREE.MeshBasicMaterial({
+            map: this.novaTex,
+            color: 0x7ef9ff,
+            transparent: true,
+            opacity: 0.96,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        ring.position.set(h.x, h.y + 1.05, 0.44);
+        ring.renderOrder = 22;
+        this.fxGroup.add(ring);
+        this.slashArcs.push({
+          mesh: ring,
+          age: 0,
+          maxAge: 0.32,
+          isNova: true,
+          startScale: 0.85,
+          endScale: sp.rangeX, // Exact radius = 4.6m (diameter 9.2m)
+          driftX: 0
+        });
+      } else {
+        const arcW = sp.rangeX * 1.06;
+        const arcH =
+          h.action === 'skill1' ? 2.9 : h.action === 'attack3' ? 2.55 : h.action === 'attack2' ? 2.15 : 1.85;
+        const arcCol =
+          h.action === 'attack3' || (h.action === 'skill1' && h.form === 'knight')
+            ? 0xfef08a
+            : h.form === 'knight'
+              ? 0x6ee7b7
+              : 0x7ef9ff;
+        const arc = new THREE.Mesh(
+          new THREE.PlaneGeometry(arcW, arcH),
+          new THREE.MeshBasicMaterial({
+            map: this.slashTex,
+            color: arcCol,
+            transparent: true,
+            opacity: 0.98,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          })
+        );
+        // Anchor left tail near hero center so outer white edge sits at exact reach = sp.rangeX!
+        arc.position.set(h.x + h.facing * (sp.rangeX * 0.52), h.y + 1.08, 0.44);
+        arc.scale.set(h.facing, h.action === 'attack2' ? -1 : 1, 1);
+        arc.rotation.z = h.action === 'attack2' ? h.facing * 0.24 : h.action === 'attack3' ? h.facing * -0.08 : 0;
+        arc.renderOrder = 22;
+        this.fxGroup.add(arc);
+        this.slashArcs.push({
+          mesh: arc,
+          age: 0,
+          maxAge: h.action === 'skill1' || h.action === 'attack3' ? 0.28 : 0.22,
+          isNova: false,
+          startScale: 0.92,
+          endScale: 1.08,
+          driftX: h.facing * 0.55
+        });
+      }
+    }
+
+    this.slashArcs = this.slashArcs.filter((s) => {
+      s.age += dt;
+      if (s.age >= s.maxAge) {
+        this.fxGroup.remove(s.mesh);
+        s.mesh.geometry.dispose();
+        (s.mesh.material as THREE.Material).dispose();
+        return false;
+      }
+      const u = s.age / s.maxAge;
+      const ease = 1 - (1 - u) * (1 - u);
+      const sc = s.startScale + (s.endScale - s.startScale) * ease;
+      if (s.isNova) {
+        s.mesh.scale.setScalar(sc);
+      } else {
+        s.mesh.position.x += s.driftX * dt;
+        const sxSign = s.mesh.scale.x >= 0 ? 1 : -1;
+        const sySign = s.mesh.scale.y >= 0 ? 1 : -1;
+        s.mesh.scale.set(sxSign * sc, sySign * (0.95 + ease * 0.14), 1);
+      }
+      (s.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - u * u) * 0.98);
+      return true;
+    });
+
     // Update 3D Skinned Shadow Briar Wolves (cloned via SkeletonUtils!)
+    const meleeSp = V4_ATTACK_SPECS.attack1;
     for (const w of state.wolves) {
       const node = this.getOrCreateWolfNode(w);
       if (!node) continue;
@@ -1250,6 +1464,22 @@ export class OriWorldRenderer {
         const r = Math.max(0.01, w.hp / w.maxHp);
         node.hpFill.scale.x = r;
         node.hpFill.position.x = -(2.02 * w.scale * (1 - r)) / 2;
+
+        const dx = w.x - h.x;
+        const dy = w.y + 1.0 * w.scale - (h.y + 1.2);
+        const inReach =
+          dx * h.facing >= -1.0 &&
+          Math.abs(dx) <= meleeSp.rangeX + 0.65 * w.scale &&
+          Math.abs(dy) <= meleeSp.rangeY;
+        node.rangePip.visible = inReach;
+        if (inReach) {
+          (node.rangePip.material as THREE.MeshBasicMaterial).color.setHex(
+            h.form === 'knight' ? 0x6ee7b7 : 0x7ef9ff
+          );
+          node.rangePip.scale.setScalar(0.92 + Math.sin(t * 14) * 0.14);
+        }
+      } else {
+        node.rangePip.visible = false;
       }
       node.shadow.position.y = -w.y - 0.02;
     }
@@ -1461,6 +1691,8 @@ export class OriWorldRenderer {
     this.heroRig.dispose();
     this.wispTex.dispose();
     this.shadowTex.dispose();
+    this.slashTex.dispose();
+    this.novaTex.dispose();
     for (const wn of this.wolfNodes.values()) wn.rig.dispose();
     this.composer?.dispose();
     this.renderer?.dispose();

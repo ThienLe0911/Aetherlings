@@ -128,7 +128,7 @@ export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1
     anticipation: 0.1,
     swing: 0.19,
     followThrough: 0.22,
-    rangeX: 3.6,
+    rangeX: 3.1,
     rangeY: 2.3,
     dmgMult: 1.0,
     lungeVx: 3.2,
@@ -139,7 +139,7 @@ export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1
     anticipation: 0.09,
     swing: 0.18,
     followThrough: 0.2,
-    rangeX: 3.8,
+    rangeX: 3.4,
     rangeY: 2.6,
     dmgMult: 1.28,
     lungeVx: 3.8,
@@ -150,7 +150,7 @@ export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1
     anticipation: 0.12,
     swing: 0.22,
     followThrough: 0.26,
-    rangeX: 4.4,
+    rangeX: 4.0,
     rangeY: 2.9,
     dmgMult: 1.75,
     lungeVx: 5.0,
@@ -161,7 +161,7 @@ export const V4_ATTACK_SPECS: Record<'attack1' | 'attack2' | 'attack3' | 'skill1
     anticipation: 0.11,
     swing: 0.25,
     followThrough: 0.3,
-    rangeX: 4.8,
+    rangeX: 4.6,
     rangeY: 3.4,
     dmgMult: 2.15,
     lungeVx: 7.2,
@@ -643,7 +643,7 @@ function checkSwingHits(state: V4ExplorationState, act: 'attack1' | 'attack2' | 
     const dx = w.x - h.x;
     const dy = (w.y + 1.0 * w.scale) - (h.y + 1.2);
     const inFront = isOmni || dx * h.facing >= -1.0;
-    if (inFront && Math.abs(dx) <= sp.rangeX + 1.2 * w.scale && Math.abs(dy) <= sp.rangeY) {
+    if (inFront && Math.abs(dx) <= sp.rangeX + 0.65 * w.scale && Math.abs(dy) <= sp.rangeY) {
       h.attackHitIds.push(w.id);
       const crit = act === 'attack3' || act === 'skill1';
       damageWolf(
