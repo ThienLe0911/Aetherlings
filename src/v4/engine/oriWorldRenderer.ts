@@ -3,7 +3,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { V4_ATTACK_SPECS, V4_FORMS, getV4TerrainY } from '../domain/explorationSim';
-import type { V4ExplorationState, V4WolfEnemy } from '../domain/explorationTypes';
+import { getRegionChasmBounds } from '../domain/regionCatalog';
+import type { V4ExplorationState, V4WolfEnemy, V7RegionId } from '../domain/explorationTypes';
 import {
   createFireflyTexture,
   createMoonbeamTexture,
@@ -17,13 +18,72 @@ import {
 import { FoxGlbRig, WolfGlbLibrary, WolfGlbRig } from './glbCharacterRigs';
 
 interface WolfVisualNode {
-  rig: WolfGlbRig;
+  kind: 'briar_wolf' | 'spore_stalker' | 'cavern_bat' | 'boss_root_warden';
+  rig?: WolfGlbRig;
+  customBody?: THREE.Group;
+  wingL?: THREE.Mesh;
+  wingR?: THREE.Mesh;
+  bossRingInner?: THREE.Mesh;
+  bossRingOuter?: THREE.Mesh;
   shadow: THREE.Mesh;
   hpBg: THREE.Mesh;
   hpFill: THREE.Mesh;
   rangePip: THREE.Mesh;
   group: THREE.Group;
 }
+
+interface PortalVisualNode {
+  group: THREE.Group;
+  outerRing: THREE.Mesh;
+  innerDisc: THREE.Mesh;
+  light: THREE.PointLight;
+}
+
+interface RegionVisualTheme {
+  bgHex: number;
+  fogHex: number;
+  fogDensity: number;
+  bgTint: [number, number, number];
+  farTreeTint: [number, number, number];
+  midTreeTint: [number, number, number];
+  floorTint: [number, number, number];
+  shaftCols: number[];
+  fireflyHex: number;
+  leafHex: number;
+  hemiSky: number;
+  hemiGround: number;
+}
+
+const REGION_VISUAL_THEMES: Record<'ancient_canopy' | 'fungal_caverns', RegionVisualTheme> = {
+  ancient_canopy: {
+    bgHex: 0x040d14,
+    fogHex: 0x040e16,
+    fogDensity: 0.0095,
+    bgTint: [0.55, 0.72, 0.8],
+    farTreeTint: [0.46, 0.68, 0.76],
+    midTreeTint: [0.76, 0.88, 0.86],
+    floorTint: [0.95, 1.0, 0.96],
+    shaftCols: [0xaef6ff, 0xc2f8ff, 0x9ef2dd, 0x6ee7b7, 0xbaf6ff, 0xfde68a],
+    fireflyHex: 0xaef7ea,
+    leafHex: 0x86efac,
+    hemiSky: 0x88d4ee,
+    hemiGround: 0x0f2a2a
+  },
+  fungal_caverns: {
+    bgHex: 0x060718,
+    fogHex: 0x090822,
+    fogDensity: 0.012,
+    bgTint: [0.46, 0.36, 0.82],
+    farTreeTint: [0.34, 0.28, 0.66],
+    midTreeTint: [0.52, 0.44, 0.92],
+    floorTint: [0.78, 0.74, 1.08],
+    shaftCols: [0xc084fc, 0x67e8f9, 0xe879f9, 0x38bdf8, 0xa855f7, 0x5eead4],
+    fireflyHex: 0xe879f9,
+    leafHex: 0x67e8f9,
+    hemiSky: 0xa78bfa,
+    hemiGround: 0x16133a
+  }
+};
 
 interface SlashArcVfx {
   mesh: THREE.Mesh;
@@ -135,7 +195,13 @@ function createSolidForestFloorTexture(): THREE.CanvasTexture {
  * Builds a continuous sculpted terrain mesh matching `getV4TerrainY(x)` across the valley
  * AND cleanly carving out the two Tier 0 Sunken Root Hollows!
  */
-function buildSculptedTerrainGeometry(minX: number, maxX: number, step: number, bottomY: number): THREE.BufferGeometry {
+function buildSculptedTerrainGeometry(
+  regionId: V7RegionId,
+  minX: number,
+  maxX: number,
+  step: number,
+  bottomY: number
+): THREE.BufferGeometry {
   const xs: number[] = [];
   for (let x = minX; x <= maxX + 0.001; x += step) xs.push(Math.min(maxX, x));
   const segs = xs.length - 1;
@@ -146,7 +212,7 @@ function buildSculptedTerrainGeometry(minX: number, maxX: number, step: number, 
 
   for (let i = 0; i < xs.length; i += 1) {
     const x = xs[i];
-    const yTop = getV4TerrainY(x) + 0.78; // Top texture grass margin sits above surface
+    const yTop = getV4TerrainY(x, regionId) + 0.78; // Top texture grass margin sits above surface
     const vi = i * 2;
     positions[vi * 3] = x;
     positions[vi * 3 + 1] = yTop;
@@ -402,6 +468,12 @@ export class OriWorldRenderer {
   private worldGroup = new THREE.Group();
   private fxGroup = new THREE.Group();
 
+  private regionGroup = new THREE.Group();
+  private hemiLight!: THREE.HemisphereLight;
+  private texCache = new Map<string, THREE.Texture>();
+  private baseUrl = './';
+  private texLoader = new THREE.TextureLoader();
+
   private forestUniforms = createForestUniformBundle();
   private bgMesh!: THREE.Mesh;
   private fireflies: THREE.Points | null = null;
@@ -419,6 +491,7 @@ export class OriWorldRenderer {
   private wolfLib: WolfGlbLibrary;
   private wolfNodes = new Map<string, WolfVisualNode>();
   private bounceNodes = new Map<string, BounceVisualNode>();
+  private portalNodes = new Map<string, PortalVisualNode>();
   private brambleMesh!: THREE.Mesh;
   private sealNodes = new Map<string, SealNode>();
   private loreGlowMeshes = new Map<string, THREE.Mesh>();
@@ -454,8 +527,7 @@ export class OriWorldRenderer {
 
   constructor(canvas: HTMLCanvasElement, initialState: V4ExplorationState) {
     this.canvas = canvas;
-    const baseUrl = import.meta.env?.BASE_URL ?? './';
-    const loader = new THREE.TextureLoader();
+    this.baseUrl = import.meta.env?.BASE_URL ?? './';
 
     this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.5, 280);
     this.camera.position.set(initialState.hero.x, 6.2, 34.0);
@@ -464,11 +536,13 @@ export class OriWorldRenderer {
     this.scene.background = new THREE.Color(0x040d14);
     this.scene.fog = new THREE.FogExp2(0x040e16, 0.0095);
     this.scene.add(this.worldGroup);
+    this.worldGroup.add(this.regionGroup);
     this.worldGroup.add(this.fxGroup);
 
     // Balanced front-key + cool Ori back-rim lights illuminating ONLY the 3D skinned GLB characters!
     // (Preserves rich Blender vertex-color fur gradients, eyes & Form C emerald leaf mantle.)
-    this.scene.add(new THREE.HemisphereLight(0x88d4ee, 0x0f2a2a, 0.72));
+    this.hemiLight = new THREE.HemisphereLight(0x88d4ee, 0x0f2a2a, 0.72);
+    this.scene.add(this.hemiLight);
     const dir = new THREE.DirectionalLight(0xeef8ff, 0.95);
     dir.position.set(10, 18, 22);
     this.scene.add(dir);
@@ -481,12 +555,12 @@ export class OriWorldRenderer {
     this.slashTex = createSlashArcTexture();
     this.novaTex = createNovaRingTexture();
 
-    // V6.0 True 3D Skinned Blender Spirit Fox GLB Rig (26-29 bones, 10 baked NLA clips!)
-    this.heroRig = new FoxGlbRig(baseUrl, this.wispTex);
+    // V7.0 True 3D Skinned Sketchfab GLB Hero Rigs (reused across all regions!)
+    this.heroRig = new FoxGlbRig(this.baseUrl, this.wispTex);
     this.worldGroup.add(this.heroRig.root);
     this.fxGroup.add(this.heroRig.ribbonMain.mesh, this.heroRig.ribbonOff.mesh, this.heroRig.getJumpRingMesh());
 
-    this.wolfLib = new WolfGlbLibrary(baseUrl);
+    this.wolfLib = new WolfGlbLibrary(this.baseUrl);
 
     this.heroShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(2.8, 0.5),
@@ -500,14 +574,85 @@ export class OriWorldRenderer {
     this.slashLight = new THREE.PointLight(0x67e8f9, 0, 14, 1.4);
     this.worldGroup.add(this.slashLight);
 
-    this.buildDeepForestWorld(baseUrl, loader, initialState);
+    this.buildDeepForestWorld(this.baseUrl, this.texLoader, initialState);
     this.initRenderer();
   }
 
+  public rebuildRegion(state: V4ExplorationState): void {
+    // Cleanly tear down previous region meshes without touching hero GLBs or WebGLContext!
+    this.regionGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        obj.geometry?.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && !(m instanceof THREE.Material && m.userData?.shared)) m?.dispose?.();
+        }
+      }
+    });
+    while (this.regionGroup.children.length > 0) {
+      this.regionGroup.remove(this.regionGroup.children[0]);
+    }
+    this.heartGroup = new THREE.Group();
+    this.updraftStreams = [];
+    this.bounceNodes.clear();
+    this.portalNodes.clear();
+    this.sealNodes.clear();
+    this.loreGlowMeshes.clear();
+    this.shrineNodes.clear();
+    this.shardNodes.clear();
+    this.gateBeams = [];
+    this.fireflies = null;
+    this.leaves = null;
+    this.fireflyBase = null;
+    this.leafBase = null;
+
+    for (const wn of this.wolfNodes.values()) {
+      wn.rig?.dispose();
+      this.regionGroup.remove(wn.group);
+    }
+    this.wolfNodes.clear();
+
+    for (const m of this.projMeshes.values()) {
+      this.fxGroup.remove(m);
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.projMeshes.clear();
+    for (const sp of this.dmgSprites.values()) {
+      this.fxGroup.remove(sp);
+      sp.material.map?.dispose();
+      sp.material.dispose();
+    }
+    this.dmgSprites.clear();
+    for (const s of this.slashArcs) {
+      this.fxGroup.remove(s.mesh);
+      s.mesh.geometry.dispose();
+      (s.mesh.material as THREE.Material).dispose();
+    }
+    this.slashArcs = [];
+
+    this.camInitialized = false;
+    this.lastAttackPhase = 'none';
+    this.lastActionName = 'idle';
+    this.buildDeepForestWorld(this.baseUrl, this.texLoader, state);
+  }
+
   private buildDeepForestWorld(baseUrl: string, loader: THREE.TextureLoader, state: V4ExplorationState): void {
+    const theme =
+      state.regionId === 'fungal_caverns'
+        ? REGION_VISUAL_THEMES.fungal_caverns
+        : REGION_VISUAL_THEMES.ancient_canopy;
+    this.scene.background = new THREE.Color(theme.bgHex);
+    this.scene.fog = new THREE.FogExp2(theme.fogHex, theme.fogDensity);
+    this.hemiLight.color.setHex(theme.hemiSky);
+    this.hemiLight.groundColor.setHex(theme.hemiGround);
+
     const loadTex = (path: string) => {
+      const cached = this.texCache.get(path);
+      if (cached) return cached;
       const t = loader.load(`${baseUrl}${path}`);
       t.colorSpace = THREE.SRGBColorSpace;
+      this.texCache.set(path, t);
       return t;
     };
 
@@ -525,21 +670,21 @@ export class OriWorldRenderer {
     const platStoneTex = loadTex('assets/v4/platforms/plat_moss_stone.png');
     const beamTex = createMoonbeamTexture();
 
-    // 1. Moody Chiaroscuro Forest Backdrop (darker ambient, illuminated in light pools!)
+    // 1. Moody Chiaroscuro Backdrop (themed per region!)
     this.bgMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(290, 150),
       createForestLitMaterial(bgTex, this.forestUniforms, {
-        tint: new THREE.Color(0.55, 0.72, 0.8),
-        ambient: 0.25,
-        poolStrength: 0.75,
-        heroGlowGain: 0.4,
+        tint: new THREE.Color(...theme.bgTint),
+        ambient: state.regionId === 'fungal_caverns' ? 0.34 : 0.25,
+        poolStrength: 0.78,
+        heroGlowGain: 0.45,
         fogStrength: 0.22
       })
     );
     this.bgMesh.position.set(0, 20, -32);
-    this.worldGroup.add(this.bgMesh);
+    this.regionGroup.add(this.bgMesh);
 
-    // 2. Far towering misty ancient trees (dark atmospheric silhouettes!)
+    // 2. Far towering silhouettes (trees in canopy, bioluminescent columns in caverns!)
     for (let x = -80; x <= 84; x += 13) {
       const idx = Math.round((x + 80) / 13);
       const h = 34.0 + (idx % 3) * 5.0;
@@ -547,21 +692,21 @@ export class OriWorldRenderer {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(h * 0.82 * flip, h),
         createForestLitMaterial(treeTex, this.forestUniforms, {
-          tint: new THREE.Color(0.46, 0.68, 0.76),
-          ambient: 0.26,
-          poolStrength: 0.8,
-          swayAmp: 0.34,
+          tint: new THREE.Color(...theme.farTreeTint),
+          ambient: 0.28,
+          poolStrength: 0.82,
+          swayAmp: state.regionId === 'fungal_caverns' ? 0.08 : 0.34,
           swaySpeed: 0.68,
           swayPhase: idx * 1.3,
           fogStrength: 0.28,
-          heroGlowGain: 0.55
+          heroGlowGain: 0.6
         })
       );
       mesh.position.set(x, h * 0.5 - 3.6, -15.0);
-      this.worldGroup.add(mesh);
+      this.regionGroup.add(mesh);
     }
 
-    // 3. Midground cathedral framing ancient trees (bold chiaroscuro contrast!)
+    // 3. Midground cathedral framing pillars
     for (let x = -74; x <= 78; x += 11.5) {
       const i = Math.round((x + 74) / 11.5);
       const h = 28.0 + (i % 3) * 4.5;
@@ -569,27 +714,51 @@ export class OriWorldRenderer {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(h * 0.82 * flip, h),
         createForestLitMaterial(treeTex, this.forestUniforms, {
-          tint: x > 32 ? new THREE.Color(0.95, 0.96, 0.84) : new THREE.Color(0.76, 0.88, 0.86),
-          ambient: 0.3,
+          tint:
+            state.regionId === 'fungal_caverns'
+              ? new THREE.Color(...theme.midTreeTint)
+              : x > 32
+                ? new THREE.Color(0.95, 0.96, 0.84)
+                : new THREE.Color(...theme.midTreeTint),
+          ambient: 0.32,
           poolStrength: 0.95,
-          swayAmp: 0.42,
+          swayAmp: state.regionId === 'fungal_caverns' ? 0.06 : 0.42,
           swaySpeed: 0.86,
           swayPhase: i * 1.7,
           heroGlowGain: 0.95
         })
       );
       mesh.position.set(x, h * 0.5 - 2.6, -5.2);
-      this.worldGroup.add(mesh);
+      this.regionGroup.add(mesh);
     }
 
-    // 4. Diagonal sunlit/moonlit shafts piercing down through canopy gaps (`mảng sáng`)!
+    // 3b. Giant glowing background mushrooms in Fungal Caverns!
+    if (state.regionId === 'fungal_caverns') {
+      for (let x = -40; x <= 42; x += 16) {
+        const capH = 7.2 + Math.abs(Math.sin(x * 0.4)) * 3.8;
+        const shroom = new THREE.Mesh(
+          new THREE.PlaneGeometry(capH * 1.05, capH),
+          createForestLitMaterial(bounceTex, this.forestUniforms, {
+            tint: x % 32 === 0 ? new THREE.Color(1.05, 0.58, 1.38) : new THREE.Color(0.45, 1.15, 1.35),
+            ambient: 0.72,
+            poolStrength: 0.95,
+            heroGlowGain: 0.9
+          })
+        );
+        shroom.position.set(x, capH * 0.44 - 0.5, -3.4);
+        shroom.renderOrder = 1;
+        this.regionGroup.add(shroom);
+      }
+    }
+
+    // 4. Diagonal sunlit/moonlit or bioluminescent spore shafts
     const shafts = [
-      { x: -38.0, y: 12.0, w: 9.5, h: 32, col: 0xaef6ff, op: 0.26 },
-      { x: -27.0, y: 9.0, w: 8.5, h: 28, col: 0xc2f8ff, op: 0.24 },
-      { x: -6.5, y: 10.0, w: 8.0, h: 30, col: 0x9ef2dd, op: 0.2 },
-      { x: 11.3, y: -0.5, w: 6.2, h: 10, col: 0x6ee7b7, op: 0.26 },
-      { x: 28.5, y: 9.5, w: 9.5, h: 28, col: 0xbaf6ff, op: 0.24 },
-      { x: 41.8, y: 11.5, w: 12.5, h: 32, col: 0xfde68a, op: 0.32 }
+      { x: -38.0, y: 12.0, w: 9.5, h: 32, col: theme.shaftCols[0], op: 0.26 },
+      { x: -27.0, y: 9.0, w: 8.5, h: 28, col: theme.shaftCols[1], op: 0.24 },
+      { x: -6.5, y: 10.0, w: 8.0, h: 30, col: theme.shaftCols[2], op: 0.22 },
+      { x: 11.3, y: -0.5, w: 6.2, h: 10, col: theme.shaftCols[3], op: 0.26 },
+      { x: 28.5, y: 9.5, w: 9.5, h: 28, col: theme.shaftCols[4], op: 0.24 },
+      { x: 41.8, y: 11.5, w: 12.5, h: 32, col: theme.shaftCols[5], op: 0.32 }
     ];
     for (const s of shafts) {
       const bm = new THREE.Mesh(
@@ -606,30 +775,37 @@ export class OriWorldRenderer {
       bm.position.set(s.x, s.y, -2.2);
       bm.rotation.z = -0.22;
       bm.renderOrder = 1;
-      this.worldGroup.add(bm);
+      this.regionGroup.add(bm);
     }
 
-    // 5. Dark subterranean cavern back walls & gnarled root side pillars framing Tier 0 Sunken Root Hollows
-    for (const [cx, cw] of [[-20.8, 6.2], [11.3, 6.4]]) {
+    // 5. Dark subterranean cavern back walls & gnarled root side pillars framing Tier 0 chasms
+    for (const [cMin, cMax] of getRegionChasmBounds(state.regionId)) {
+      const cx = (cMin + cMax) * 0.5;
+      const cw = cMax - cMin + 0.6;
       const cavBack = new THREE.Mesh(
         new THREE.PlaneGeometry(cw + 1.4, 5.8),
         createForestLitMaterial(climbTex, this.forestUniforms, {
-          tint: new THREE.Color(0.22, 0.3, 0.36),
-          ambient: 0.22,
+          tint:
+            state.regionId === 'fungal_caverns'
+              ? new THREE.Color(0.28, 0.22, 0.48)
+              : new THREE.Color(0.22, 0.3, 0.36),
+          ambient: 0.24,
           poolStrength: 0.45,
           heroGlowGain: 1.3
         })
       );
       cavBack.position.set(cx, -2.1, -0.95);
       cavBack.renderOrder = 1;
-      this.worldGroup.add(cavBack);
+      this.regionGroup.add(cavBack);
 
-      // Frame left/right vertical walls with dark gnarled root bark (hides stretched terrain UV!)
       for (const side of [-1, 1]) {
         const wall = new THREE.Mesh(
           new THREE.PlaneGeometry(1.15, 5.1),
           createForestLitMaterial(climbTex, this.forestUniforms, {
-            tint: new THREE.Color(0.42, 0.56, 0.52),
+            tint:
+              state.regionId === 'fungal_caverns'
+                ? new THREE.Color(0.42, 0.34, 0.72)
+                : new THREE.Color(0.42, 0.56, 0.52),
             ambient: 0.28,
             poolStrength: 0.65,
             heroGlowGain: 1.15
@@ -637,62 +813,69 @@ export class OriWorldRenderer {
         );
         wall.position.set(cx + side * (cw * 0.5 + 0.05), -2.2, 0.14);
         wall.renderOrder = 4;
-        this.worldGroup.add(wall);
+        this.regionGroup.add(wall);
       }
     }
 
-    // 6. Sculpted rolling mossy terrain ribbon matching `getV4TerrainY(x)`!
+    // 6. Sculpted rolling terrain ribbon matching `getV4TerrainY(x, regionId)`!
     const floorTex = createSolidForestFloorTexture();
-    const terrainGeo = buildSculptedTerrainGeometry(-68, 70, 0.5, -18.0);
+    const terrainGeo = buildSculptedTerrainGeometry(state.regionId, -68, 70, 0.5, -18.0);
     const terrainMesh = new THREE.Mesh(
       terrainGeo,
       createForestLitMaterial(floorTex, this.forestUniforms, {
-        tint: new THREE.Color(0.95, 1.0, 0.96),
-        ambient: 0.34,
+        tint: new THREE.Color(...theme.floorTint),
+        ambient: 0.36,
         poolStrength: 0.98,
         heroGlowGain: 0.92
       })
     );
     terrainMesh.position.z = 0.06;
     terrainMesh.renderOrder = 2;
-    this.worldGroup.add(terrainMesh);
+    this.regionGroup.add(terrainMesh);
 
-    // 7. 5 Climbable Mossy Ancient Tree-Trunk Walls (Wall-Slide & Wall-Jump!)
+    // 7. Climbable Ancient Tree-Trunk / Stone Pillars
     for (const cw of state.climbWalls) {
       const h = cw.yMax - cw.yMin;
       const trunk = new THREE.Mesh(
         new THREE.PlaneGeometry(cw.width * 1.48, h + 0.8),
         createForestLitMaterial(climbTex, this.forestUniforms, {
-          tint: new THREE.Color(0.86, 0.96, 0.9),
-          ambient: 0.32,
+          tint:
+            state.regionId === 'fungal_caverns'
+              ? new THREE.Color(0.76, 0.72, 1.1)
+              : new THREE.Color(0.86, 0.96, 0.9),
+          ambient: 0.34,
           poolStrength: 0.95,
           heroGlowGain: 0.95
         })
       );
       trunk.position.set(cw.x, (cw.yMin + cw.yMax) * 0.5, -0.25);
       trunk.renderOrder = 2;
-      this.worldGroup.add(trunk);
+      this.regionGroup.add(trunk);
     }
 
-    // 8. 26 Multi-Tier Mossy Platforms (4 vertical tiers + dropGrate root bridges!)
+    // 8. Multi-Tier Platforms
     for (const p of state.platforms) {
       const tex =
         p.style === 'moss_stone' ? platStoneTex : p.style === 'canopy' ? platCanopyTex : platRootTex;
       const platH = p.dropGrate ? 0.96 : 1.48;
       const mat = createForestLitMaterial(tex, this.forestUniforms, {
-        tint: p.dropGrate ? new THREE.Color(0.75, 1.15, 0.98) : new THREE.Color(1, 1, 1),
-        ambient: 0.38,
+        tint: p.dropGrate
+          ? new THREE.Color(0.75, 1.15, 0.98)
+          : state.regionId === 'fungal_caverns'
+            ? new THREE.Color(0.88, 0.78, 1.2)
+            : new THREE.Color(1, 1, 1),
+        ambient: 0.4,
         poolStrength: 0.96,
         heroGlowGain: 0.98
       });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(p.width * 1.02, platH), mat);
       m.position.set(p.x, p.y - platH * (0.5 - 0.15), -0.06);
       m.renderOrder = 3;
-      this.worldGroup.add(m);
+      this.regionGroup.add(m);
     }
 
-    // 9. ~220 Interactive Swaying Wild Grass & Mossy Flower Bushes (part/rustle as fox passes!)
-    let seed = 1337;
+    // 9. Interactive Swaying Foliage / Spore Grass
+    let seed = state.regionId === 'fungal_caverns' ? 4242 : 1337;
     const rng = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 0xffffffff;
@@ -701,24 +884,29 @@ export class OriWorldRenderer {
     const grassMatBase = (tex: THREE.Texture, tintHex: number, amp: number, sens: number, phase: number) =>
       createInteractiveGrassMaterial(tex, this.forestUniforms, {
         tint: new THREE.Color(tintHex),
-        ambient: 0.32,
+        ambient: 0.34,
         swayAmp: amp,
         swaySpeed: 1.45 + (phase % 0.8),
         swayPhase: phase,
         bendSensitivity: sens
       });
 
-    // Dense living bushes strictly behind hero (`renderOrder = 4`) + sleek interactive grass blades in front!
     for (let x = -46; x <= 48; x += 0.72) {
       const tx = x + (rng() - 0.5) * 0.35;
-      const ty = getV4TerrainY(tx);
+      const ty = getV4TerrainY(tx, state.regionId);
       const isBush = rng() < 0.26;
       const h = isBush ? 1.85 + rng() * 1.0 : 0.68 + rng() * 0.48;
       const w = isBush ? h * 1.28 : h * 1.25;
-      // Only sleek low grass tufts sit in front of the fox so all 4 paws stay 100% visible!
       const front = !isBush && rng() < 0.46;
       const tex = isBush ? bushTex : grassTex;
-      const tint = front ? 0x8ec8ba : 0xdaf4ec;
+      const tint =
+        state.regionId === 'fungal_caverns'
+          ? front
+            ? 0x9b89ea
+            : 0x7dd3fc
+          : front
+            ? 0x8ec8ba
+            : 0xdaf4ec;
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(w * (rng() < 0.5 ? 1 : -1), h, 1, 2),
         grassMatBase(tex, tint, isBush ? 0.1 : 0.26, isBush ? 0.55 : 1.35, rng() * Math.PI * 2)
@@ -726,10 +914,9 @@ export class OriWorldRenderer {
       m.geometry.translate(0, h * 0.45, 0);
       m.position.set(tx, ty - 0.08, front ? 0.36 : -0.22);
       m.renderOrder = front ? 24 : 4;
-      this.worldGroup.add(m);
+      this.regionGroup.add(m);
     }
 
-    // Lush interactive moss-grass tufts & bushes sprouting atop every canopy platform!
     for (const p of state.platforms) {
       if (p.dropGrate) continue;
       const count = 4;
@@ -737,24 +924,28 @@ export class OriWorldRenderer {
         const ox = ((k / Math.max(1, count - 1)) - 0.5) * p.width * 0.78 + (rng() - 0.5) * 0.4;
         const isBush = k === 0 || k === count - 1 ? rng() < 0.55 : false;
         const h = isBush ? 1.15 + rng() * 0.45 : 0.8 + rng() * 0.42;
+        const tint = state.regionId === 'fungal_caverns' ? 0xa5b4fc : 0xd8f8ee;
         const m = new THREE.Mesh(
           new THREE.PlaneGeometry(h * 1.22, h, 1, 2),
-          grassMatBase(isBush ? bushTex : grassTex, 0xd8f8ee, isBush ? 0.08 : 0.18, 1.0, rng() * 6.28)
+          grassMatBase(isBush ? bushTex : grassTex, tint, isBush ? 0.08 : 0.18, 1.0, rng() * 6.28)
         );
         m.geometry.translate(0, h * 0.45, 0);
         m.position.set(p.x + ox, p.y - 0.06, -0.12);
         m.renderOrder = 4;
-        this.worldGroup.add(m);
+        this.regionGroup.add(m);
       }
     }
 
-    // 10. 6 Bioluminescent Bounce Mushrooms (squash-stretch animated!)
+    // 10. Bioluminescent Bounce Mushrooms
     for (const bp of state.bouncePads) {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(2.55, 2.55),
         createForestLitMaterial(bounceTex, this.forestUniforms, {
-          tint: new THREE.Color(1.05, 1.18, 1.12),
-          ambient: 0.75,
+          tint:
+            state.regionId === 'fungal_caverns'
+              ? new THREE.Color(1.22, 0.85, 1.4)
+              : new THREE.Color(1.05, 1.18, 1.12),
+          ambient: 0.78,
           poolStrength: 0.9,
           heroGlowGain: 0.85
         })
@@ -762,13 +953,18 @@ export class OriWorldRenderer {
       m.geometry.translate(0, 1.15, 0);
       m.position.set(bp.x, bp.y - 0.08, 0.05);
       m.renderOrder = 5;
-      const glow = new THREE.PointLight(0x5eead4, 4.5, 9.5, 1.5);
+      const glow = new THREE.PointLight(
+        state.regionId === 'fungal_caverns' ? 0xe879f9 : 0x5eead4,
+        5.0,
+        10.0,
+        1.5
+      );
       glow.position.set(bp.x, bp.y + 1.4, 1.2);
-      this.worldGroup.add(m, glow);
+      this.regionGroup.add(m, glow);
       this.bounceNodes.set(bp.id, { mesh: m, glow, baseY: bp.y - 0.08 });
     }
 
-    // 11. 2 Vertical Shimmering Wind Updraft Streams
+    // 11. Vertical Shimmering Wind / Spore Updraft Streams
     for (const ud of state.updrafts) {
       const h = ud.yMax - ud.yMin;
       for (let s = 0; s < 3; s += 1) {
@@ -776,7 +972,7 @@ export class OriWorldRenderer {
           new THREE.PlaneGeometry(0.45 + s * 0.25, h * 0.65),
           new THREE.MeshBasicMaterial({
             map: beamTex,
-            color: 0xa7f3d0,
+            color: state.regionId === 'fungal_caverns' ? 0xc084fc : 0xa7f3d0,
             transparent: true,
             opacity: 0.16,
             blending: THREE.AdditiveBlending,
@@ -785,20 +981,23 @@ export class OriWorldRenderer {
         );
         ribbon.position.set(ud.x + (s - 1) * 0.78, (ud.yMin + ud.yMax) * 0.5, -0.35);
         ribbon.userData = { ud, phase: s * 2.1 };
-        this.worldGroup.add(ribbon);
+        this.regionGroup.add(ribbon);
         this.updraftStreams.push(ribbon);
       }
     }
 
-    // 12. Hanging Glowing Canopy Vines & Dark Foreground Silhouette Framing (`mảng tối`!)
+    // 12. Hanging Glowing Canopy Vines & Dark Foreground Silhouette Framing
     for (let x = -48; x <= 50; x += 6.5) {
-      const vh = 5.5 + (Math.abs(Math.sin(x)) * 4.5);
+      const vh = 5.5 + Math.abs(Math.sin(x)) * 4.5;
       const yTop = x > -22 && x < 24 ? 17.5 : 15.8;
       const vine = new THREE.Mesh(
         new THREE.PlaneGeometry(2.1, vh),
         createForestLitMaterial(vineTex, this.forestUniforms, {
-          tint: new THREE.Color(0.75, 1.0, 0.92),
-          ambient: 0.42,
+          tint:
+            state.regionId === 'fungal_caverns'
+              ? new THREE.Color(0.85, 0.65, 1.25)
+              : new THREE.Color(0.75, 1.0, 0.92),
+          ambient: 0.44,
           poolStrength: 0.88,
           swayAmp: 0.36,
           swaySpeed: 1.05,
@@ -808,9 +1007,8 @@ export class OriWorldRenderer {
       );
       vine.position.set(x, yTop - vh * 0.45, 2.2);
       vine.renderOrder = 35;
-      this.worldGroup.add(vine);
+      this.regionGroup.add(vine);
     }
-    // Overhanging dark branches across upper foreground edge
     for (let x = -54; x <= 58; x += 18) {
       const br = new THREE.Mesh(
         new THREE.PlaneGeometry(24, 9.5),
@@ -818,16 +1016,15 @@ export class OriWorldRenderer {
       );
       br.position.set(x, 19.8, 3.6);
       br.renderOrder = 42;
-      this.worldGroup.add(br);
+      this.regionGroup.add(br);
     }
-    // Dark swaying foreground ferns framing bottom edge
     for (let x = -66; x <= 68; x += 12) {
       const idx = Math.round((x + 66) / 12);
       const fw = 6.2 + (idx % 2) * 1.4;
       const fg = new THREE.Mesh(
         new THREE.PlaneGeometry(fw * (idx % 2 === 0 ? 1 : -1), fw * 0.72),
         createForestLitMaterial(fernTex, this.forestUniforms, {
-          tint: new THREE.Color(0.08, 0.16, 0.2),
+          tint: new THREE.Color(0.08, 0.14, 0.22),
           ambient: 0.45,
           swayAmp: 0.24,
           swaySpeed: 1.25,
@@ -837,22 +1034,26 @@ export class OriWorldRenderer {
       );
       fg.position.set(x, -4.6, 3.4);
       fg.renderOrder = 41;
-      this.worldGroup.add(fg);
+      this.regionGroup.add(fg);
     }
 
-    // 13. Shatterable Bramble Wall (x = 4.5)
+    // 13. Shatterable Bramble / Crystal Wall
     this.brambleMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.6, 5.8),
       createForestLitMaterial(createBrambleWallTexture(), this.forestUniforms, {
-        ambient: 0.55,
+        tint:
+          state.regionId === 'fungal_caverns'
+            ? new THREE.Color(1.0, 0.65, 1.35)
+            : new THREE.Color(1, 1, 1),
+        ambient: 0.58,
         poolStrength: 0.85,
         heroGlowGain: 1.1
       })
     );
     this.brambleMesh.position.set(state.brambleWall.x, 2.55, 0.3);
-    this.worldGroup.add(this.brambleMesh);
+    this.regionGroup.add(this.brambleMesh);
 
-    // 14. 3 Spirit Seals with luminous beacons
+    // 14. Spirit Seals
     for (const seal of state.seals) {
       const group = new THREE.Group();
       group.position.set(seal.x, seal.y, 0.35);
@@ -868,7 +1069,7 @@ export class OriWorldRenderer {
         new THREE.PlaneGeometry(2.8, 10.5),
         new THREE.MeshBasicMaterial({
           map: beamTex,
-          color: 0x9ef7ff,
+          color: state.regionId === 'fungal_caverns' ? 0xe879f9 : 0x9ef7ff,
           transparent: true,
           opacity: 0.28,
           blending: THREE.AdditiveBlending,
@@ -878,18 +1079,18 @@ export class OriWorldRenderer {
       beacon.position.y = 3.2;
       const light = new THREE.PointLight(0xfde68a, 5.5, 11, 1.4);
       group.add(orb, ring, beacon, light);
-      this.worldGroup.add(group);
+      this.regionGroup.add(group);
       this.sealNodes.set(seal.id, { group, orb, ring, beacon, light });
     }
 
-    // 15. 3 Lore Stones
+    // 15. Lore Stones
     const loreTex = createPaintedLoreStoneTexture();
     for (const ls of state.loreStones) {
       const g = new THREE.Group();
       g.position.set(ls.x, 0, -0.35);
       const monolith = new THREE.Mesh(
         new THREE.PlaneGeometry(1.75, 2.8),
-        createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.42, heroGlowGain: 1.0 })
+        createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.44, heroGlowGain: 1.0 })
       );
       monolith.position.y = 1.32;
       const rune = new THREE.Mesh(
@@ -904,11 +1105,11 @@ export class OriWorldRenderer {
       );
       rune.position.set(0, 1.5, 0.12);
       g.add(monolith, rune);
-      this.worldGroup.add(g);
+      this.regionGroup.add(g);
       this.loreGlowMeshes.set(ls.id, rune);
     }
 
-    // 15b. Moonlit Sanctuary Shrines (Checkpoints & Fast Travel)
+    // 15b. Moonlit Sanctuary Shrines
     for (const sh of state.sanctuaries) {
       const g = new THREE.Group();
       g.position.set(sh.x, sh.y, -0.35);
@@ -941,11 +1142,11 @@ export class OriWorldRenderer {
       const light = new THREE.PointLight(0x67e8f9, 5.2, 11.0, 1.5);
       light.position.set(0, 2.3, 0.8);
       g.add(pillar, cap, flame, ring, light);
-      this.worldGroup.add(g);
+      this.regionGroup.add(g);
       this.shrineNodes.set(sh.id, { flame, ring, light });
     }
 
-    // 15c. Crystalline Soul Shards (hidden rewards!)
+    // 15c. Crystalline Soul Shards
     for (const sd of state.soulShards) {
       const g = new THREE.Group();
       g.position.set(sd.x, sd.y, 0.28);
@@ -966,14 +1167,51 @@ export class OriWorldRenderer {
       );
       const glow = new THREE.PointLight(0x38bdf8, 4.0, 8.5, 1.5);
       g.add(gem, ring, glow);
-      this.worldGroup.add(g);
+      this.regionGroup.add(g);
       this.shardNodes.set(sd.id, { group: g, gem, ring });
+    }
+
+    // 15d. Region Transition Portals (swirling vertical vortex!)
+    for (const portal of state.portals) {
+      const pg = new THREE.Group();
+      pg.position.set(portal.x, portal.y + 2.0, 0.12);
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.45, 0.11, 10, 36),
+        new THREE.MeshBasicMaterial({
+          color: portal.targetRegion === 'fungal_caverns' ? 0xc084fc : 0x6ee7b7,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const innerDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.32, 32),
+        new THREE.MeshBasicMaterial({
+          map: this.wispTex,
+          color: portal.targetRegion === 'fungal_caverns' ? 0xa855f7 : 0x34d399,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      const light = new THREE.PointLight(
+        portal.targetRegion === 'fungal_caverns' ? 0xc084fc : 0x6ee7b7,
+        6.8,
+        12.0,
+        1.4
+      );
+      pg.add(outerRing, innerDisc, light);
+      this.regionGroup.add(pg);
+      this.portalNodes.set(portal.id, { group: pg, outerRing, innerDisc, light });
     }
 
     // 16. Runic Pedestal & Sealed Gate
     const ped = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 2.2),
-      createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.42, heroGlowGain: 1.0 })
+      createForestLitMaterial(loreTex, this.forestUniforms, { ambient: 0.44, heroGlowGain: 1.0 })
     );
     ped.position.set(state.pedestalX, 1.0, -0.2);
     this.pedestalOrb = new THREE.Mesh(
@@ -987,12 +1225,12 @@ export class OriWorldRenderer {
       })
     );
     this.pedestalOrb.position.set(state.pedestalX, 2.15, 0.05);
-    this.worldGroup.add(ped, this.pedestalOrb);
+    this.regionGroup.add(ped, this.pedestalOrb);
 
     const archMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(6.8, 8.6),
       createForestLitMaterial(createPaintedGateArchTexture(), this.forestUniforms, {
-        ambient: 0.46,
+        ambient: 0.48,
         poolStrength: 0.95,
         heroGlowGain: 1.05
       })
@@ -1002,7 +1240,7 @@ export class OriWorldRenderer {
       new THREE.PlaneGeometry(3.2, 7.6),
       new THREE.MeshBasicMaterial({
         map: beamTex,
-        color: 0xc084fc,
+        color: state.regionId === 'fungal_caverns' ? 0xfb7185 : 0xc084fc,
         transparent: true,
         opacity: 0.72,
         blending: THREE.AdditiveBlending,
@@ -1012,7 +1250,7 @@ export class OriWorldRenderer {
     this.gateBarrierMesh.position.set(state.gateX, 3.6, 0.1);
     this.gateLight = new THREE.PointLight(0xc084fc, 6.5, 13, 1.4);
     this.gateLight.position.set(state.gateX, 3.6, 1.8);
-    this.worldGroup.add(archMesh, this.gateBarrierMesh, this.gateLight);
+    this.regionGroup.add(archMesh, this.gateBarrierMesh, this.gateLight);
 
     for (let i = 0; i < 3; i += 1) {
       const beam = new THREE.Mesh(
@@ -1027,11 +1265,12 @@ export class OriWorldRenderer {
         })
       );
       beam.position.set(state.gateX - 1.4 + i * 1.4, 4.6, 0.35);
-      this.worldGroup.add(beam);
+      this.regionGroup.add(beam);
       this.gateBeams.push(beam);
     }
 
-    // 17. Memory Sanctuary Heart
+    // 17. Memory Sanctuary Heart (Ancient Canopy landmark)
+    this.heartGroup.visible = state.regionId === 'ancient_canopy';
     this.heartGroup.position.set(state.heartX, state.heartY, 0.2);
     const heartHalo = new THREE.Mesh(
       new THREE.PlaneGeometry(6.8, 6.8),
@@ -1048,9 +1287,9 @@ export class OriWorldRenderer {
     );
     this.heartLight = new THREE.PointLight(0xfde68a, 10.5, 22, 1.25);
     this.heartGroup.add(heartHalo, heartRing, this.heartLight);
-    this.worldGroup.add(this.heartGroup);
+    this.regionGroup.add(this.heartGroup);
 
-    // 18. Fireflies & Drifting Forest Spores across all 4 vertical tiers
+    // 18. Fireflies / Glowing Cavern Spores
     const fCount = 260;
     const fPos = new Float32Array(fCount * 3);
     for (let i = 0; i < fCount; i += 1) {
@@ -1065,17 +1304,16 @@ export class OriWorldRenderer {
       fGeo,
       new THREE.PointsMaterial({
         map: createFireflyTexture(),
-        color: 0xaef7ea,
-        size: 0.42,
+        color: theme.fireflyHex,
+        size: state.regionId === 'fungal_caverns' ? 0.52 : 0.42,
         transparent: true,
         opacity: 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    this.worldGroup.add(this.fireflies);
+    this.regionGroup.add(this.fireflies);
 
-    // Falling golden-teal forest motes / leaves
     const lCount = 120;
     const lPos = new Float32Array(lCount * 3);
     for (let i = 0; i < lCount; i += 1) {
@@ -1090,7 +1328,7 @@ export class OriWorldRenderer {
       lGeo,
       new THREE.PointsMaterial({
         map: createFireflyTexture(),
-        color: 0x86efac,
+        color: theme.leafHex,
         size: 0.34,
         transparent: true,
         opacity: 0.65,
@@ -1098,25 +1336,26 @@ export class OriWorldRenderer {
         depthWrite: false
       })
     );
-    this.worldGroup.add(this.leaves);
+    this.regionGroup.add(this.leaves);
 
-    // Dynamic particles buffer
-    const sGeo = new THREE.BufferGeometry();
-    sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(320 * 3), 3));
-    this.particlePoints = new THREE.Points(
-      sGeo,
-      new THREE.PointsMaterial({
-        map: createFireflyTexture(),
-        color: 0xfff8dc,
-        size: 0.4,
-        transparent: true,
-        opacity: 0.96,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    this.particlePoints.frustumCulled = false;
-    this.fxGroup.add(this.particlePoints);
+    if (!this.particlePoints) {
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(320 * 3), 3));
+      this.particlePoints = new THREE.Points(
+        sGeo,
+        new THREE.PointsMaterial({
+          map: createFireflyTexture(),
+          color: 0xfff8dc,
+          size: 0.4,
+          transparent: true,
+          opacity: 0.96,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      this.particlePoints.frustumCulled = false;
+      this.fxGroup.add(this.particlePoints);
+    }
   }
 
   private initRenderer(): void {
@@ -1190,10 +1429,146 @@ export class OriWorldRenderer {
     const found = this.wolfNodes.get(w.id);
     if (found) return found;
 
-    const rig = this.wolfLib.createInstance(w.scale);
-    if (!rig) return null;
+    const kind = w.enemyKind ?? 'briar_wolf';
     const group = new THREE.Group();
-    group.add(rig.group);
+    let rig: WolfGlbRig | undefined;
+    let customBody: THREE.Group | undefined;
+    let wingL: THREE.Mesh | undefined;
+    let wingR: THREE.Mesh | undefined;
+    let bossRingInner: THREE.Mesh | undefined;
+    let bossRingOuter: THREE.Mesh | undefined;
+
+    if (kind === 'spore_stalker') {
+      customBody = new THREE.Group();
+      // Hand-painted bioluminescent mushroom sentry using cached bounce_shroom artwork + glowing eyes & spore aura!
+      const shroomTex = this.texCache.get('assets/v5/foliage/bounce_shroom.png');
+      const bodyMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.35, 2.35),
+        shroomTex
+          ? createForestLitMaterial(shroomTex, this.forestUniforms, {
+              tint: new THREE.Color(1.42, 0.62, 1.55),
+              ambient: 0.92,
+              poolStrength: 0.9,
+              heroGlowGain: 0.85
+            })
+          : new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0xc084fc, emissiveIntensity: 0.65 })
+      );
+      bodyMesh.position.y = 1.02;
+      bodyMesh.renderOrder = 14;
+      const eyeL = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.24, 0.24),
+        new THREE.MeshBasicMaterial({ map: this.wispTex, color: 0xfde047, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      eyeL.position.set(0.22, 0.96, 0.22);
+      eyeL.renderOrder = 15;
+      const eyeR = eyeL.clone();
+      eyeR.position.set(-0.18, 0.96, 0.22);
+      const aura = new THREE.PointLight(0xe879f9, 4.5, 8.5, 1.45);
+      aura.position.set(0, 1.35, 0.7);
+      customBody.add(bodyMesh, eyeL, eyeR, aura);
+      group.add(customBody);
+    } else if (kind === 'cavern_bat') {
+      customBody = new THREE.Group();
+      // Painterly sculpted wing silhouettes (crescent bat wings!) + glowing spirit core & eyes
+      let wingTex = this.texCache.get('__bat_wing__') as THREE.CanvasTexture | undefined;
+      if (!wingTex) {
+        const wingCanvas = document.createElement('canvas');
+        wingCanvas.width = 256;
+        wingCanvas.height = 128;
+        const wctx = wingCanvas.getContext('2d')!;
+        const wg = wctx.createLinearGradient(0, 20, 240, 100);
+        wg.addColorStop(0, '#c084fc');
+        wg.addColorStop(0.35, '#4c1d95');
+        wg.addColorStop(1, '#1e1b4b');
+        wctx.fillStyle = wg;
+        wctx.beginPath();
+        wctx.moveTo(8, 60);
+        wctx.quadraticCurveTo(90, 4, 248, 28);
+        wctx.quadraticCurveTo(190, 62, 200, 108);
+        wctx.quadraticCurveTo(140, 72, 118, 102);
+        wctx.quadraticCurveTo(72, 68, 42, 92);
+        wctx.closePath();
+        wctx.fill();
+        wctx.strokeStyle = 'rgba(232, 121, 249, 0.85)';
+        wctx.lineWidth = 5;
+        wctx.stroke();
+        wingTex = new THREE.CanvasTexture(wingCanvas);
+        wingTex.colorSpace = THREE.SRGBColorSpace;
+        this.texCache.set('__bat_wing__', wingTex);
+      }
+
+      const wingGeo = new THREE.PlaneGeometry(1.55, 0.82);
+      wingGeo.translate(0.72, 0.02, 0);
+      const wingMat = new THREE.MeshBasicMaterial({
+        map: wingTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      wingL = new THREE.Mesh(wingGeo, wingMat);
+      wingR = new THREE.Mesh(wingGeo, wingMat);
+      wingR.rotation.y = Math.PI;
+      wingL.renderOrder = 14;
+      wingR.renderOrder = 14;
+
+      const core = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.95),
+        new THREE.MeshBasicMaterial({
+          map: this.wispTex,
+          color: 0xa855f7,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      core.renderOrder = 15;
+      const eye = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.28, 0.28),
+        new THREE.MeshBasicMaterial({
+          map: this.wispTex,
+          color: 0xf472b6,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      eye.position.set(0.18, 0.08, 0.14);
+      eye.renderOrder = 16;
+      customBody.add(core, wingL, wingR, eye);
+      group.add(customBody);
+    } else {
+      rig = this.wolfLib.createInstance(w.scale) ?? undefined;
+      if (!rig) return null;
+      group.add(rig.group);
+
+      if (kind === 'boss_root_warden') {
+        bossRingInner = new THREE.Mesh(
+          new THREE.TorusGeometry(2.6, 0.11, 10, 40),
+          new THREE.MeshBasicMaterial({
+            color: 0xc084fc,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        bossRingInner.rotation.x = Math.PI * 0.46;
+        bossRingInner.position.set(0, 0.16, 0.08);
+        bossRingOuter = new THREE.Mesh(
+          new THREE.TorusGeometry(2.2, 0.08, 10, 36),
+          new THREE.MeshBasicMaterial({
+            color: 0x67e8f9,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        bossRingOuter.position.set(0, 2.2, -0.15);
+        group.add(bossRingInner, bossRingOuter);
+      }
+    }
 
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(3.0 * w.scale, 0.42 * w.scale),
@@ -1210,11 +1585,21 @@ export class OriWorldRenderer {
     hpBg.position.set(0, 2.55 * w.scale, 0.1);
     const hpFill = new THREE.Mesh(
       new THREE.PlaneGeometry(2.02 * w.scale, 0.09),
-      new THREE.MeshBasicMaterial({ color: w.isAlpha ? 0xfb7185 : 0xc084fc })
+      new THREE.MeshBasicMaterial({
+        color:
+          kind === 'boss_root_warden'
+            ? 0xf43f5e
+            : kind === 'spore_stalker'
+              ? 0xe879f9
+              : kind === 'cavern_bat'
+                ? 0x818cf8
+                : w.isAlpha
+                  ? 0xfb7185
+                  : 0xc084fc
+      })
     );
     hpFill.position.set(0, 2.55 * w.scale, 0.12);
 
-    // Subtle diamond target pip above wolf HP bar lights up when inside exact melee reach!
     const rangePip = new THREE.Mesh(
       new THREE.PlaneGeometry(0.32, 0.32),
       new THREE.MeshBasicMaterial({
@@ -1230,8 +1615,21 @@ export class OriWorldRenderer {
     rangePip.visible = false;
     group.add(hpBg, hpFill, rangePip);
 
-    this.worldGroup.add(group);
-    const node: WolfVisualNode = { rig, shadow, hpBg, hpFill, rangePip, group };
+    this.regionGroup.add(group);
+    const node: WolfVisualNode = {
+      kind,
+      rig,
+      customBody,
+      wingL,
+      wingR,
+      bossRingInner,
+      bossRingOuter,
+      shadow,
+      hpBg,
+      hpFill,
+      rangePip,
+      group
+    };
     this.wolfNodes.set(w.id, node);
     return node;
   }
@@ -1296,8 +1694,8 @@ export class OriWorldRenderer {
     // Hero V5.0 22-part Feline Live2D Rig
     this.heroRig.update(state, dt);
 
-    // Contact shadow hugs the ACTUAL support surface beneath the fox (terrain OR platform!)
-    let supportY = getV4TerrainY(h.x);
+    // Contact shadow hugs the ACTUAL support surface beneath the hero (terrain OR platform!)
+    let supportY = getV4TerrainY(h.x, state.regionId);
     if (h.dropThroughTimer <= 0) {
       for (const p of state.platforms) {
         if (Math.abs(h.x - p.x) <= p.width * (p.dropGrate ? 0.5 : 0.46) && p.y <= h.y + 0.12 && p.y > supportY) {
@@ -1309,24 +1707,25 @@ export class OriWorldRenderer {
     this.heroShadow.position.set(h.x + h.facing * 0.08, supportY - 0.04, 0.14);
     this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.14));
 
-    this.heroLight.color.set(fCfg.glow);
+    const hasShadowDash = state.unlockedAbilities.includes('shadow_dash') && h.action === 'dash';
+    this.heroLight.color.set(hasShadowDash ? '#c084fc' : fCfg.glow);
     this.heroLight.position.set(h.x, h.y + 1.4, 2.8);
     this.slashLight.color.set(fCfg.glow);
     this.slashLight.position.set(h.x + h.facing * 1.9, h.y + 1.5, 2.2);
     this.slashLight.intensity =
       h.attackPhase === 'swing' ? (h.action === 'skill1' ? 12 : 7.5) : Math.max(0, this.slashLight.intensity - dt * 26);
 
-    // Soft dash echoes
+    // Soft dash echoes (violet-cyan burst when Shadow Dash is unlocked!)
     this.afterimageTimer -= dt;
     if ((h.action === 'dash' || (h.action === 'skill1' && h.attackPhase === 'swing')) && this.afterimageTimer <= 0) {
-      this.afterimageTimer = 0.05;
+      this.afterimageTimer = 0.045;
       const gm = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.6, 2.4),
+        new THREE.PlaneGeometry(hasShadowDash ? 3.1 : 2.6, hasShadowDash ? 2.8 : 2.4),
         new THREE.MeshBasicMaterial({
           map: this.wispTex,
-          color: fCfg.glow,
+          color: hasShadowDash ? '#c084fc' : fCfg.glow,
           transparent: true,
-          opacity: 0.45,
+          opacity: hasShadowDash ? 0.65 : 0.45,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
@@ -1449,17 +1848,44 @@ export class OriWorldRenderer {
       return true;
     });
 
-    // Update 3D Skinned Shadow Briar Wolves (cloned via SkeletonUtils!)
+    // Update Enemies (Briar Wolves, Spore Stalkers, Cavern Bats & Boss #1 Root Warden)
     const meleeSp = V4_ATTACK_SPECS.attack1;
     for (const w of state.wolves) {
       const node = this.getOrCreateWolfNode(w);
       if (!node) continue;
       node.group.visible = w.alive || w.dissolveTimer > 0;
       if (!node.group.visible) continue;
-      node.rig.update(w, dt);
+
+      if (node.rig) {
+        node.rig.update(w, dt);
+      } else if (node.customBody) {
+        if (node.kind === 'spore_stalker') {
+          const squash = w.aiState === 'windup' ? 0.84 : 1 + Math.sin(t * 4.2 + w.x) * 0.06;
+          node.customBody.scale.set(1 / Math.sqrt(squash), squash, 1);
+          node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+        } else if (node.kind === 'cavern_bat') {
+          const flap = Math.sin(t * 14.5 + w.walkCycle) * 0.65;
+          if (node.wingL) node.wingL.rotation.z = flap;
+          if (node.wingR) node.wingR.rotation.z = -flap;
+          node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+        }
+      }
+
+      if (node.kind === 'boss_root_warden') {
+        const p2 = w.bossPhase === 2;
+        if (node.bossRingInner) {
+          node.bossRingInner.rotation.z = t * (p2 ? 2.4 : 1.1);
+          (node.bossRingInner.material as THREE.MeshBasicMaterial).color.setHex(p2 ? 0xfb7185 : 0xc084fc);
+        }
+        if (node.bossRingOuter) {
+          node.bossRingOuter.rotation.z = -t * (p2 ? 2.0 : 0.9);
+          (node.bossRingOuter.material as THREE.MeshBasicMaterial).color.setHex(p2 ? 0xfde047 : 0x67e8f9);
+        }
+      }
+
       node.group.position.set(w.x, w.y, 0.18);
-      node.hpBg.visible = w.alive;
-      node.hpFill.visible = w.alive;
+      node.hpBg.visible = w.alive && node.kind !== 'boss_root_warden';
+      node.hpFill.visible = w.alive && node.kind !== 'boss_root_warden';
       if (w.alive) {
         const r = Math.max(0.01, w.hp / w.maxHp);
         node.hpFill.scale.x = r;
@@ -1482,6 +1908,19 @@ export class OriWorldRenderer {
         node.rangePip.visible = false;
       }
       node.shadow.position.y = -w.y - 0.02;
+    }
+
+    // Region Portals animation
+    for (const portal of state.portals) {
+      const pn = this.portalNodes.get(portal.id);
+      if (!pn) continue;
+      const locked =
+        (portal.requiresGateOpen && state.gateState !== 'open') ||
+        (portal.requiresBossDefeated && !state.defeatedBosses.includes(portal.requiresBossDefeated));
+      pn.outerRing.rotation.z = t * (locked ? 0.5 : 1.9);
+      pn.innerDisc.scale.setScalar(0.9 + Math.sin(t * 3.6) * 0.08);
+      (pn.innerDisc.material as THREE.MeshBasicMaterial).opacity = locked ? 0.2 : 0.62;
+      pn.light.intensity = locked ? 1.8 : 7.5 + Math.sin(t * 3.2) * 1.4;
     }
 
     // Bramble Wall
@@ -1693,7 +2132,9 @@ export class OriWorldRenderer {
     this.shadowTex.dispose();
     this.slashTex.dispose();
     this.novaTex.dispose();
-    for (const wn of this.wolfNodes.values()) wn.rig.dispose();
+    for (const tex of this.texCache.values()) tex.dispose();
+    this.texCache.clear();
+    for (const wn of this.wolfNodes.values()) wn.rig?.dispose();
     this.composer?.dispose();
     this.renderer?.dispose();
   }

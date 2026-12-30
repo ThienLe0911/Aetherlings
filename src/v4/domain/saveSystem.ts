@@ -40,7 +40,7 @@ export const V7_REGION_META: readonly V7RegionMeta[] = [
     id: 'fungal_caverns',
     order: 2,
     name: 'Hang Nấm Phát Quang',
-    subtitle: 'Hầm sâu • Boss: Hộ Vệ Rễ Gai (Sắp mở — Lát 2)',
+    subtitle: 'Hầm sâu phát quang • Boss: Hộ Vệ Rễ Gai • Lướt Bóng',
     defaultUnlocked: false
   },
   {
@@ -65,6 +65,14 @@ export const V7_REGION_META: readonly V7RegionMeta[] = [
     defaultUnlocked: false
   }
 ] as const;
+
+export const V7_ABILITY_META: Record<V7AbilityId, { label: string; desc: string }> = {
+  double_jump: { label: 'Nhảy Kép', desc: 'Bật nhảy thêm một lần trên không' },
+  wall_jump: { label: 'Bám Cây', desc: 'Trượt & bật ngược khỏi thân cây rêu' },
+  shadow_dash: { label: 'Lướt Bóng Xuyên Gai', desc: 'Lướt bất tử, xuyên & gây sát thương bóng tối' },
+  spirit_slam: { label: 'Dậm Địa Phá Đá', desc: 'Đập xuống mặt đất phá tầng đá cổ (Lát 3)' },
+  star_flare: { label: 'Quang Cầu Bùng Nổ', desc: 'Thắp sáng vùng tối & đẩy lùi bóng đêm (Lát 3)' }
+};
 
 export const V7_UPGRADE_META: Record<
   V7UpgradeStat,

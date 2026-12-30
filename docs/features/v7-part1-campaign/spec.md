@@ -31,8 +31,8 @@ Chủ dự án đã chốt:
 ## Danh sách 5 lát cắt & thứ tự giao
 | Lát | Mục tiêu 1 dòng | Phụ thuộc | Trạng thái |
 |---|---|---|---|
-| **slice-1-two-forms-save-hud** | Gỡ Phượng Linh, khóa 2 dạng + Save/Load `v2`, Đền Trăng, Mảnh Linh Hồn, Tinh Hoa & Modal Bản Đồ/Nâng Cấp/Nhật Ký | — | `In Progress` |
-| **slice-2-multi-region-caverns** | Engine chuyển vùng liền mạch + Vùng 2 Hang Nấm Phát Quang + Quái mới + Boss #1 | `slice-1` | `Pending` |
+| **slice-1-two-forms-save-hud** | Gỡ Phượng Linh, khóa 2 dạng + Save/Load `v2`, Đền Trăng, Mảnh Linh Hồn, Tinh Hoa & Modal Bản Đồ/Nâng Cấp/Nhật Ký | — | `Done (V7.2.1)` |
+| **slice-2-multi-region-caverns** | Engine chuyển vùng liền mạch + Vùng 2 Hang Nấm Phát Quang + Quái mới + Boss #1 | `slice-1` | `Done (V7.3)` |
 | **slice-3-marsh-spire** | Vùng 3 Đầm Lầy Sương Độc + Boss #2 + Vùng 4 Tháp Rễ Chọc Trời | `slice-2` | `Pending` |
 | **slice-4-sanctum-finale-boss** | Vùng 5 Thánh Địa Cội Nguồn + Boss Cuối #3 (3 pha) + Cổng Biển Sương (Part 2 hook) | `slice-3` | `Pending` |
 | **slice-5-polish-qa-release** | Cân bằng >1h chơi, hiệu ứng môi trường từng vùng, E2E xuyên vùng, kiểm chứng độc lập | `slice-4` | `Pending` |

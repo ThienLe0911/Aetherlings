@@ -82,7 +82,29 @@ export type V4HeroAction =
   | 'attack3'
   | 'skill1';
 
-export type V4ZoneId = 'moonlit_brook' | 'briar_hollow' | 'sealed_gate' | 'memory_sanctuary';
+export type V4ZoneId =
+  | 'moonlit_brook'
+  | 'briar_hollow'
+  | 'sealed_gate'
+  | 'memory_sanctuary'
+  | 'cavern_entry'
+  | 'spore_chasm'
+  | 'crystal_vault'
+  | 'warden_arena';
+
+export type V4EnemyKind = 'briar_wolf' | 'spore_stalker' | 'cavern_bat' | 'boss_root_warden';
+
+export interface V4RegionPortal {
+  id: string;
+  x: number;
+  y: number;
+  targetRegion: V7RegionId;
+  targetX: number;
+  label: string;
+  requiresGateOpen?: boolean;
+  requiresBossDefeated?: string;
+  implemented?: boolean;
+}
 
 export interface V4Platform {
   id: string;
@@ -195,6 +217,11 @@ export interface V4HeroState {
 export interface V4WolfEnemy {
   id: string;
   isAlpha: boolean;
+  enemyKind?: V4EnemyKind;
+  bossName?: string;
+  bossPhase?: 1 | 2;
+  baseY?: number;
+  shootCooldown?: number;
   x: number;
   y: number;
   vx: number;
@@ -217,7 +244,8 @@ export interface V4WolfEnemy {
 
 export interface V4Projectile {
   id: string;
-  kind: 'wisp' | 'crescent';
+  kind: 'wisp' | 'crescent' | 'enemy_spore' | 'boss_wave';
+  fromEnemy?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -283,7 +311,17 @@ export type V4Event =
   | { type: 'sanctuary_rest'; id: string; name: string }
   | { type: 'shard_collect'; id: string; count: number; total: number; label: string }
   | { type: 'essence_gain'; amount: number; total: number; x: number; y: number }
-  | { type: 'hero_hit'; amount: number };
+  | { type: 'hero_hit'; amount: number }
+  | { type: 'region_portal'; targetRegion: V7RegionId; targetX: number; label: string }
+  | { type: 'boss_phase2'; id: string; name: string }
+  | {
+      type: 'boss_defeated';
+      id: string;
+      name: string;
+      unlockedAbility?: V7AbilityId;
+      unlockedRegion?: V7RegionId;
+    }
+  | { type: 'ability_unlocked'; ability: V7AbilityId; label: string };
 
 export interface V4ExplorationState {
   minX: number;
@@ -296,6 +334,12 @@ export interface V4ExplorationState {
   activeShrineId: string;
   sanctuaries: V4SanctuaryShrine[];
   soulShards: V4SoulShard[];
+  portals: V4RegionPortal[];
+  unlockedAbilities: V7AbilityId[];
+  defeatedBosses: string[];
+  activeBossId: string | null;
+  shadowDashHitIds: string[];
+  portalCooldown: number;
   hitStopTimer: number;
   shakeTimer: number;
   shakeIntensity: number;

@@ -9,7 +9,7 @@
  *  - Persisted mute toggle (`[M]` key & HUD button)
  */
 
-import type { V4FormId } from '../domain/explorationTypes';
+import type { V4FormId, V7RegionId } from '../domain/explorationTypes';
 
 export type ForestAudioEvent =
   | { type: 'attack_swing'; form: V4FormId }
@@ -19,6 +19,7 @@ export type ForestAudioEvent =
   | { type: 'seal_collect' }
   | { type: 'mystery_revealed' }
   | { type: 'gate_awakening' }
+  | { type: 'boss_phase2' }
   | { type: 'jump' };
 
 const MUTE_KEY = 'aetherlings_v4_muted';
@@ -33,6 +34,14 @@ const CHORD_PROGRESSION: { piano: number[]; harp: number[] }[] = [
   { piano: [50, 57, 60, 64, 69], harp: [69, 72, 76, 79, 84] }, // Dm9
   { piano: [57, 64, 67, 72, 74], harp: [72, 76, 79, 83, 81] }, // Am11
   { piano: [48, 55, 62, 64, 67], harp: [74, 76, 79, 84, 76] }  // Csus2/add9
+];
+
+// Bioluminescent Fungal Caverns progression (mysterious C minor 9th / Abmaj9)
+const CAVERN_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
+  { piano: [48, 55, 58, 62, 63], harp: [72, 75, 79, 82, 74] }, // Cm9
+  { piano: [44, 51, 55, 60, 62], harp: [70, 72, 75, 79, 82] }, // Abmaj9
+  { piano: [41, 48, 53, 56, 60], harp: [68, 72, 75, 77, 80] }, // Fm9
+  { piano: [43, 50, 55, 58, 62], harp: [70, 74, 77, 79, 74] }  // Gm9
 ];
 
 const BAR_DURATION_SEC = 4.4;
@@ -70,7 +79,17 @@ export class ForestAudioEngine {
   private nextBarTime = 0;
   private barIndex = 0;
   private muted: boolean = readPersistedMute();
+  private regionMood: V7RegionId = 'ancient_canopy';
   private disposed = false;
+
+  public setRegionMood(regionId: V7RegionId): void {
+    this.regionMood = regionId;
+    this.barIndex = 0;
+  }
+
+  public getRegionMood(): V7RegionId {
+    return this.regionMood;
+  }
 
   public isMuted(): boolean {
     return this.muted;
@@ -211,17 +230,19 @@ export class ForestAudioEngine {
   private scheduleAhead(): void {
     if (!this.ctx || this.ctx.state !== 'running' || this.disposed) return;
     const lookahead = 1.6;
+    const prog = this.regionMood === 'fungal_caverns' ? CAVERN_PROGRESSIONS : CHORD_PROGRESSION;
     while (this.nextBarTime < this.ctx.currentTime + lookahead) {
       if (!this.muted) {
-        this.scheduleBar(this.nextBarTime, this.barIndex);
+        this.scheduleBar(this.nextBarTime, this.barIndex % prog.length);
       }
       this.nextBarTime += BAR_DURATION_SEC;
-      this.barIndex = (this.barIndex + 1) % CHORD_PROGRESSION.length;
+      this.barIndex = (this.barIndex + 1) % prog.length;
     }
   }
 
   private scheduleBar(t0: number, idx: number): void {
-    const chord = CHORD_PROGRESSION[idx];
+    const prog = this.regionMood === 'fungal_caverns' ? CAVERN_PROGRESSIONS : CHORD_PROGRESSION;
+    const chord = prog[idx % prog.length];
     // Warm staggered felt-piano chord swell
     chord.piano.forEach((midi, i) => {
       const start = t0 + i * 0.095;

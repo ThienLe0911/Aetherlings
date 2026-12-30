@@ -7,6 +7,7 @@ interface V4DebugApi {
   getState: () => {
     x: number;
     y: number;
+    regionId: string;
     form: string;
     zone: string;
     action: string;
@@ -17,8 +18,17 @@ interface V4DebugApi {
     gateState: string;
     brambleBroken: boolean;
     mysteryRevealed: boolean;
+    activeBossId: string | null;
+    activeBossHp: number;
+    activeBossPhase: number;
+    unlockedAbilities: string[];
+    defeatedBosses: string[];
+    unlockedRegions: string[];
     modelsReady: boolean;
   };
+  travelToRegion: (regionId: string, spawnX?: number) => void;
+  openRegionGate: () => void;
+  damageActiveBoss: (amount: number) => void;
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
   switchForm: (f: 'moonlit' | 'knight') => boolean;
   setCameraWide: (wide: boolean) => void;
@@ -171,6 +181,73 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     }
 
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_mobile_landscape.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('V7.3 Slice 2: Fungal Caverns, Boss #1 Root Warden HUD, Shadow Dash & Fast Travel persistence', async ({
+    page
+  }) => {
+    test.setTimeout(90000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+
+    // Transition seamlessly to Region 2: Fungal Caverns
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.setPaused(true);
+      d.travelToRegion('fungal_caverns', -15.5);
+      d.setZoomLevel(0);
+      d.step(18, 0, 0.016);
+    });
+    const cavernState = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
+    expect(cavernState.regionId).toBe('fungal_caverns');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s2_caverns_wide.png') });
+
+    // Open Boss Gate, enter Root Warden Arena, trigger Phase 2 & verify Boss HUD
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.openRegionGate();
+      d.setZoomLevel(2);
+      d.teleport(32.5, 0, 1);
+      d.step(12, 1, 0.016);
+      d.damageActiveBoss(280);
+      d.step(4, 0, 0.016);
+    });
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toHaveClass(/visible/);
+    const bossState = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
+    expect(bossState.activeBossId).toBe('boss_root_warden');
+    expect(bossState.activeBossPhase).toBe(2);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s2_boss_arena.png') });
+
+    // Defeat Boss #1 -> unlock Shadow Dash + Misty Marsh + open Map Modal
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.damageActiveBoss(400);
+      d.openMapModal('map');
+    });
+    await page.waitForSelector('[data-testid="v7-modal"].open');
+    await expect(page.locator('[data-testid="v7-ability-shadow_dash"]')).not.toHaveClass(/locked/);
+    await expect(page.locator('[data-testid="v7-travel-ancient_canopy"]')).toBeVisible();
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s2_map_fast_travel.png') });
+
+    // Reload & verify persistence of region, defeated boss & unlocked Shadow Dash!
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+    const afterReload = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
+    expect(afterReload.regionId).toBe('fungal_caverns');
+    expect(afterReload.defeatedBosses).toContain('boss_root_warden');
+    expect(afterReload.unlockedAbilities).toContain('shadow_dash');
+    expect(afterReload.unlockedRegions).toContain('misty_marsh');
+    expect(afterReload.essence).toBeGreaterThanOrEqual(140);
     expect(errors).toEqual([]);
   });
 });
