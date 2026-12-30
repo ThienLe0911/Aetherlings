@@ -207,6 +207,12 @@ export function createV4ExplorationState(
     sanctuaries: bp.sanctuaries,
     soulShards: bp.soulShards,
     portals: bp.portals,
+    hazards: bp.hazards,
+    relics: bp.relics,
+    equippedRelics: [],
+    essenceOrbs: [],
+    starAltarX: bp.starAltarX,
+    starAltarClaimed: false,
     unlockedAbilities: ['double_jump', 'wall_jump'],
     defeatedBosses: [],
     activeBossId: null,
@@ -246,6 +252,12 @@ export function createV4ExplorationState(
       form: initialForm,
       hp: 120,
       maxHp: 120,
+      soul: 0,
+      maxSoul: 100,
+      deathRespawnTimer: 0,
+      slamActive: false,
+      toxicSlowTimer: 0,
+      toxicTickTimer: 0,
       action: 'idle',
       actionTimer: 0,
       landTimer: 0,
@@ -369,16 +381,78 @@ export function triggerV4Dash(state: V4ExplorationState, moveX?: number): boolea
   return true;
 }
 
+export function triggerV4FocusHeal(state: V4ExplorationState): boolean {
+  const h = state.hero;
+  if (h.deathRespawnTimer > 0 || h.soul < 30 || h.hp >= h.maxHp) return false;
+  h.soul = Math.max(0, h.soul - 30);
+  const amount = Math.round(h.maxHp * 0.35);
+  h.hp = Math.min(h.maxHp, h.hp + amount);
+  spawnParticles(state, h.x, h.y + 1.1, '#6ee7b7', 18, 6.2);
+  state.events.push({ type: 'focus_heal', amount });
+  return true;
+}
+
+export function triggerV4StarFlare(state: V4ExplorationState): boolean {
+  const h = state.hero;
+  if (h.deathRespawnTimer > 0 || !state.unlockedAbilities.includes('star_flare') || h.soul < 35) {
+    return false;
+  }
+  const cfg = V4_FORMS[h.form];
+  h.soul = Math.max(0, h.soul - 35);
+  h.action = 'star_flare';
+  h.actionTimer = 0;
+  h.iframeTimer = Math.max(h.iframeTimer, 0.35);
+  state.shakeTimer = Math.max(state.shakeTimer, 0.38);
+  state.shakeIntensity = Math.max(state.shakeIntensity, 0.42);
+  spawnParticles(state, h.x, h.y + 1.3, '#fde047', 36, 12.0);
+  state.projectiles.push({
+    id: nextId(state, 'sf'),
+    kind: 'star_flare',
+    x: h.x,
+    y: h.y + 1.2,
+    vx: 0,
+    vy: 0,
+    facing: h.facing,
+    radius: 6.0,
+    damage: Math.round((cfg.atk + state.bonuses.bonusAtk) * 2.8),
+    life: 0,
+    maxLife: 0.32,
+    pierce: true,
+    hitIds: [],
+    color: '#fde047'
+  });
+  state.events.push({ type: 'star_flare_cast', x: h.x, y: h.y + 1.2 });
+  return true;
+}
+
 function damageHero(state: V4ExplorationState, amount: number, fromX: number): void {
   const h = state.hero;
-  if (h.iframeTimer > 0 || h.hitFlashTimer > 0) return;
-  h.hp = Math.max(12, h.hp - amount);
+  if (h.iframeTimer > 0 || h.hitFlashTimer > 0 || h.deathRespawnTimer > 0) return;
+  const reduced =
+    state.equippedRelics.includes('relic_iron_bark') && h.hp / h.maxHp < 0.4
+      ? Math.max(1, Math.round(amount * 0.75))
+      : amount;
+  h.hp = Math.max(0, h.hp - reduced);
   h.hitFlashTimer = 0.22;
   h.iframeTimer = 0.65;
   h.vx = (h.x >= fromX ? 1 : -1) * 6.0;
   state.shakeTimer = Math.max(state.shakeTimer, 0.16);
   state.shakeIntensity = Math.max(state.shakeIntensity, 0.22);
-  state.events.push({ type: 'hero_hit', amount });
+  state.events.push({ type: 'hero_hit', amount: reduced });
+
+  if (h.hp <= 0) {
+    h.deathRespawnTimer = 1.05;
+    h.vx = 0;
+    h.vy = 0;
+    h.slamActive = false;
+    spawnParticles(state, h.x, h.y + 1.0, '#9ef7ff', 28, 8.8);
+    showWhisper(state, 'Ánh Trăng Đưa Lối Về', 'Hồi sinh tại Đền Trăng gần nhất — hãy thử lại với chiến thuật mới!', 3.6);
+    state.events.push({ type: 'hero_defeated' });
+  }
+}
+
+function isBossKind(kind?: string): boolean {
+  return kind === 'boss_root_warden' || kind === 'boss_primal_wolf';
 }
 
 function damageWolf(
@@ -388,20 +462,40 @@ function damageWolf(
   crit: boolean,
   knockX: number,
   hitStop: number,
-  shake: number
+  shake: number,
+  poiseDmg = 0
 ): void {
   if (!w.alive) return;
-  const isBoss = w.enemyKind === 'boss_root_warden';
-  w.hp = Math.max(0, w.hp - dmg);
+  const isBoss = isBossKind(w.enemyKind);
+  const staggeredBonus = (w.staggeredTimer ?? 0) > 0 ? 1.5 : 1.0;
+  const finalDmg = Math.round(dmg * staggeredBonus);
+
+  w.hp = Math.max(0, w.hp - finalDmg);
   w.hitFlashTimer = 0.14;
-  w.vx = knockX * (isBoss ? 0.18 : w.isAlpha ? 0.55 : 1.0);
-  if (w.enemyKind !== 'cavern_bat') {
+  w.vx = knockX * (isBoss ? 0.16 : w.isAlpha ? 0.55 : 1.0);
+  if (w.enemyKind !== 'cavern_bat' && w.enemyKind !== 'mist_wraith') {
     w.vy = Math.max(w.vy, isBoss ? 1.0 : crit ? 4.2 : 2.2);
   }
   if (!isBoss) {
     w.aiState = 'stagger';
     w.stateTimer = crit ? 0.42 : 0.26;
+  } else if ((w.staggeredTimer ?? 0) <= 0 && typeof w.poise === 'number' && typeof w.maxPoise === 'number') {
+    const pd = poiseDmg > 0 ? poiseDmg : state.hero.form === 'knight' ? 28 : 11;
+    w.poise = Math.max(0, w.poise - pd);
+    if (w.poise <= 0) {
+      w.staggeredTimer = 2.6;
+      w.poise = w.maxPoise;
+      w.aiState = 'recover';
+      w.vx = 0;
+      spawnParticles(state, w.x, w.y + 1.8, '#fde047', 26, 9.6);
+      showWhisper(state, `${w.bossName ?? 'Boss'} Bị Phá Giáp!`, 'Quỳ choáng 2.6 giây — dồn sát thương 1.5x ngay!', 2.8);
+      state.events.push({ type: 'boss_staggered', id: w.id, name: w.bossName ?? 'Boss' });
+    }
   }
+
+  // Gain Soul energy on hit for Focus Heal [H] & Star Flare [R]!
+  state.hero.soul = Math.min(state.hero.maxSoul, state.hero.soul + (crit ? 18 : 12));
+
   state.hitStopTimer = Math.max(state.hitStopTimer, hitStop);
   state.shakeTimer = Math.max(state.shakeTimer, 0.16);
   state.shakeIntensity = Math.max(state.shakeIntensity, shake);
@@ -410,15 +504,15 @@ function damageWolf(
     id: nextId(state, 'd'),
     x: w.x + (rand(state) - 0.5) * 0.5,
     y: w.y + 2.2 * w.scale,
-    amount: Math.round(dmg),
-    crit,
+    amount: finalDmg,
+    crit: crit || staggeredBonus > 1,
     age: 0,
     duration: 0.72
   });
   spawnParticles(state, w.x, w.y + 1.0 * w.scale, crit ? '#fde047' : V4_FORMS[state.hero.form].glow, crit ? 13 : 7, 8.2);
-  state.events.push({ type: 'hit', amount: Math.round(dmg), crit, x: w.x, y: w.y });
+  state.events.push({ type: 'hit', amount: finalDmg, crit, x: w.x, y: w.y });
 
-  // Boss #1 Phase 2 trigger at <= 50% HP
+  // Boss Phase 2 trigger at <= 50% HP
   if (isBoss && w.hp > 0 && w.bossPhase === 1 && w.hp <= w.maxHp * 0.5) {
     w.bossPhase = 2;
     state.shakeTimer = Math.max(state.shakeTimer, 0.42);
@@ -426,38 +520,57 @@ function damageWolf(
     spawnParticles(state, w.x, w.y + 1.8, '#fb7185', 34, 11.5);
     showWhisper(
       state,
-      `${w.bossName ?? 'Hộ Vệ Rễ Gai'} — PHA II`,
-      'Hộ Vệ gầm vang cuồng nộ! Bào tử bóng đêm tỏa thành ba hướng — dùng Nhảy Kép hoặc Lướt để né!',
+      `${w.bossName ?? 'Boss'} — PHA II`,
+      w.enemyKind === 'boss_primal_wolf'
+        ? 'Ảnh Sói Nguyên Thủy bùng phát tốc độ & phóng 4 nanh sương!'
+        : 'Hộ Vệ gầm vang cuồng nộ! Bào tử bóng đêm tỏa thành ba hướng — dùng Nhảy Kép hoặc Lướt để né!',
       5.2
     );
-    state.events.push({ type: 'boss_phase2', id: w.id, name: w.bossName ?? 'Hộ Vệ Rễ Gai' });
+    state.events.push({ type: 'boss_phase2', id: w.id, name: w.bossName ?? 'Boss' });
   }
 
   if (w.hp <= 0) {
     w.alive = false;
     w.dissolveTimer = 1.0;
-    const reward = isBoss ? 140 : w.isAlpha ? 35 : 15;
+    const reward = w.enemyKind === 'boss_primal_wolf' ? 180 : w.enemyKind === 'boss_root_warden' ? 140 : w.isAlpha ? 35 : 15;
     state.essence += reward;
+
+    // Vampire Petal relic heals +10 HP on KO!
+    if (state.equippedRelics.includes('relic_vampire_petal')) {
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 10);
+    }
+
+    // Spawn magnetized physical Essence Orbs that burst out and zip to the hero!
+    const orbCount = isBoss ? 10 : w.isAlpha ? 6 : 4;
+    for (let i = 0; i < orbCount; i += 1) {
+      const a = (i / orbCount) * Math.PI * 2 + rand(state) * 0.4;
+      state.essenceOrbs.push({
+        id: nextId(state, 'orb'),
+        x: w.x,
+        y: w.y + 1.0 * w.scale,
+        vx: Math.cos(a) * (3.8 + rand(state) * 2.5),
+        vy: Math.sin(a) * 3.0 + 3.5,
+        age: 0,
+        color: isBoss ? '#fde047' : '#d8b4fe'
+      });
+    }
+
     spawnParticles(state, w.x, w.y + 1.0, isBoss ? '#fde047' : '#c084fc', isBoss ? 44 : 24, isBoss ? 12.5 : 9.5);
     state.events.push({ type: 'essence_gain', amount: reward, total: state.essence, x: w.x, y: w.y + 1.2 });
     state.events.push({ type: 'wolf_ko', x: w.x, y: w.y, isAlpha: w.isAlpha });
 
-    if (isBoss) {
+    if (w.enemyKind === 'boss_root_warden') {
       if (!state.defeatedBosses.includes(w.id)) state.defeatedBosses.push(w.id);
       if (state.activeBossId === w.id) state.activeBossId = null;
       const unlockedAbility = !state.unlockedAbilities.includes('shadow_dash') ? 'shadow_dash' : undefined;
       if (unlockedAbility) {
         state.unlockedAbilities.push(unlockedAbility);
-        state.events.push({
-          type: 'ability_unlocked',
-          ability: 'shadow_dash',
-          label: 'Lướt Bóng Xuyên Gai'
-        });
+        state.events.push({ type: 'ability_unlocked', ability: 'shadow_dash', label: 'Lướt Bóng Xuyên Gai' });
       }
       showWhisper(
         state,
         'Đã Giải Thoát Hộ Vệ Rễ Gai!',
-        '+140 Tinh Hoa! Mở khóa Lướt Bóng Xuyên Gai (Shift) — lướt bất tử xuyên quái & gây sát thương bóng tối!',
+        '+140 Tinh Hoa! Mở khóa Lướt Bóng Xuyên Gai (Shift) và cổng sang Đầm Lầy Sương Độc!',
         8.5
       );
       state.events.push({
@@ -466,6 +579,27 @@ function damageWolf(
         name: w.bossName ?? 'Hộ Vệ Rễ Gai',
         unlockedAbility,
         unlockedRegion: 'misty_marsh'
+      });
+    } else if (w.enemyKind === 'boss_primal_wolf') {
+      if (!state.defeatedBosses.includes(w.id)) state.defeatedBosses.push(w.id);
+      if (state.activeBossId === w.id) state.activeBossId = null;
+      const unlockedAbility = !state.unlockedAbilities.includes('spirit_slam') ? 'spirit_slam' : undefined;
+      if (unlockedAbility) {
+        state.unlockedAbilities.push(unlockedAbility);
+        state.events.push({ type: 'ability_unlocked', ability: 'spirit_slam', label: 'Dậm Địa Phá Đá' });
+      }
+      showWhisper(
+        state,
+        'Đã Đánh Bại Ảnh Sói Nguyên Thủy!',
+        '+180 Tinh Hoa! Mở khóa Dậm Địa Phá Đá (↓ + J trên không) và cổng sang Tháp Rễ Chọc Trời!',
+        8.5
+      );
+      state.events.push({
+        type: 'boss_defeated',
+        id: w.id,
+        name: w.bossName ?? 'Ảnh Sói Nguyên Thủy',
+        unlockedAbility,
+        unlockedRegion: 'skyroot_spire'
       });
     }
   }
@@ -476,13 +610,15 @@ function checkSwingHits(state: V4ExplorationState, act: 'attack1' | 'attack2' | 
   const cfg = V4_FORMS[h.form];
   const sp = V4_ATTACK_SPECS[act];
   const isOmni = act === 'skill1' && h.form === 'moonlit';
+  const reachMult = state.equippedRelics.includes('relic_long_blade') ? 1.24 : 1.0;
+  const effRangeX = sp.rangeX * reachMult;
 
   // Shatterable Bramble Wall check
   const bw = state.brambleWall;
   if (!bw.broken && !h.attackHitIds.includes(bw.id)) {
     const dx = bw.x - h.x;
     const dy = (bw.y + bw.height * 0.5) - (h.y + 1.2);
-    if ((isOmni || dx * h.facing >= -0.8) && Math.abs(dx) <= sp.rangeX + bw.width * 0.6 && Math.abs(dy) <= bw.height * 0.65) {
+    if ((isOmni || dx * h.facing >= -0.8) && Math.abs(dx) <= effRangeX + bw.width * 0.6 && Math.abs(dy) <= bw.height * 0.65) {
       h.attackHitIds.push(bw.id);
       bw.hp = Math.max(0, bw.hp - cfg.brambleDmg);
       bw.hitFlashTimer = 0.18;
@@ -499,13 +635,13 @@ function checkSwingHits(state: V4ExplorationState, act: 'attack1' | 'attack2' | 
     }
   }
 
-  // Wolves check
+  // Enemies check
   for (const w of state.wolves) {
     if (!w.alive || h.attackHitIds.includes(w.id)) continue;
     const dx = w.x - h.x;
     const dy = (w.y + 1.0 * w.scale) - (h.y + 1.2);
     const inFront = isOmni || dx * h.facing >= -1.0;
-    if (inFront && Math.abs(dx) <= sp.rangeX + 0.65 * w.scale && Math.abs(dy) <= sp.rangeY) {
+    if (inFront && Math.abs(dx) <= effRangeX + 0.65 * w.scale && Math.abs(dy) <= sp.rangeY) {
       h.attackHitIds.push(w.id);
       const crit = act === 'attack3' || act === 'skill1';
       damageWolf(
@@ -544,6 +680,40 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   const h = state.hero;
   const cfg = V4_FORMS[h.form];
   h.animTime += dt;
+
+  // Handle death respawn sequence -> return to active Sanctuary Shrine & reset live Boss!
+  if (h.deathRespawnTimer > 0) {
+    h.deathRespawnTimer = Math.max(0, h.deathRespawnTimer - dt);
+    if (h.deathRespawnTimer <= 0) {
+      const sh = state.sanctuaries.find((s) => s.id === state.activeShrineId) ?? state.sanctuaries[0];
+      if (sh) {
+        h.x = sh.x;
+        h.y = sh.y;
+      }
+      h.vx = 0;
+      h.vy = 0;
+      h.hp = h.maxHp;
+      h.soul = Math.max(h.soul, 30);
+      h.iframeTimer = 1.1;
+      h.slamActive = false;
+      h.action = 'idle';
+      state.activeBossId = null;
+      for (const w of state.wolves) {
+        if (w.alive && isBossKind(w.enemyKind)) {
+          w.hp = w.maxHp;
+          w.bossPhase = 1;
+          w.poise = w.maxPoise;
+          w.staggeredTimer = 0;
+          w.aiState = 'patrol';
+          w.x = (w.patrolMinX + w.patrolMaxX) * 0.5;
+        }
+      }
+      state.projectiles = state.projectiles.filter((p) => !p.fromEnemy);
+      spawnParticles(state, h.x, h.y + 1.2, '#7ef9ff', 22, 6.8);
+    }
+    return;
+  }
+
   h.landTimer = Math.max(0, h.landTimer - dt);
   h.comboWindowTimer = Math.max(0, h.comboWindowTimer - dt);
   if (h.comboWindowTimer <= 0 && !isAttack(h.action)) h.comboStep = 0;
@@ -553,6 +723,8 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   h.formSwitchCooldown = Math.max(0, h.formSwitchCooldown - dt);
   h.formFlashTimer = Math.max(0, h.formFlashTimer - dt);
   h.hitFlashTimer = Math.max(0, h.hitFlashTimer - dt);
+  h.toxicSlowTimer = Math.max(0, h.toxicSlowTimer - dt);
+  h.toxicTickTimer = Math.max(0, h.toxicTickTimer - dt);
   h.jumpBufferTimer = input.jumpPressed ? V4_JUMP_BUFFER_TIME : Math.max(0, h.jumpBufferTimer - dt);
   h.dropThroughTimer = Math.max(0, h.dropThroughTimer - dt);
   state.portalCooldown = Math.max(0, state.portalCooldown - dt);
@@ -560,12 +732,50 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   for (const bp of state.bouncePads) {
     bp.squishTimer = Math.max(0, bp.squishTimer - dt);
   }
+  for (const p of state.platforms) {
+    if (!p.crumble) continue;
+    if (p.crumbleState === 'shaking') {
+      p.crumbleTimer = (p.crumbleTimer ?? 0) + dt;
+      if (p.crumbleTimer >= 0.85) {
+        p.crumbleState = 'gone';
+        p.crumbleTimer = 0;
+        spawnParticles(state, p.x, p.y, '#94a3b8', 10, 4.6);
+      }
+    } else if (p.crumbleState === 'gone') {
+      p.crumbleTimer = (p.crumbleTimer ?? 0) + dt;
+      if (p.crumbleTimer >= 2.8) {
+        p.crumbleState = 'solid';
+        p.crumbleTimer = 0;
+      }
+    }
+  }
   state.brambleWall.hitFlashTimer = Math.max(0, state.brambleWall.hitFlashTimer - dt);
+
+  if (input.healPressed) triggerV4FocusHeal(state);
+  if (input.flarePressed) triggerV4StarFlare(state);
+
+  // Spirit Slam dive (Down + Attack while airborne, once unlocked!)
+  if (
+    !h.grounded &&
+    !h.slamActive &&
+    input.downPressed &&
+    input.attackPressed &&
+    state.unlockedAbilities.includes('spirit_slam')
+  ) {
+    h.slamActive = true;
+    h.action = 'spirit_slam';
+    h.actionTimer = 0;
+    h.attackPhase = 'none';
+    h.vx = 0;
+    h.vy = -26.0;
+    h.iframeTimer = Math.max(h.iframeTimer, 0.35);
+    spawnParticles(state, h.x, h.y + 0.8, '#fde047', 12, 5.2);
+  }
 
   // Drop through one-way platforms & mossy root grates into Tier 0 Sunken Root Hollows
   if (input.downPressed && h.grounded && h.dashTimer <= 0) {
     const standingOnPlatform = state.platforms.some(
-      (p) => Math.abs(h.x - p.x) <= p.width * 0.48 && Math.abs(h.y - p.y) < 0.2
+      (p) => p.crumbleState !== 'gone' && Math.abs(h.x - p.x) <= p.width * 0.48 && Math.abs(h.y - p.y) < 0.2
     );
     if (standingOnPlatform) {
       h.dropThroughTimer = 0.24;
@@ -578,20 +788,25 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
 
   if (input.dashPressed) triggerV4Dash(state, input.moveX);
   if (input.skill1Pressed) startV4Attack(state, 'skill1');
-  if (input.attackPressed) startV4Attack(state, 'combo');
+  if (input.attackPressed && !h.slamActive) startV4Attack(state, 'combo');
 
   const moveDir = Math.max(-1, Math.min(1, input.moveX));
 
-  if (h.dashTimer > 0) {
+  if (h.slamActive) {
+    h.vy = -26.0;
+    h.vx = 0;
+    h.action = 'spirit_slam';
+  } else if (h.dashTimer > 0) {
     h.dashTimer = Math.max(0, h.dashTimer - dt);
     h.action = 'dash';
     // Shadow Dash pierces through enemies & deals shadow burst damage!
     if (state.unlockedAbilities.includes('shadow_dash')) {
+      const bonus = state.equippedRelics.includes('relic_shadow_burst') ? 14 : 0;
       for (const w of state.wolves) {
         if (!w.alive || state.shadowDashHitIds.includes(w.id)) continue;
         if (Math.abs(h.x - w.x) < 1.35 * w.scale && Math.abs(h.y + 1.0 - (w.y + 1.0 * w.scale)) < 2.2) {
           state.shadowDashHitIds.push(w.id);
-          damageWolf(state, w, 22 + state.bonuses.bonusAtk, true, h.facing * 7.5, 0.025, 0.2);
+          damageWolf(state, w, 22 + state.bonuses.bonusAtk + bonus, true, h.facing * 7.5, 0.025, 0.2, 16);
         }
       }
     }
@@ -629,7 +844,8 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       if (chain) startV4Attack(state, 'combo');
     }
   } else {
-    const targetVx = moveDir * cfg.moveSpeed;
+    const slowMult = h.toxicSlowTimer > 0 ? 0.62 : 1.0;
+    const targetVx = moveDir * cfg.moveSpeed * slowMult;
     const accel = h.grounded ? 22.0 : 15.0;
     h.vx += (targetVx - h.vx) * Math.min(1, accel * dt);
     if (Math.abs(moveDir) > 0.1) h.facing = moveDir > 0 ? 1 : -1;
@@ -754,11 +970,12 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     }
   }
 
-  // Ground & tight one-way platforms (exact wooden surface width — no floating off edges!)
+  // Ground & tight one-way platforms (skip gone crumbling slabs!)
   const wasGrounded = h.grounded;
   h.grounded = false;
   if (h.vy <= 0 && h.dropThroughTimer <= 0) {
     for (const p of state.platforms) {
+      if (p.crumble && p.crumbleState === 'gone') continue;
       const halfW = p.width * (p.dropGrate ? 0.5 : 0.46);
       if (h.x >= p.x - halfW && h.x <= p.x + halfW && prevY >= p.y - 0.14 && h.y <= p.y) {
         h.y = p.y;
@@ -766,6 +983,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         h.grounded = true;
         h.jumpsRemaining = 2;
         h.groundSlope = 0;
+        if (p.crumble && p.crumbleState === 'solid') {
+          p.crumbleState = 'shaking';
+          p.crumbleTimer = 0;
+        }
         break;
       }
     }
@@ -777,6 +998,45 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
     h.grounded = true;
     h.jumpsRemaining = 2;
     h.groundSlope = getV4TerrainSlope(h.x, state.regionId);
+  }
+
+  // Spirit Slam impact shockwave on landing!
+  if (h.grounded && h.slamActive) {
+    h.slamActive = false;
+    state.shakeTimer = Math.max(state.shakeTimer, 0.36);
+    state.shakeIntensity = Math.max(state.shakeIntensity, 0.42);
+    spawnParticles(state, h.x, h.y + 0.3, '#fde047', 28, 10.5);
+    const slamDmg = Math.round((cfg.atk + state.bonuses.bonusAtk) * 2.4);
+    for (const w of state.wolves) {
+      if (w.alive && Math.abs(w.x - h.x) <= 4.8 && Math.abs(w.y - h.y) <= 2.6) {
+        damageWolf(state, w, slamDmg, true, (w.x >= h.x ? 1 : -1) * 9.5, 0.05, 0.35, 45);
+      }
+    }
+    const bwSlam = state.brambleWall;
+    if (!bwSlam.broken && Math.abs(bwSlam.x - h.x) <= 4.8 && Math.abs(bwSlam.y - h.y) <= 3.0) {
+      bwSlam.hp = 0;
+      bwSlam.broken = true;
+      spawnParticles(state, bwSlam.x, 2.2, '#34d399', 26, 10.5);
+      state.events.push({ type: 'bramble_break', x: bwSlam.x, y: 2.2 });
+    }
+    state.events.push({ type: 'spirit_slam_impact', x: h.x, y: h.y });
+  }
+
+  // Terrain Hazards: toxic pools (slow + DoT) & thorn beds (damage + bounce up)
+  for (const hz of state.hazards) {
+    if (h.x >= hz.xMin && h.x <= hz.xMax && h.y <= hz.y + 0.65) {
+      if (hz.kind === 'toxic_pool') {
+        h.toxicSlowTimer = 0.25;
+        if (h.toxicTickTimer <= 0) {
+          h.toxicTickTimer = 0.9;
+          damageHero(state, 8, (hz.xMin + hz.xMax) * 0.5);
+        }
+      } else if (hz.kind === 'thorn_bed') {
+        damageHero(state, 14, (hz.xMin + hz.xMax) * 0.5);
+        h.vy = Math.max(h.vy, 11.5);
+        h.grounded = false;
+      }
+    }
   }
   // Keep hero gently inside vertical sunken hollow / spore chasm cliff walls when below y = -0.35
   if (h.y < -0.35) {
@@ -1148,11 +1408,18 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       continue;
     }
 
-    if (kind === 'boss_root_warden') {
+    if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf') {
+      const isPrimal = kind === 'boss_primal_wolf';
       const engaged = state.gateState === 'open' && h.x > state.gateX + 0.5;
       if (engaged) nextActiveBoss = w.id;
       if (!engaged) {
         w.vx *= Math.exp(-8 * dt);
+        w.y = 0;
+        continue;
+      }
+      if ((w.staggeredTimer ?? 0) > 0) {
+        w.staggeredTimer = Math.max(0, (w.staggeredTimer ?? 0) - dt);
+        w.vx *= Math.exp(-10 * dt);
         w.y = 0;
         continue;
       }
@@ -1162,10 +1429,15 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         w.stateTimer -= dt;
         w.vx *= Math.exp(-9 * dt);
         if (w.stateTimer <= 0) {
-          // Alternate heavy lunge and spore-wave burst!
           if ((w.shootCooldown ?? 0) <= 0) {
-            const angles = p2 ? [-0.28, 0, 0.28] : [-0.14, 0.14];
-            const spd = p2 ? 10.2 : 8.4;
+            const angles = isPrimal
+              ? p2
+                ? [-0.36, -0.12, 0.12, 0.36]
+                : [-0.22, 0, 0.22]
+              : p2
+                ? [-0.28, 0, 0.28]
+                : [-0.14, 0.14];
+            const spd = isPrimal ? (p2 ? 11.4 : 9.6) : p2 ? 10.2 : 8.4;
             for (const ang of angles) {
               const vx = w.facing * Math.cos(ang) * spd;
               const vy = Math.sin(ang) * spd + (ang > 0 ? 1.2 : 0);
@@ -1179,33 +1451,33 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
                 vy,
                 facing: w.facing,
                 radius: p2 ? 0.58 : 0.48,
-                damage: p2 ? 22 : 16,
+                damage: isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16,
                 life: 0,
                 maxLife: 2.3,
                 pierce: false,
                 hitIds: [],
-                color: p2 ? '#fb7185' : '#c084fc'
+                color: isPrimal ? (p2 ? '#fde047' : '#34d399') : p2 ? '#fb7185' : '#c084fc'
               });
             }
-            w.shootCooldown = p2 ? 2.5 : 3.4;
+            w.shootCooldown = isPrimal ? (p2 ? 2.1 : 3.0) : p2 ? 2.5 : 3.4;
             w.aiState = 'recover';
-            w.stateTimer = p2 ? 0.55 : 0.78;
+            w.stateTimer = p2 ? 0.5 : 0.72;
           } else {
             w.aiState = 'lunge';
             w.stateTimer = 0.42;
-            w.vx = w.facing * (p2 ? 11.4 : 9.0);
-            w.vy = 3.8;
+            w.vx = w.facing * (isPrimal ? (p2 ? 13.0 : 10.5) : p2 ? 11.4 : 9.0);
+            w.vy = isPrimal ? 5.2 : 3.8;
           }
         }
       } else if (w.aiState === 'lunge') {
         w.stateTimer -= dt;
         if (Math.abs(h.x - w.x) < 1.65 * w.scale && Math.abs(h.y - w.y) < 2.2) {
-          damageHero(state, p2 ? 22 : 16, w.x);
+          damageHero(state, isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16, w.x);
         }
         if (w.stateTimer <= 0) {
           w.aiState = 'recover';
-          w.stateTimer = p2 ? 0.52 : 0.75;
-          w.attackCooldown = p2 ? 1.1 : 1.55;
+          w.stateTimer = p2 ? 0.48 : 0.7;
+          w.attackCooldown = isPrimal ? (p2 ? 0.95 : 1.35) : p2 ? 1.1 : 1.55;
         }
       } else if (w.aiState === 'recover') {
         w.stateTimer -= dt;
@@ -1213,10 +1485,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         if (w.stateTimer <= 0) w.aiState = 'chase';
       } else {
         w.aiState = 'chase';
-        w.vx = w.facing * (p2 ? 3.8 : 2.8);
+        w.vx = w.facing * (isPrimal ? (p2 ? 4.4 : 3.4) : p2 ? 3.8 : 2.8);
         if (w.attackCooldown <= 0 || (w.shootCooldown ?? 0) <= 0) {
           w.aiState = 'windup';
-          w.stateTimer = p2 ? 0.52 : 0.72;
+          w.stateTimer = isPrimal ? (p2 ? 0.46 : 0.62) : p2 ? 0.52 : 0.72;
         }
       }
       w.vy -= 30.0 * dt;
@@ -1226,6 +1498,64 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       if (Math.abs(w.vx) > 0.3 && w.y <= 0.05) {
         w.walkCycle += Math.abs(w.vx) * dt * 0.9;
       }
+      continue;
+    }
+
+    if (kind === 'mist_wraith') {
+      // Hovering marsh/spire mage firing gently homing wraith orbs!
+      const homeY = w.baseY ?? 4.8;
+      if (w.aiState === 'stagger') {
+        w.stateTimer -= dt;
+        w.vx *= Math.exp(-6 * dt);
+        if (w.stateTimer <= 0) w.aiState = 'patrol';
+      } else if (w.aiState === 'windup') {
+        w.stateTimer -= dt;
+        w.facing = dx >= 0 ? 1 : -1;
+        w.vx *= Math.exp(-8 * dt);
+        if (w.stateTimer <= 0) {
+          const tdx = h.x - w.x;
+          const tdy = h.y + 1.0 - w.y;
+          const len = Math.hypot(tdx, tdy) || 1;
+          state.projectiles.push({
+            id: nextId(state, 'wrb'),
+            kind: 'wraith_orb',
+            fromEnemy: true,
+            homing: true,
+            x: w.x + w.facing * 0.6,
+            y: w.y,
+            vx: (tdx / len) * 6.2,
+            vy: (tdy / len) * 6.2,
+            facing: tdx >= 0 ? 1 : -1,
+            radius: 0.44,
+            damage: 15,
+            life: 0,
+            maxLife: 2.6,
+            pierce: false,
+            hitIds: [],
+            color: '#2dd4bf'
+          });
+          w.shootCooldown = 2.6;
+          w.aiState = 'recover';
+          w.stateTimer = 0.7;
+        }
+      } else if (w.aiState === 'recover') {
+        w.stateTimer -= dt;
+        w.vx *= Math.exp(-6 * dt);
+        if (w.stateTimer <= 0) w.aiState = 'patrol';
+      } else if (dist >= 3.2 && dist <= 12.0 && (w.shootCooldown ?? 0) <= 0) {
+        w.aiState = 'windup';
+        w.stateTimer = 0.62;
+        w.facing = dx >= 0 ? 1 : -1;
+      } else {
+        w.aiState = 'patrol';
+        if (w.x > w.patrolMaxX) w.facing = -1;
+        if (w.x < w.patrolMinX) w.facing = 1;
+        w.vx = w.facing * 1.4;
+      }
+      const targetY = homeY + Math.sin(w.animTime * 2.2 + w.walkCycle) * 0.65;
+      w.vy = (targetY - w.y) * 2.8;
+      w.x = Math.max(w.patrolMinX - 1.2, Math.min(w.patrolMaxX + 1.2, w.x + w.vx * dt));
+      w.y = Math.max(1.5, Math.min(homeY + 2.8, w.y + w.vy * dt));
       continue;
     }
 
@@ -1288,10 +1618,79 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
   }
   state.activeBossId = nextActiveBoss;
 
-  // Projectiles (hero & enemy!)
+  // Relic pickups!
+  for (const rel of state.relics) {
+    if (!rel.collected && Math.hypot(h.x - rel.x, h.y + 1.0 - rel.y) < 1.65) {
+      rel.collected = true;
+      spawnParticles(state, rel.x, rel.y, '#fde047', 26, 8.6);
+      showWhisper(state, `Ngọc Cổ Ngữ: ${rel.label}`, `${rel.desc} — mở [Tab] → Đền Nâng Cấp để lắp!`, 6.2);
+      state.events.push({ type: 'relic_collect', id: rel.id, label: rel.label });
+    }
+  }
+
+  // Star Altar on Skyroot Spire unlocks Star Flare [R] + Region 5 Elderwood Sanctum!
+  if (
+    state.regionId === 'skyroot_spire' &&
+    !state.starAltarClaimed &&
+    state.gateState === 'open' &&
+    typeof state.starAltarX === 'number' &&
+    Math.abs(h.x - state.starAltarX) < 2.6 &&
+    h.y < 3.6
+  ) {
+    state.starAltarClaimed = true;
+    if (!state.unlockedAbilities.includes('star_flare')) {
+      state.unlockedAbilities.push('star_flare');
+      state.events.push({ type: 'ability_unlocked', ability: 'star_flare', label: 'Quang Cầu Bùng Nổ' });
+    }
+    spawnParticles(state, state.starAltarX, 2.5, '#fde047', 44, 12.2);
+    showWhisper(
+      state,
+      'Điện Sao Trời Thức Tỉnh!',
+      'Mở khóa Quang Cầu Bùng Nổ ([R] — 35 Linh Lực) và lối tới Thánh Địa Cội Nguồn!',
+      8.5
+    );
+  }
+
+  // Magnetized Essence Orbs flying smoothly toward hero!
+  const keptOrbs = [];
+  for (const orb of state.essenceOrbs) {
+    orb.age += dt;
+    const dx = h.x - orb.x;
+    const dy = h.y + 1.1 - orb.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (orb.age > 0.22) {
+      const pull = 18.0 + orb.age * 16.0;
+      orb.vx += (dx / d) * pull * dt * 4.5;
+      orb.vy += (dy / d) * pull * dt * 4.5;
+      orb.vx *= Math.exp(-3.2 * dt);
+      orb.vy *= Math.exp(-3.2 * dt);
+    } else {
+      orb.vy -= 8.5 * dt;
+    }
+    orb.x += orb.vx * dt;
+    orb.y += orb.vy * dt;
+    if (d < 0.9 || orb.age > 2.2) {
+      state.events.push({ type: 'orb_collect' });
+    } else {
+      keptOrbs.push(orb);
+    }
+  }
+  state.essenceOrbs = keptOrbs;
+
+  // Projectiles (hero, homing wraith orbs, enemy & star flare!)
   const aliveProj = [];
   for (const pr of state.projectiles) {
     pr.life += dt;
+    if (pr.homing && pr.fromEnemy) {
+      const dx = h.x - pr.x;
+      const dy = h.y + 1.0 - pr.y;
+      const d = Math.hypot(dx, dy) || 1;
+      pr.vx += (dx / d) * 4.2 * dt;
+      pr.vy += (dy / d) * 4.2 * dt;
+      const spd = Math.hypot(pr.vx, pr.vy) || 1;
+      pr.vx = (pr.vx / spd) * 6.4;
+      pr.vy = (pr.vy / spd) * 6.4;
+    }
     pr.x += pr.vx * dt;
     pr.y += pr.vy * dt;
     let keep = pr.life < pr.maxLife;
@@ -1305,7 +1704,16 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         if (!w.alive || pr.hitIds.includes(w.id)) continue;
         if (Math.abs(w.x - pr.x) < pr.radius + 1.15 * w.scale && Math.abs(w.y + 1.0 * w.scale - pr.y) < pr.radius + 1.1) {
           pr.hitIds.push(w.id);
-          damageWolf(state, w, pr.damage, pr.kind === 'crescent', pr.facing * 6.5, 0.03, 0.2);
+          damageWolf(
+            state,
+            w,
+            pr.damage,
+            pr.kind === 'crescent' || pr.kind === 'star_flare',
+            pr.facing * 6.5,
+            pr.kind === 'star_flare' ? 0.045 : 0.03,
+            pr.kind === 'star_flare' ? 0.32 : 0.2,
+            pr.kind === 'star_flare' ? 38 : 0
+          );
           if (!pr.pierce) {
             keep = false;
             break;
@@ -1338,15 +1746,21 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
   state.hero.form = save.heroForm === 'knight' ? 'knight' : 'moonlit';
   state.unlockedAbilities = [...save.unlockedAbilities];
   state.defeatedBosses = [...save.defeatedBosses];
+  state.equippedRelics = [...(save.equippedRelics ?? [])];
 
   for (const sh of state.sanctuaries) {
     sh.discovered =
       save.discoveredShrines.includes(sh.id) ||
       sh.id === 'sanctuary_brook' ||
-      sh.id === 'sanctuary_cavern_entry';
+      sh.id === 'sanctuary_cavern_entry' ||
+      sh.id === 'sanctuary_marsh_entry' ||
+      sh.id === 'sanctuary_spire_base';
   }
   for (const sd of state.soulShards) {
     sd.collected = save.collectedShards.includes(sd.id);
+  }
+  for (const rel of state.relics) {
+    rel.collected = (save.collectedRelics ?? []).includes(rel.id);
   }
   for (const s of state.seals) {
     s.collected = save.collectedSeals.includes(s.id);
@@ -1358,9 +1772,8 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
     state.brambleWall.broken = true;
     state.brambleWall.hp = 0;
   }
-  // Remove already-defeated bosses when revisiting a region
   for (const w of state.wolves) {
-    if (w.enemyKind === 'boss_root_warden' && save.defeatedBosses.includes(w.id)) {
+    if (isBossKind(w.enemyKind) && save.defeatedBosses.includes(w.id)) {
       w.alive = false;
       w.hp = 0;
       w.dissolveTimer = 0;
@@ -1372,6 +1785,13 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
   } else if (state.regionId === 'fungal_caverns' && save.defeatedBosses.includes('boss_root_warden')) {
     state.gateState = 'open';
     state.gateOpenProgress = 1;
+  } else if (state.regionId === 'misty_marsh' && save.defeatedBosses.includes('boss_primal_wolf')) {
+    state.gateState = 'open';
+    state.gateOpenProgress = 1;
+  } else if (state.regionId === 'skyroot_spire' && save.unlockedAbilities.includes('star_flare')) {
+    state.gateState = 'open';
+    state.gateOpenProgress = 1;
+    state.starAltarClaimed = true;
   }
   state.mysteryRevealed = save.mysteryRevealed;
 
@@ -1384,7 +1804,12 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
   const activeShrine = state.sanctuaries.find((sh) => sh.id === save.activeShrineId);
   if (activeShrine) {
     state.activeShrineId = activeShrine.id;
-    if (activeShrine.id !== 'sanctuary_brook' && activeShrine.id !== 'sanctuary_cavern_entry') {
+    const isEntry =
+      activeShrine.id === 'sanctuary_brook' ||
+      activeShrine.id === 'sanctuary_cavern_entry' ||
+      activeShrine.id === 'sanctuary_marsh_entry' ||
+      activeShrine.id === 'sanctuary_spire_base';
+    if (!isEntry) {
       state.hero.x = activeShrine.x;
       state.hero.y = activeShrine.y;
     }
@@ -1397,6 +1822,9 @@ export function extractSaveFromState(state: V4ExplorationState, prev: V7SaveData
 
   const collectedShards = new Set(prev.collectedShards);
   for (const sd of state.soulShards) if (sd.collected) collectedShards.add(sd.id);
+
+  const collectedRelics = new Set(prev.collectedRelics ?? []);
+  for (const rel of state.relics) if (rel.collected) collectedRelics.add(rel.id);
 
   const collectedSeals = new Set(prev.collectedSeals);
   for (const s of state.seals) if (s.collected) collectedSeals.add(s.id);
@@ -1416,6 +1844,8 @@ export function extractSaveFromState(state: V4ExplorationState, prev: V7SaveData
   const unlockedRegions = new Set(prev.unlockedRegions);
   unlockedRegions.add(state.regionId);
   if (defeatedBosses.has('boss_root_warden')) unlockedRegions.add('misty_marsh');
+  if (defeatedBosses.has('boss_primal_wolf')) unlockedRegions.add('skyroot_spire');
+  if (unlockedAbilities.has('star_flare')) unlockedRegions.add('elderwood_sanctum');
 
   return {
     ...prev,
@@ -1427,6 +1857,8 @@ export function extractSaveFromState(state: V4ExplorationState, prev: V7SaveData
     unlockedRegions: [...unlockedRegions],
     discoveredShrines: [...discoveredShrines],
     collectedShards: [...collectedShards],
+    collectedRelics: [...collectedRelics],
+    equippedRelics: [...state.equippedRelics].filter((r) => collectedRelics.has(r)),
     collectedSeals: [...collectedSeals],
     discoveredLore: [...discoveredLore],
     brokenWalls: [...brokenWalls],

@@ -29,6 +29,8 @@ interface V4DebugApi {
   travelToRegion: (regionId: string, spawnX?: number) => void;
   openRegionGate: () => void;
   damageActiveBoss: (amount: number) => void;
+  grantRelic: (rid: string, equip?: boolean) => void;
+  claimStarAltar: () => void;
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
   switchForm: (f: 'moonlit' | 'knight') => boolean;
   setCameraWide: (wide: boolean) => void;
@@ -248,6 +250,69 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     expect(afterReload.unlockedAbilities).toContain('shadow_dash');
     expect(afterReload.unlockedRegions).toContain('misty_marsh');
     expect(afterReload.essence).toBeGreaterThanOrEqual(140);
+    expect(errors).toEqual([]);
+  });
+
+  test('V7.4 Slice 3: Misty Marsh, Boss #2 Primal Wolf Poise HUD, Skyroot Spire Star Altar & Relics', async ({
+    page
+  }) => {
+    test.setTimeout(90000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+
+    // Region 3: Misty Marsh wide shot (toxic pool, crumbling slabs, Mist Wraith)
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.setPaused(true);
+      d.travelToRegion('misty_marsh', -16.5);
+      d.setZoomLevel(0);
+      d.step(16, 0, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s3_marsh_wide.png') });
+
+    // Boss #2 Primal Wolf Arena + Phase 2 + Poise bar
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.openRegionGate();
+      d.setZoomLevel(2);
+      d.teleport(32.5, 0, 1);
+      d.step(10, 1, 0.016);
+      d.damageActiveBoss(360);
+      d.step(4, 0, 0.016);
+    });
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toHaveClass(/visible/);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s3_boss2_primal.png') });
+
+    // Region 4: Skyroot Spire starry pinnacle + claim Star Altar -> star_flare
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.travelToRegion('skyroot_spire', 33.0);
+      d.claimStarAltar();
+      d.setZoomLevel(0);
+      d.step(12, 0, 0.016);
+    });
+    const spireState = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState());
+    expect(spireState.unlockedAbilities).toContain('star_flare');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s3_spire_star.png') });
+
+    // Relics UI equip & persistence
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.grantRelic('relic_vampire_petal', true);
+      d.grantRelic('relic_long_blade', false);
+      d.openMapModal('upgrades');
+    });
+    await page.click('[data-testid="v7-relic-relic_long_blade"]');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s3_relics_modal.png') });
     expect(errors).toEqual([]);
   });
 });

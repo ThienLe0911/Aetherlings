@@ -559,4 +559,60 @@ body {
     width: min(340px, 68vw);
     padding: 5px 10px 7px;
   }
+  .v4-pad-r {
+    grid-template-columns: repeat(5, 48px);
+    gap: 5px;
+  }
+  .v4-touch {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* V7.4 Slice 3: Soul Bar, Boss Poise Bar & Relics */
+.v7-soul-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  overflow: hidden;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+
+.v7-soul-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #a5f3fc);
+  transition: width 0.12s linear;
+}
+
+.v7-soul-fill.ready {
+  background: linear-gradient(90deg, #34d399, #fde047);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.7);
+}
+
+.v7-boss-poise-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  overflow: hidden;
+}
+
+.v7-boss-poise-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #fbbf24, #fef08a);
+  transition: width 0.1s linear;
+}
+
+.v7-boss-phase.stagger {
+  background: rgba(250, 204, 21, 0.35);
+  border-color: #fde047;
+  color: #fef9c3;
+}
+
+.v7-relic-card.equipped {
+  border-color: #fde047;
+  background: rgba(113, 63, 18, 0.36);
 }

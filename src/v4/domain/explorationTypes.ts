@@ -9,6 +9,12 @@ export type V7RegionId =
 
 export type V7AbilityId = 'double_jump' | 'wall_jump' | 'shadow_dash' | 'spirit_slam' | 'star_flare';
 
+export type V7RelicId =
+  | 'relic_vampire_petal'
+  | 'relic_shadow_burst'
+  | 'relic_long_blade'
+  | 'relic_iron_bark';
+
 export type V7UpgradeStat = 'hp' | 'atk' | 'wisp' | 'dash';
 
 export interface V7Upgrades {
@@ -40,6 +46,8 @@ export interface V7SaveData {
   brokenWalls: string[];
   defeatedBosses: string[];
   unlockedAbilities: V7AbilityId[];
+  collectedRelics: V7RelicId[];
+  equippedRelics: V7RelicId[];
   upgrades: V7Upgrades;
   gateOpened: boolean;
   mysteryRevealed: boolean;
@@ -80,7 +88,10 @@ export type V4HeroAction =
   | 'attack1'
   | 'attack2'
   | 'attack3'
-  | 'skill1';
+  | 'skill1'
+  | 'spirit_slam'
+  | 'star_flare'
+  | 'focus_heal';
 
 export type V4ZoneId =
   | 'moonlit_brook'
@@ -90,9 +101,51 @@ export type V4ZoneId =
   | 'cavern_entry'
   | 'spore_chasm'
   | 'crystal_vault'
-  | 'warden_arena';
+  | 'warden_arena'
+  | 'marsh_edge'
+  | 'toxic_fen'
+  | 'wraith_bog'
+  | 'primal_lair'
+  | 'spire_base'
+  | 'cloud_steps'
+  | 'wind_ascent'
+  | 'star_summit';
 
-export type V4EnemyKind = 'briar_wolf' | 'spore_stalker' | 'cavern_bat' | 'boss_root_warden';
+export type V4EnemyKind =
+  | 'briar_wolf'
+  | 'spore_stalker'
+  | 'cavern_bat'
+  | 'mist_wraith'
+  | 'boss_root_warden'
+  | 'boss_primal_wolf';
+
+export interface V4HazardZone {
+  id: string;
+  kind: 'toxic_pool' | 'thorn_bed';
+  xMin: number;
+  xMax: number;
+  y: number;
+}
+
+export interface V4RelicPickup {
+  id: V7RelicId;
+  label: string;
+  desc: string;
+  x: number;
+  y: number;
+  regionId: V7RegionId;
+  collected: boolean;
+}
+
+export interface V4EssenceOrb {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  color: string;
+}
 
 export interface V4RegionPortal {
   id: string;
@@ -114,6 +167,10 @@ export interface V4Platform {
   style: 'root' | 'moss_stone' | 'canopy';
   /** If true, sits flush over a sunken hollow shaft and lets player press Down to drop underneath. */
   dropGrate?: boolean;
+  /** Crumbling ancient slab: shakes on step, disappears briefly, then reforms. */
+  crumble?: boolean;
+  crumbleState?: 'solid' | 'shaking' | 'gone';
+  crumbleTimer?: number;
 }
 
 export interface V4ClimbWall {
@@ -185,6 +242,12 @@ export interface V4HeroState {
   form: V4FormId;
   hp: number;
   maxHp: number;
+  soul: number;
+  maxSoul: number;
+  deathRespawnTimer: number;
+  slamActive: boolean;
+  toxicSlowTimer: number;
+  toxicTickTimer: number;
   action: V4HeroAction;
   actionTimer: number;
   landTimer: number;
@@ -222,6 +285,9 @@ export interface V4WolfEnemy {
   bossPhase?: 1 | 2;
   baseY?: number;
   shootCooldown?: number;
+  poise?: number;
+  maxPoise?: number;
+  staggeredTimer?: number;
   x: number;
   y: number;
   vx: number;
@@ -244,8 +310,9 @@ export interface V4WolfEnemy {
 
 export interface V4Projectile {
   id: string;
-  kind: 'wisp' | 'crescent' | 'enemy_spore' | 'boss_wave';
+  kind: 'wisp' | 'crescent' | 'enemy_spore' | 'boss_wave' | 'wraith_orb' | 'star_flare';
   fromEnemy?: boolean;
+  homing?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -289,6 +356,8 @@ export interface V4Input {
   attackPressed?: boolean;
   skill1Pressed?: boolean;
   dashPressed?: boolean;
+  healPressed?: boolean;
+  flarePressed?: boolean;
 }
 
 export type V4Event =
@@ -321,7 +390,14 @@ export type V4Event =
       unlockedAbility?: V7AbilityId;
       unlockedRegion?: V7RegionId;
     }
-  | { type: 'ability_unlocked'; ability: V7AbilityId; label: string };
+  | { type: 'ability_unlocked'; ability: V7AbilityId; label: string }
+  | { type: 'hero_defeated' }
+  | { type: 'focus_heal'; amount: number }
+  | { type: 'boss_staggered'; id: string; name: string }
+  | { type: 'spirit_slam_impact'; x: number; y: number }
+  | { type: 'star_flare_cast'; x: number; y: number }
+  | { type: 'relic_collect'; id: V7RelicId; label: string }
+  | { type: 'orb_collect' };
 
 export interface V4ExplorationState {
   minX: number;
@@ -335,6 +411,12 @@ export interface V4ExplorationState {
   sanctuaries: V4SanctuaryShrine[];
   soulShards: V4SoulShard[];
   portals: V4RegionPortal[];
+  hazards: V4HazardZone[];
+  relics: V4RelicPickup[];
+  equippedRelics: V7RelicId[];
+  essenceOrbs: V4EssenceOrb[];
+  starAltarX?: number;
+  starAltarClaimed?: boolean;
   unlockedAbilities: V7AbilityId[];
   defeatedBosses: string[];
   activeBossId: string | null;

@@ -18,13 +18,20 @@ import {
 import { FoxGlbRig, WolfGlbLibrary, WolfGlbRig } from './glbCharacterRigs';
 
 interface WolfVisualNode {
-  kind: 'briar_wolf' | 'spore_stalker' | 'cavern_bat' | 'boss_root_warden';
+  kind:
+    | 'briar_wolf'
+    | 'spore_stalker'
+    | 'cavern_bat'
+    | 'mist_wraith'
+    | 'boss_root_warden'
+    | 'boss_primal_wolf';
   rig?: WolfGlbRig;
   customBody?: THREE.Group;
   wingL?: THREE.Mesh;
   wingR?: THREE.Mesh;
   bossRingInner?: THREE.Mesh;
   bossRingOuter?: THREE.Mesh;
+  telegraphPip: THREE.Mesh;
   shadow: THREE.Mesh;
   hpBg: THREE.Mesh;
   hpFill: THREE.Mesh;
@@ -54,7 +61,10 @@ interface RegionVisualTheme {
   hemiGround: number;
 }
 
-const REGION_VISUAL_THEMES: Record<'ancient_canopy' | 'fungal_caverns', RegionVisualTheme> = {
+const REGION_VISUAL_THEMES: Record<
+  'ancient_canopy' | 'fungal_caverns' | 'misty_marsh' | 'skyroot_spire',
+  RegionVisualTheme
+> = {
   ancient_canopy: {
     bgHex: 0x040d14,
     fogHex: 0x040e16,
@@ -82,6 +92,34 @@ const REGION_VISUAL_THEMES: Record<'ancient_canopy' | 'fungal_caverns', RegionVi
     leafHex: 0x67e8f9,
     hemiSky: 0xa78bfa,
     hemiGround: 0x16133a
+  },
+  misty_marsh: {
+    bgHex: 0x061412,
+    fogHex: 0x081a15,
+    fogDensity: 0.0135,
+    bgTint: [0.46, 0.74, 0.56],
+    farTreeTint: [0.32, 0.56, 0.42],
+    midTreeTint: [0.56, 0.84, 0.58],
+    floorTint: [0.78, 0.96, 0.76],
+    shaftCols: [0xa3e635, 0x5eead4, 0xfbbf24, 0x4ade80, 0x6ee7b7, 0xfde047],
+    fireflyHex: 0xa3e635,
+    leafHex: 0xfde047,
+    hemiSky: 0x99f6e4,
+    hemiGround: 0x142b1c
+  },
+  skyroot_spire: {
+    bgHex: 0x070b22,
+    fogHex: 0x0c1434,
+    fogDensity: 0.0085,
+    bgTint: [0.58, 0.68, 1.15],
+    farTreeTint: [0.46, 0.56, 0.98],
+    midTreeTint: [0.72, 0.82, 1.18],
+    floorTint: [0.92, 0.96, 1.24],
+    shaftCols: [0xfde68a, 0x93c5fd, 0xfef08a, 0x7dd3fc, 0xc4b5fd, 0xfde047],
+    fireflyHex: 0xfde68a,
+    leafHex: 0x93c5fd,
+    hemiSky: 0xbfdbfe,
+    hemiGround: 0x1e1b4b
   }
 };
 
@@ -459,6 +497,99 @@ function createNovaRingTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createMistWraithTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const ctx = c.getContext('2d')!;
+  const cloak = ctx.createRadialGradient(128, 128, 22, 128, 160, 140);
+  cloak.addColorStop(0, 'rgba(153, 246, 228, 0.95)');
+  cloak.addColorStop(0.45, 'rgba(20, 184, 166, 0.78)');
+  cloak.addColorStop(0.82, 'rgba(15, 76, 92, 0.42)');
+  cloak.addColorStop(1, 'rgba(10, 40, 48, 0)');
+  ctx.fillStyle = cloak;
+  ctx.beginPath();
+  ctx.moveTo(128, 30);
+  ctx.bezierCurveTo(188, 44, 210, 126, 200, 216);
+  ctx.quadraticCurveTo(176, 260, 164, 304);
+  ctx.quadraticCurveTo(146, 244, 132, 298);
+  ctx.quadraticCurveTo(118, 250, 96, 306);
+  ctx.quadraticCurveTo(78, 252, 58, 214);
+  ctx.bezierCurveTo(46, 126, 68, 44, 128, 30);
+  ctx.closePath();
+  ctx.fill();
+  // Hood glow + eyes
+  ctx.fillStyle = '#042f2e';
+  ctx.beginPath();
+  ctx.ellipse(128, 118, 32, 38, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.shadowColor = '#99f6e4';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.ellipse(116, 116, 7, 4, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(140, 116, 7, 4, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createToxicPoolTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 18, 0, 128);
+  g.addColorStop(0, 'rgba(190, 242, 100, 0.0)');
+  g.addColorStop(0.28, 'rgba(163, 230, 53, 0.72)');
+  g.addColorStop(0.62, 'rgba(77, 124, 15, 0.68)');
+  g.addColorStop(1, 'rgba(20, 48, 24, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 18; i += 1) {
+    const bx = 24 + (i * 29) % 464;
+    const by = 40 + (i % 4) * 14;
+    const r = 8 + (i % 3) * 6;
+    const bg = ctx.createRadialGradient(bx, by, 1, bx, by, r);
+    bg.addColorStop(0, 'rgba(236, 252, 203, 0.85)');
+    bg.addColorStop(1, 'rgba(132, 204, 22, 0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createThornStripTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  for (let i = 0; i < 6; i += 1) {
+    const x = 22 + i * 42;
+    const h = 76 + (i % 2) * 26;
+    const lean = (i % 2 === 0 ? 1 : -1) * 10;
+    const tg = ctx.createLinearGradient(x, 128, x + lean, 128 - h);
+    tg.addColorStop(0, '#270b1a');
+    tg.addColorStop(0.55, '#881337');
+    tg.addColorStop(1, '#fda4af');
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.moveTo(x - 16, 128);
+    ctx.quadraticCurveTo(x - 4, 128 - h * 0.55, x + lean, 128 - h);
+    ctx.quadraticCurveTo(x + 8, 128 - h * 0.45, x + 16, 128);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class OriWorldRenderer {
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -492,6 +623,10 @@ export class OriWorldRenderer {
   private wolfNodes = new Map<string, WolfVisualNode>();
   private bounceNodes = new Map<string, BounceVisualNode>();
   private portalNodes = new Map<string, PortalVisualNode>();
+  private crumbleNodes = new Map<string, { mesh: THREE.Mesh; baseX: number }>();
+  private relicNodes = new Map<string, { group: THREE.Group; gem: THREE.Mesh; ring: THREE.Mesh }>();
+  private orbMeshes = new Map<string, THREE.Mesh>();
+  private starAltarGroup: THREE.Group | null = null;
   private brambleMesh!: THREE.Mesh;
   private sealNodes = new Map<string, SealNode>();
   private loreGlowMeshes = new Map<string, THREE.Mesh>();
@@ -596,7 +731,16 @@ export class OriWorldRenderer {
     this.updraftStreams = [];
     this.bounceNodes.clear();
     this.portalNodes.clear();
+    this.crumbleNodes.clear();
+    this.relicNodes.clear();
+    this.starAltarGroup = null;
     this.sealNodes.clear();
+    for (const m of this.orbMeshes.values()) {
+      this.fxGroup.remove(m);
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.orbMeshes.clear();
     this.loreGlowMeshes.clear();
     this.shrineNodes.clear();
     this.shardNodes.clear();
@@ -641,7 +785,11 @@ export class OriWorldRenderer {
     const theme =
       state.regionId === 'fungal_caverns'
         ? REGION_VISUAL_THEMES.fungal_caverns
-        : REGION_VISUAL_THEMES.ancient_canopy;
+        : state.regionId === 'misty_marsh'
+          ? REGION_VISUAL_THEMES.misty_marsh
+          : state.regionId === 'skyroot_spire'
+            ? REGION_VISUAL_THEMES.skyroot_spire
+            : REGION_VISUAL_THEMES.ancient_canopy;
     this.scene.background = new THREE.Color(theme.bgHex);
     this.scene.fog = new THREE.FogExp2(theme.fogHex, theme.fogDensity);
     this.hemiLight.color.setHex(theme.hemiSky);
@@ -872,6 +1020,103 @@ export class OriWorldRenderer {
       m.position.set(p.x, p.y - platH * (0.5 - 0.15), -0.06);
       m.renderOrder = 3;
       this.regionGroup.add(m);
+      if (p.crumble) {
+        mat.uniforms.uTint.value.setHex(0xfbbf24);
+        this.crumbleNodes.set(p.id, { mesh: m, baseX: p.x });
+      }
+    }
+
+    // 8b. Terrain Hazards (painterly toxic mist pools & curving jagged thorns!)
+    for (const hz of state.hazards) {
+      const w = hz.xMax - hz.xMin;
+      const cx = (hz.xMin + hz.xMax) * 0.5;
+      if (hz.kind === 'toxic_pool') {
+        let pTex = this.texCache.get('__toxic_pool__') as THREE.CanvasTexture | undefined;
+        if (!pTex) {
+          pTex = createToxicPoolTexture();
+          this.texCache.set('__toxic_pool__', pTex);
+        }
+        const pool = new THREE.Mesh(
+          new THREE.PlaneGeometry(w + 0.6, 1.35),
+          new THREE.MeshBasicMaterial({
+            map: pTex,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        pool.position.set(cx, hz.y + 0.48, 0.22);
+        pool.renderOrder = 5;
+        const glow = new THREE.PointLight(0xa3e635, 3.6, w + 4, 1.4);
+        glow.position.set(cx, hz.y + 1.0, 1.2);
+        this.regionGroup.add(pool, glow);
+      } else {
+        let tTex = this.texCache.get('__thorn_strip__') as THREE.CanvasTexture | undefined;
+        if (!tTex) {
+          tTex = createThornStripTexture();
+          this.texCache.set('__thorn_strip__', tTex);
+        }
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(w + 0.2, 1.28),
+          new THREE.MeshBasicMaterial({
+            map: tTex,
+            transparent: true,
+            depthWrite: false
+          })
+        );
+        strip.position.set(cx, hz.y + 0.56, 0.24);
+        strip.renderOrder = 6;
+        this.regionGroup.add(strip);
+      }
+    }
+
+    // 8c. Collectible Relics (Ngọc Cổ Ngữ!)
+    for (const rel of state.relics) {
+      const rg = new THREE.Group();
+      rg.position.set(rel.x, rel.y, 0.3);
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 1),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.055, 8, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const gl = new THREE.PointLight(0xfbbf24, 5.2, 9.0, 1.4);
+      rg.add(gem, ring, gl);
+      this.regionGroup.add(rg);
+      this.relicNodes.set(rel.id, { group: rg, gem, ring });
+    }
+
+    // 8d. Star Altar (Skyroot Spire pinnacle!)
+    if (typeof state.starAltarX === 'number') {
+      const ag = new THREE.Group();
+      ag.position.set(state.starAltarX, 2.2, 0.22);
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.85, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      const ring1 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.08, 10, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0x93c5fd,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const light = new THREE.PointLight(0xfde047, 11.5, 22, 1.2);
+      ag.add(star, ring1, light);
+      this.regionGroup.add(ag);
+      this.starAltarGroup = ag;
     }
 
     // 9. Interactive Swaying Foliage / Spore Grass
@@ -1537,16 +1782,39 @@ export class OriWorldRenderer {
       eye.renderOrder = 16;
       customBody.add(core, wingL, wingR, eye);
       group.add(customBody);
+    } else if (kind === 'mist_wraith') {
+      customBody = new THREE.Group();
+      let wTex = this.texCache.get('__mist_wraith__') as THREE.CanvasTexture | undefined;
+      if (!wTex) {
+        wTex = createMistWraithTexture();
+        this.texCache.set('__mist_wraith__', wTex);
+      }
+      const wSprite = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 2.65),
+        new THREE.MeshBasicMaterial({
+          map: wTex,
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      wSprite.position.y = 0.25;
+      wSprite.renderOrder = 15;
+      const halo = new THREE.PointLight(0x2dd4bf, 4.4, 8.5, 1.4);
+      halo.position.y = 0.5;
+      customBody.add(wSprite, halo);
+      group.add(customBody);
     } else {
       rig = this.wolfLib.createInstance(w.scale) ?? undefined;
       if (!rig) return null;
       group.add(rig.group);
 
-      if (kind === 'boss_root_warden') {
+      if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf') {
+        const isPrimal = kind === 'boss_primal_wolf';
         bossRingInner = new THREE.Mesh(
           new THREE.TorusGeometry(2.6, 0.11, 10, 40),
           new THREE.MeshBasicMaterial({
-            color: 0xc084fc,
+            color: isPrimal ? 0x34d399 : 0xc084fc,
             transparent: true,
             opacity: 0.85,
             blending: THREE.AdditiveBlending,
@@ -1558,7 +1826,7 @@ export class OriWorldRenderer {
         bossRingOuter = new THREE.Mesh(
           new THREE.TorusGeometry(2.2, 0.08, 10, 36),
           new THREE.MeshBasicMaterial({
-            color: 0x67e8f9,
+            color: isPrimal ? 0xfde047 : 0x67e8f9,
             transparent: true,
             opacity: 0.72,
             blending: THREE.AdditiveBlending,
@@ -1569,6 +1837,21 @@ export class OriWorldRenderer {
         group.add(bossRingInner, bossRingOuter);
       }
     }
+
+    const telegraphPip = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46 * Math.min(1.5, w.scale), 0.46 * Math.min(1.5, w.scale)),
+      new THREE.MeshBasicMaterial({
+        color: 0xff3b5c,
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    telegraphPip.rotation.z = Math.PI * 0.25;
+    telegraphPip.position.set(0, 3.05 * w.scale, 0.24);
+    telegraphPip.visible = false;
+    group.add(telegraphPip);
 
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(3.0 * w.scale, 0.42 * w.scale),
@@ -1587,15 +1870,17 @@ export class OriWorldRenderer {
       new THREE.PlaneGeometry(2.02 * w.scale, 0.09),
       new THREE.MeshBasicMaterial({
         color:
-          kind === 'boss_root_warden'
+          kind === 'boss_root_warden' || kind === 'boss_primal_wolf'
             ? 0xf43f5e
             : kind === 'spore_stalker'
               ? 0xe879f9
-              : kind === 'cavern_bat'
-                ? 0x818cf8
-                : w.isAlpha
-                  ? 0xfb7185
-                  : 0xc084fc
+              : kind === 'mist_wraith'
+                ? 0x2dd4bf
+                : kind === 'cavern_bat'
+                  ? 0x818cf8
+                  : w.isAlpha
+                    ? 0xfb7185
+                    : 0xc084fc
       })
     );
     hpFill.position.set(0, 2.55 * w.scale, 0.12);
@@ -1628,6 +1913,7 @@ export class OriWorldRenderer {
       hpBg,
       hpFill,
       rangePip,
+      telegraphPip,
       group
     };
     this.wolfNodes.set(w.id, node);
@@ -1786,7 +2072,8 @@ export class OriWorldRenderer {
           driftX: 0
         });
       } else {
-        const arcW = sp.rangeX * 1.06;
+        const reachMult = state.equippedRelics.includes('relic_long_blade') ? 1.24 : 1.0;
+        const arcW = sp.rangeX * 1.06 * reachMult;
         const arcH =
           h.action === 'skill1' ? 2.9 : h.action === 'attack3' ? 2.55 : h.action === 'attack2' ? 2.15 : 1.85;
         const arcCol =
@@ -1868,24 +2155,39 @@ export class OriWorldRenderer {
           if (node.wingL) node.wingL.rotation.z = flap;
           if (node.wingR) node.wingR.rotation.z = -flap;
           node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+        } else if (node.kind === 'mist_wraith') {
+          node.customBody.position.y = Math.sin(t * 3.0 + w.walkCycle) * 0.22;
+          node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
         }
       }
 
-      if (node.kind === 'boss_root_warden') {
+      if (node.kind === 'boss_root_warden' || node.kind === 'boss_primal_wolf') {
         const p2 = w.bossPhase === 2;
+        const staggered = (w.staggeredTimer ?? 0) > 0;
         if (node.bossRingInner) {
-          node.bossRingInner.rotation.z = t * (p2 ? 2.4 : 1.1);
-          (node.bossRingInner.material as THREE.MeshBasicMaterial).color.setHex(p2 ? 0xfb7185 : 0xc084fc);
+          node.bossRingInner.rotation.z = t * (staggered ? 0.35 : p2 ? 2.6 : 1.1);
+          (node.bossRingInner.material as THREE.MeshBasicMaterial).color.setHex(
+            staggered ? 0xfde047 : p2 ? 0xfb7185 : node.kind === 'boss_primal_wolf' ? 0x34d399 : 0xc084fc
+          );
         }
         if (node.bossRingOuter) {
-          node.bossRingOuter.rotation.z = -t * (p2 ? 2.0 : 0.9);
-          (node.bossRingOuter.material as THREE.MeshBasicMaterial).color.setHex(p2 ? 0xfde047 : 0x67e8f9);
+          node.bossRingOuter.rotation.z = -t * (staggered ? 0.3 : p2 ? 2.2 : 0.9);
+          (node.bossRingOuter.material as THREE.MeshBasicMaterial).color.setHex(
+            staggered ? 0xffffff : p2 ? 0xfde047 : 0x67e8f9
+          );
         }
+      }
+
+      // Red flashing windup telegraph diamond!
+      node.telegraphPip.visible = w.alive && w.aiState === 'windup';
+      if (node.telegraphPip.visible) {
+        node.telegraphPip.scale.setScalar(0.95 + Math.sin(t * 28) * 0.28);
       }
 
       node.group.position.set(w.x, w.y, 0.18);
-      node.hpBg.visible = w.alive && node.kind !== 'boss_root_warden';
-      node.hpFill.visible = w.alive && node.kind !== 'boss_root_warden';
+      const isBossNode = node.kind === 'boss_root_warden' || node.kind === 'boss_primal_wolf';
+      node.hpBg.visible = w.alive && !isBossNode;
+      node.hpFill.visible = w.alive && !isBossNode;
       if (w.alive) {
         const r = Math.max(0.01, w.hp / w.maxHp);
         node.hpFill.scale.x = r;
@@ -2010,16 +2312,68 @@ export class OriWorldRenderer {
     this.heartGroup.position.y = state.heartY + Math.sin(t * 2.2) * 0.28;
     this.heartLight.intensity = state.mysteryRevealed ? 14 : 8.5 + Math.sin(t * 3.4) * 1.5;
 
+    // Crumbling platforms, Relics, Star Altar & Magnetized Essence Orbs!
+    for (const p of state.platforms) {
+      const cn = this.crumbleNodes.get(p.id);
+      if (!cn) continue;
+      cn.mesh.visible = p.crumbleState !== 'gone';
+      cn.mesh.position.x = p.crumbleState === 'shaking' ? cn.baseX + Math.sin(t * 62) * 0.14 : cn.baseX;
+    }
+    for (const rel of state.relics) {
+      const rn = this.relicNodes.get(rel.id);
+      if (!rn) continue;
+      rn.group.visible = !rel.collected;
+      if (!rel.collected) {
+        rn.group.position.y = rel.y + Math.sin(t * 2.8 + rel.x) * 0.2;
+        rn.gem.rotation.y = t * 2.5;
+        rn.ring.rotation.z = t * 1.9;
+      }
+    }
+    if (this.starAltarGroup) {
+      this.starAltarGroup.rotation.y = t * 1.2;
+      this.starAltarGroup.position.y = 2.2 + Math.sin(t * 2.4) * 0.25;
+    }
+    const activeOrbs = new Set<string>();
+    for (const orb of state.essenceOrbs) {
+      activeOrbs.add(orb.id);
+      let om = this.orbMeshes.get(orb.id);
+      if (!om) {
+        om = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.65, 0.65),
+          new THREE.MeshBasicMaterial({
+            map: this.wispTex,
+            color: orb.color,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        om.renderOrder = 25;
+        this.fxGroup.add(om);
+        this.orbMeshes.set(orb.id, om);
+      }
+      om.position.set(orb.x, orb.y, 0.55);
+    }
+    for (const [id, om] of this.orbMeshes.entries()) {
+      if (!activeOrbs.has(id)) {
+        this.fxGroup.remove(om);
+        om.geometry.dispose();
+        (om.material as THREE.Material).dispose();
+        this.orbMeshes.delete(id);
+      }
+    }
+
     // Projectiles
     const activeProj = new Set<string>();
     for (const pr of state.projectiles) {
       activeProj.add(pr.id);
       let m = this.projMeshes.get(pr.id);
       if (!m) {
+        const sz = pr.kind === 'star_flare' ? 11.5 : pr.kind === 'crescent' ? 2.4 : pr.kind === 'boss_wave' ? 1.55 : 0.95;
         m = new THREE.Mesh(
-          new THREE.PlaneGeometry(pr.kind === 'crescent' ? 2.4 : 0.9, pr.kind === 'crescent' ? 2.4 : 0.9),
+          new THREE.PlaneGeometry(sz, sz),
           new THREE.MeshBasicMaterial({
-            map: this.wispTex,
+            map: pr.kind === 'star_flare' ? this.novaTex : this.wispTex,
             color: pr.color,
             transparent: true,
             blending: THREE.AdditiveBlending,

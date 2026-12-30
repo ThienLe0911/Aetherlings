@@ -7,6 +7,7 @@ import type {
   V7AbilityId,
   V7HeroBonuses,
   V7RegionId,
+  V7RelicId,
   V7SaveData,
   V7UpgradeStat,
   V7Upgrades
@@ -18,6 +19,7 @@ export const V7_TOTAL_SHARDS = 12;
 export const V7_TOTAL_LORE = 15;
 export const V7_TOTAL_BOSSES = 3;
 export const V7_TOTAL_ABILITIES = 5;
+export const V7_MAX_EQUIPPED_RELICS = 2;
 export const V7_UPGRADE_COSTS = [30, 60, 100, 150] as const;
 
 export interface V7RegionMeta {
@@ -47,14 +49,14 @@ export const V7_REGION_META: readonly V7RegionMeta[] = [
     id: 'misty_marsh',
     order: 3,
     name: 'Đầm Lầy Sương Độc',
-    subtitle: 'Gió nâng • Boss: Ảnh Sói Nguyên Thủy (Lát 3)',
+    subtitle: 'Sương độc & bệ sụp • Boss: Ảnh Sói Nguyên Thủy • Dậm Địa',
     defaultUnlocked: false
   },
   {
     id: 'skyroot_spire',
     order: 4,
     name: 'Tháp Rễ Chọc Trời',
-    subtitle: 'Leo dọc tầng mây • Mở khóa Quang Cầu (Lát 3)',
+    subtitle: 'Leo dọc tầng mây sao • Điện Sao Trời: Quang Cầu Bùng Nổ',
     defaultUnlocked: false
   },
   {
@@ -70,8 +72,15 @@ export const V7_ABILITY_META: Record<V7AbilityId, { label: string; desc: string 
   double_jump: { label: 'Nhảy Kép', desc: 'Bật nhảy thêm một lần trên không' },
   wall_jump: { label: 'Bám Cây', desc: 'Trượt & bật ngược khỏi thân cây rêu' },
   shadow_dash: { label: 'Lướt Bóng Xuyên Gai', desc: 'Lướt bất tử, xuyên & gây sát thương bóng tối' },
-  spirit_slam: { label: 'Dậm Địa Phá Đá', desc: 'Đập xuống mặt đất phá tầng đá cổ (Lát 3)' },
-  star_flare: { label: 'Quang Cầu Bùng Nổ', desc: 'Thắp sáng vùng tối & đẩy lùi bóng đêm (Lát 3)' }
+  spirit_slam: { label: 'Dậm Địa Phá Đá', desc: 'Nhấn ↓ + J trên không đập sóng xung kích 4.8m' },
+  star_flare: { label: 'Quang Cầu Bùng Nổ', desc: 'Nhấn [R] (35 Linh Lực) nổ ánh sao 6m' }
+};
+
+export const V7_RELIC_META: Record<V7RelicId, { label: string; desc: string }> = {
+  relic_vampire_petal: { label: 'Cánh Hoa Hút Hồn', desc: 'Hồi +10 HP mỗi khi hạ gục kẻ địch' },
+  relic_shadow_burst: { label: 'Ấn Ảnh Nổ', desc: 'Lướt Bóng gây thêm +14 sát thương xuyên' },
+  relic_long_blade: { label: 'Lưỡi Nguyệt Dài', desc: 'Tăng +24% tầm đánh cận chiến' },
+  relic_iron_bark: { label: 'Vỏ Cổ Thụ', desc: 'Giảm 25% sát thương nhận vào khi HP < 40%' }
 };
 
 export const V7_UPGRADE_META: Record<
@@ -91,6 +100,12 @@ const VALID_ABILITIES = new Set<string>([
   'shadow_dash',
   'spirit_slam',
   'star_flare'
+]);
+const VALID_RELICS = new Set<string>([
+  'relic_vampire_petal',
+  'relic_shadow_burst',
+  'relic_long_blade',
+  'relic_iron_bark'
 ]);
 
 function cleanStringList(raw: unknown): string[] {
@@ -125,6 +140,8 @@ export function createDefaultSave(now = Date.now()): V7SaveData {
     brokenWalls: [],
     defeatedBosses: [],
     unlockedAbilities: ['double_jump', 'wall_jump'],
+    collectedRelics: [],
+    equippedRelics: [],
     upgrades: { hp: 0, atk: 0, wisp: 0, dash: 0 },
     gateOpened: false,
     mysteryRevealed: false,
@@ -179,6 +196,13 @@ export function deserializeSave(raw: string | null | undefined, now = Date.now()
   const discoveredShrines = cleanStringList(obj.discoveredShrines);
   if (!discoveredShrines.includes('sanctuary_brook')) discoveredShrines.unshift('sanctuary_brook');
 
+  const collectedRelics = cleanStringList(obj.collectedRelics).filter((id): id is V7RelicId =>
+    VALID_RELICS.has(id)
+  );
+  const equippedRelics = cleanStringList(obj.equippedRelics)
+    .filter((id): id is V7RelicId => VALID_RELICS.has(id) && collectedRelics.includes(id as V7RelicId))
+    .slice(0, V7_MAX_EQUIPPED_RELICS);
+
   return {
     schemaVersion: V7_SAVE_SCHEMA,
     regionId,
@@ -200,6 +224,8 @@ export function deserializeSave(raw: string | null | undefined, now = Date.now()
     brokenWalls: cleanStringList(obj.brokenWalls),
     defeatedBosses: cleanStringList(obj.defeatedBosses),
     unlockedAbilities,
+    collectedRelics,
+    equippedRelics,
     upgrades,
     gateOpened: obj.gateOpened === true,
     mysteryRevealed: obj.mysteryRevealed === true,
@@ -242,6 +268,40 @@ export function purchaseUpgrade(
     updatedAt: now
   };
   return { ok: true, save: next, cost };
+}
+
+export function toggleEquipRelic(
+  save: V7SaveData,
+  relicId: V7RelicId,
+  now = Date.now()
+): { ok: boolean; save: V7SaveData; equipped: boolean } {
+  if (!save.collectedRelics.includes(relicId)) {
+    return { ok: false, save, equipped: false };
+  }
+  const already = save.equippedRelics.includes(relicId);
+  if (already) {
+    return {
+      ok: true,
+      equipped: false,
+      save: {
+        ...save,
+        equippedRelics: save.equippedRelics.filter((r) => r !== relicId),
+        updatedAt: now
+      }
+    };
+  }
+  if (save.equippedRelics.length >= V7_MAX_EQUIPPED_RELICS) {
+    return { ok: false, save, equipped: false };
+  }
+  return {
+    ok: true,
+    equipped: true,
+    save: {
+      ...save,
+      equippedRelics: [...save.equippedRelics, relicId],
+      updatedAt: now
+    }
+  };
 }
 
 export function computeCompletionPercent(save: V7SaveData): number {

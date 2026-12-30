@@ -20,6 +20,12 @@ export type ForestAudioEvent =
   | { type: 'mystery_revealed' }
   | { type: 'gate_awakening' }
   | { type: 'boss_phase2' }
+  | { type: 'boss_staggered' }
+  | { type: 'focus_heal' }
+  | { type: 'spirit_slam_impact' }
+  | { type: 'star_flare_cast' }
+  | { type: 'orb_collect' }
+  | { type: 'hero_defeated' }
   | { type: 'jump' };
 
 const MUTE_KEY = 'aetherlings_v4_muted';
@@ -42,6 +48,30 @@ const CAVERN_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
   { piano: [44, 51, 55, 60, 62], harp: [70, 72, 75, 79, 82] }, // Abmaj9
   { piano: [41, 48, 53, 56, 60], harp: [68, 72, 75, 77, 80] }, // Fm9
   { piano: [43, 50, 55, 58, 62], harp: [70, 74, 77, 79, 74] }  // Gm9
+];
+
+// Misty Marsh progression (brooding E Aeolian)
+const MARSH_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
+  { piano: [52, 59, 62, 64, 66], harp: [71, 74, 76, 79, 83] }, // Em9
+  { piano: [48, 55, 59, 62, 64], harp: [67, 71, 74, 76, 79] }, // Cmaj9
+  { piano: [45, 52, 55, 59, 62], harp: [67, 71, 74, 76, 81] }, // Am11
+  { piano: [47, 54, 57, 62, 66], harp: [69, 74, 78, 81, 74] }  // Bm11
+];
+
+// Skyroot Spire progression (soaring F# Lydian starlight)
+const SPIRE_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
+  { piano: [54, 61, 66, 70, 73], harp: [78, 80, 82, 85, 89] }, // F#maj9
+  { piano: [56, 63, 68, 71, 75], harp: [78, 82, 83, 87, 90] }, // G#m9
+  { piano: [59, 66, 70, 73, 76], harp: [78, 82, 85, 89, 85] }, // Bmaj9#11
+  { piano: [52, 59, 64, 68, 71], harp: [76, 80, 83, 87, 83] }  // Emaj9
+];
+
+// Dynamic Boss tension progression (driving D minor ostinato!)
+const BOSS_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
+  { piano: [38, 45, 50, 53, 57], harp: [62, 65, 69, 74, 77] },
+  { piano: [34, 41, 46, 50, 53], harp: [62, 65, 70, 74, 76] },
+  { piano: [36, 43, 48, 52, 55], harp: [64, 67, 72, 76, 79] },
+  { piano: [33, 40, 45, 49, 52], harp: [61, 64, 69, 73, 76] }
 ];
 
 const BAR_DURATION_SEC = 4.4;
@@ -80,11 +110,23 @@ export class ForestAudioEngine {
   private barIndex = 0;
   private muted: boolean = readPersistedMute();
   private regionMood: V7RegionId = 'ancient_canopy';
+  private bossBattleActive = false;
   private disposed = false;
 
   public setRegionMood(regionId: V7RegionId): void {
     this.regionMood = regionId;
     this.barIndex = 0;
+  }
+
+  public setBossBattle(active: boolean): void {
+    if (this.bossBattleActive !== active) {
+      this.bossBattleActive = active;
+      this.barIndex = 0;
+    }
+  }
+
+  public isBossBattleActive(): boolean {
+    return this.bossBattleActive;
   }
 
   public getRegionMood(): V7RegionId {
@@ -227,22 +269,42 @@ export class ForestAudioEngine {
     this.breezeNodes.push(src, filter, lfo, lfoGain, g);
   }
 
+  private getActiveProgression(): { piano: number[]; harp: number[] }[] {
+    if (this.bossBattleActive) return BOSS_PROGRESSIONS;
+    if (this.regionMood === 'fungal_caverns') return CAVERN_PROGRESSIONS;
+    if (this.regionMood === 'misty_marsh') return MARSH_PROGRESSIONS;
+    if (this.regionMood === 'skyroot_spire') return SPIRE_PROGRESSIONS;
+    return CHORD_PROGRESSION;
+  }
+
   private scheduleAhead(): void {
     if (!this.ctx || this.ctx.state !== 'running' || this.disposed) return;
     const lookahead = 1.6;
-    const prog = this.regionMood === 'fungal_caverns' ? CAVERN_PROGRESSIONS : CHORD_PROGRESSION;
+    const prog = this.getActiveProgression();
+    const barDur = this.bossBattleActive ? 2.4 : BAR_DURATION_SEC;
     while (this.nextBarTime < this.ctx.currentTime + lookahead) {
       if (!this.muted) {
         this.scheduleBar(this.nextBarTime, this.barIndex % prog.length);
       }
-      this.nextBarTime += BAR_DURATION_SEC;
+      this.nextBarTime += barDur;
       this.barIndex = (this.barIndex + 1) % prog.length;
     }
   }
 
   private scheduleBar(t0: number, idx: number): void {
-    const prog = this.regionMood === 'fungal_caverns' ? CAVERN_PROGRESSIONS : CHORD_PROGRESSION;
+    const prog = this.getActiveProgression();
     const chord = prog[idx % prog.length];
+    if (this.bossBattleActive) {
+      // Driving heartbeat bass pulse + urgent harp stabs for Boss battles!
+      [0, 0.6, 1.2, 1.8].forEach((off, b) => {
+        this.playFeltPiano(midiToHz(chord.piano[0]), t0 + off, 0.42, b === 0 ? 0.08 : 0.055, 0);
+      });
+      [0.15, 0.45, 0.75, 1.05, 1.35, 1.65, 1.95, 2.18].forEach((off, i) => {
+        const note = chord.harp[(i + idx) % chord.harp.length];
+        this.playHarp(midiToHz(note), t0 + off, 0.65, 0.03, Math.sin(i) * 0.4);
+      });
+      return;
+    }
     // Warm staggered felt-piano chord swell
     chord.piano.forEach((midi, i) => {
       const start = t0 + i * 0.095;
@@ -419,6 +481,36 @@ export class ForestAudioEngine {
         [62, 69, 74, 79, 86].forEach((m, i) =>
           this.playHarp(midiToHz(m), now + 0.18 + i * 0.14, 3.0, 0.036, (i - 2) * 0.24)
         );
+        break;
+      case 'focus_heal':
+        [69, 73, 76, 81].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.075, 1.5, 0.032, 0)
+        );
+        break;
+      case 'boss_phase2':
+        this.playFeltPiano(midiToHz(38), now, 2.2, 0.095, 0);
+        this.playWhoosh(980, 180, 0.45, 0.11);
+        break;
+      case 'boss_staggered':
+        [86, 81, 74].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.06, 1.4, 0.04, (i - 1) * 0.3)
+        );
+        break;
+      case 'spirit_slam_impact':
+        this.playFeltPiano(midiToHz(36), now, 1.2, 0.09, 0);
+        this.playWhoosh(800, 110, 0.28, 0.11);
+        break;
+      case 'star_flare_cast':
+        [74, 81, 86, 93].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.04, 1.8, 0.038, (i - 1.5) * 0.2)
+        );
+        break;
+      case 'orb_collect':
+        this.playHarp(midiToHz(88 + Math.floor(Math.random() * 5)), now, 0.35, 0.018, 0);
+        break;
+      case 'hero_defeated':
+        this.playFeltPiano(midiToHz(45), now, 2.4, 0.07, 0);
+        this.playFeltPiano(midiToHz(41), now + 0.35, 2.4, 0.06, 0);
         break;
     }
   }

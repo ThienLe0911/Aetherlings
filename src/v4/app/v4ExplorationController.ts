@@ -17,12 +17,15 @@ import type {
   V4FormId,
   V7AbilityId,
   V7RegionId,
+  V7RelicId,
   V7SaveData,
   V7UpgradeStat
 } from '../domain/explorationTypes';
 import {
   V7_ABILITY_META,
+  V7_MAX_EQUIPPED_RELICS,
   V7_REGION_META,
+  V7_RELIC_META,
   V7_TOTAL_SHARDS,
   V7_UPGRADE_META,
   clearSaveStorage,
@@ -34,7 +37,8 @@ import {
   loadSaveFromStorage,
   purchaseUpgrade,
   saveToStorage,
-  serializeSave
+  serializeSave,
+  toggleEquipRelic
 } from '../domain/saveSystem';
 import { ForestAudioEngine } from '../engine/forestAudio';
 import { OriWorldRenderer } from '../engine/oriWorldRenderer';
@@ -67,10 +71,13 @@ export class V4ExplorationController {
   private qAtk = false;
   private qSkill = false;
   private qDash = false;
+  private qHeal = false;
+  private qFlare = false;
 
   private formLabel: HTMLElement;
   private zoneLabel: HTMLElement;
   private hpFill: HTMLElement;
+  private soulFill: HTMLElement;
   private sealDots: HTMLElement[] = [];
   private sealText: HTMLElement;
   private essenceText: HTMLElement;
@@ -82,6 +89,7 @@ export class V4ExplorationController {
   private bossNameEl: HTMLElement;
   private bossPhaseEl: HTMLElement;
   private bossFillEl: HTMLElement;
+  private bossPoiseEl: HTMLElement;
   private transitionVeil: HTMLElement;
   private camBtn: HTMLButtonElement;
   private audioBtn: HTMLButtonElement;
@@ -118,6 +126,10 @@ export class V4ExplorationController {
     this.hpFill.style.width = '100%';
     hpTrack.append(this.hpFill);
 
+    const soulTrack = el('div', 'v7-soul-track');
+    this.soulFill = el('div', 'v7-soul-fill');
+    soulTrack.append(this.soulFill);
+
     const sealRow = el('div', 'v4-seals');
     sealRow.dataset.testid = 'v4-seals-hud';
     for (let i = 0; i < 3; i += 1) {
@@ -135,7 +147,7 @@ export class V4ExplorationController {
     this.shardText.dataset.testid = 'v7-shards-hud';
     resRow.append(this.essenceText, this.shardText);
 
-    status.append(row, hpTrack, sealRow, resRow);
+    status.append(row, hpTrack, soulTrack, sealRow, resRow);
 
     const controls = el('div', 'v4-controls');
     this.camBtn = el('button', 'v4-btn', 'Vừa [V]');
@@ -178,14 +190,17 @@ export class V4ExplorationController {
     const bTrack = el('div', 'v7-boss-track');
     this.bossFillEl = el('div', 'v7-boss-fill');
     bTrack.append(this.bossFillEl);
-    this.bossHud.append(bHead, bTrack);
+    const pTrack = el('div', 'v7-boss-poise-track');
+    this.bossPoiseEl = el('div', 'v7-boss-poise-fill');
+    pTrack.append(this.bossPoiseEl);
+    this.bossHud.append(bHead, bTrack, pTrack);
 
     this.transitionVeil = el('div', 'v7-transition-veil');
 
     const legend = el(
       'div',
       'v4-legend',
-      'A/D Đi • S/↓ Cúi/Rơi • W/Space Nhảy/Bám cây • J/Click Đánh • E Chiêu • Shift Lướt • 1/2 Dạng • Tab Bản đồ • V Cam • M Nhạc'
+      'A/D Đi • S/↓ Cúi/Rơi • W/Space Nhảy • J Đánh • ↓+J Dậm • E Chiêu • R Quang Cầu • H Hồi Máu • Shift Lướt • 1/2 Dạng • Tab Bản đồ'
     );
 
     // XSS-safe World Map / Upgrade Altar / Journal & Save Modal
@@ -279,6 +294,7 @@ export class V4ExplorationController {
     pr.append(
       jb,
       mkAct('LƯỚT', 'v4-touch-dash', '', () => (this.qDash = true)),
+      mkAct('HỒI', 'v4-touch-heal', '', () => (this.qHeal = true)),
       mkAct('CHIÊU', 'v4-touch-skill', '', () => (this.qSkill = true)),
       mkAct('ĐÁNH', 'v4-touch-attack', 'primary', () => (this.qAtk = true))
     );
@@ -368,7 +384,7 @@ export class V4ExplorationController {
       for (const r of V7_REGION_META) {
         const unlocked = this.saveData.unlockedRegions.includes(r.id);
         const current = this.state.regionId === r.id;
-        const implemented = r.id === 'ancient_canopy' || r.id === 'fungal_caverns';
+        const implemented = r.id !== 'elderwood_sanctum';
         const card = el('div', `v7-card${unlocked ? '' : ' locked'}`);
         const left = el('div');
         left.append(
@@ -387,7 +403,7 @@ export class V4ExplorationController {
           const badge = el(
             'span',
             'v7-action-btn',
-            current ? 'Đang ở đây' : unlocked ? 'Sắp mở (Lát 3)' : 'Đang khóa'
+            current ? 'Đang ở đây' : unlocked ? 'Sắp mở (Lát 4)' : 'Đang khóa'
           );
           card.append(left, badge);
         }
@@ -481,6 +497,44 @@ export class V4ExplorationController {
         grid.append(card);
       });
       this.modalBody.append(grid);
+
+      const relTitle = el(
+        'div',
+        'v7-card-title',
+        `Ngọc Cổ Ngữ (Đang lắp: ${this.saveData.equippedRelics.length}/${V7_MAX_EQUIPPED_RELICS})`
+      );
+      this.modalBody.append(relTitle);
+      const relGrid = el('div', 'v7-grid');
+      (
+        ['relic_vampire_petal', 'relic_shadow_burst', 'relic_long_blade', 'relic_iron_bark'] as V7RelicId[]
+      ).forEach((rid) => {
+        const owned = this.saveData.collectedRelics.includes(rid);
+        const eq = this.saveData.equippedRelics.includes(rid);
+        const meta = V7_RELIC_META[rid];
+        const card = el('div', `v7-card v7-relic-card${eq ? ' equipped' : ''}${owned ? '' : ' locked'}`);
+        const left = el('div');
+        left.append(
+          el('div', 'v7-card-title', meta.label),
+          el('div', 'v7-card-sub', owned ? meta.desc : 'Chưa tìm thấy — hãy khám phá các vùng!')
+        );
+        const btn = el('button', 'v7-action-btn', eq ? 'Đang lắp ✓' : owned ? 'Lắp' : 'Khóa');
+        btn.dataset.testid = `v7-relic-${rid}`;
+        btn.disabled = !owned || (!eq && this.saveData.equippedRelics.length >= V7_MAX_EQUIPPED_RELICS);
+        btn.addEventListener('click', () => {
+          this.saveData = extractSaveFromState(this.state, this.saveData);
+          const res = toggleEquipRelic(this.saveData, rid);
+          if (res.ok) {
+            this.saveData = res.save;
+            this.state.equippedRelics = [...res.save.equippedRelics];
+            saveToStorage(this.saveData);
+            this.audio.playEvent({ type: 'seal_collect' });
+            this.renderModalContent();
+          }
+        });
+        card.append(left, btn);
+        relGrid.append(card);
+      });
+      this.modalBody.append(relGrid);
     } else {
       const pct = computeCompletionPercent(this.saveData);
       const stats = el('div', 'v7-stat-row');
@@ -576,7 +630,11 @@ export class V4ExplorationController {
         this.state.gateOpenProgress = 1;
       },
       damageActiveBoss: (amount: number) => {
-        const b = this.state.wolves.find((w) => w.enemyKind === 'boss_root_warden' && w.alive);
+        const b = this.state.wolves.find(
+          (w) =>
+            (w.enemyKind === 'boss_root_warden' || w.enemyKind === 'boss_primal_wolf') &&
+            w.alive
+        );
         if (!b) return;
         this.state.gateState = 'open';
         this.state.hero.x = Math.max(this.state.gateX + 3.0, b.x - 2.1);
@@ -588,6 +646,28 @@ export class V4ExplorationController {
         for (let i = 0; i < 20; i += 1) {
           stepV4Exploration(this.state, { moveX: 0 }, 0.016);
         }
+        this.persistSave();
+        this.syncHud();
+      },
+      grantRelic: (rid: V7RelicId, equip = true) => {
+        if (!this.saveData.collectedRelics.includes(rid)) this.saveData.collectedRelics.push(rid);
+        for (const r of this.state.relics) if (r.id === rid) r.collected = true;
+        if (equip) {
+          const res = toggleEquipRelic(this.saveData, rid);
+          if (res.ok) {
+            this.saveData = res.save;
+            this.state.equippedRelics = [...res.save.equippedRelics];
+          }
+        }
+        saveToStorage(this.saveData);
+        this.syncHud();
+      },
+      claimStarAltar: () => {
+        if (typeof this.state.starAltarX !== 'number') return;
+        this.state.gateState = 'open';
+        this.state.hero.x = this.state.starAltarX;
+        this.state.hero.y = 0;
+        stepV4Exploration(this.state, { moveX: 0 }, 0.02);
         this.persistSave();
         this.syncHud();
       },
@@ -678,6 +758,8 @@ export class V4ExplorationController {
     this.formLabel.textContent = V4_FORMS[h.form].name;
     this.zoneLabel.textContent = V4_ZONE_NAMES[this.state.zone];
     this.hpFill.style.width = `${Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100))}%`;
+    this.soulFill.style.width = `${Math.max(0, Math.min(100, (h.soul / h.maxSoul) * 100))}%`;
+    this.soulFill.classList.toggle('ready', h.soul >= 30);
 
     const c = getCollectedSealCount(this.state);
     this.sealDots.forEach((d, idx) => d.classList.toggle('lit', idx < c));
@@ -692,13 +774,21 @@ export class V4ExplorationController {
     }
 
     const activeBoss = this.state.wolves.find((w) => w.id === this.state.activeBossId && w.alive);
+    this.audio.setBossBattle(Boolean(activeBoss));
     if (activeBoss) {
       this.bossHud.classList.add('visible');
-      this.bossNameEl.textContent = activeBoss.bossName ?? 'Hộ Vệ Rễ Gai';
+      this.bossNameEl.textContent = activeBoss.bossName ?? 'Boss';
+      const staggered = (activeBoss.staggeredTimer ?? 0) > 0;
       const p2 = activeBoss.bossPhase === 2;
-      this.bossPhaseEl.textContent = p2 ? 'PHA II' : 'PHA I';
-      this.bossPhaseEl.classList.toggle('phase2', p2);
+      this.bossPhaseEl.textContent = staggered ? 'CHOÁNG!' : p2 ? 'PHA II' : 'PHA I';
+      this.bossPhaseEl.classList.toggle('phase2', p2 && !staggered);
+      this.bossPhaseEl.classList.toggle('stagger', staggered);
       this.bossFillEl.style.width = `${Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100))}%`;
+      const pPct =
+        typeof activeBoss.poise === 'number' && typeof activeBoss.maxPoise === 'number'
+          ? (activeBoss.poise / activeBoss.maxPoise) * 100
+          : 100;
+      this.bossPoiseEl.style.width = `${Math.max(0, Math.min(100, staggered ? 0 : pPct))}%`;
     } else {
       this.bossHud.classList.remove('visible');
     }
@@ -759,6 +849,10 @@ export class V4ExplorationController {
     } else if (k === 'shift' || k === 'k') {
       e.preventDefault();
       this.qDash = true;
+    } else if (k === 'h') {
+      this.qHeal = true;
+    } else if (k === 'r') {
+      this.qFlare = true;
     } else if (k === '1') this.doSwitch('moonlit');
     else if (k === '2') this.doSwitch('knight');
     else if (k === 'q') {
@@ -798,7 +892,9 @@ export class V4ExplorationController {
         downPressed: downHeld,
         attackPressed: this.qAtk,
         skill1Pressed: this.qSkill,
-        dashPressed: this.qDash
+        dashPressed: this.qDash,
+        healPressed: this.qHeal,
+        flarePressed: this.qFlare
       },
       dt
     );
@@ -806,6 +902,8 @@ export class V4ExplorationController {
     this.qAtk = false;
     this.qSkill = false;
     this.qDash = false;
+    this.qHeal = false;
+    this.qFlare = false;
 
     let shouldSave = false;
     let pendingPortal: { targetRegion: V7RegionId; targetX: number } | null = null;
@@ -823,6 +921,21 @@ export class V4ExplorationController {
         shouldSave = true;
       } else if (ev.type === 'boss_phase2') {
         this.audio.playEvent({ type: 'boss_phase2' });
+      } else if (ev.type === 'boss_staggered') {
+        this.audio.playEvent({ type: 'boss_staggered' });
+      } else if (ev.type === 'focus_heal') {
+        this.audio.playEvent({ type: 'focus_heal' });
+      } else if (ev.type === 'spirit_slam_impact') {
+        this.audio.playEvent({ type: 'spirit_slam_impact' });
+      } else if (ev.type === 'star_flare_cast') {
+        this.audio.playEvent({ type: 'star_flare_cast' });
+      } else if (ev.type === 'orb_collect') {
+        this.audio.playEvent({ type: 'orb_collect' });
+      } else if (ev.type === 'hero_defeated') {
+        this.audio.playEvent({ type: 'hero_defeated' });
+      } else if (ev.type === 'relic_collect') {
+        this.audio.playEvent({ type: 'seal_collect' });
+        shouldSave = true;
       } else if (ev.type === 'boss_defeated') {
         this.audio.playEvent({ type: 'gate_awakening' });
         shouldSave = true;
