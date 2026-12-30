@@ -90,6 +90,13 @@ export class V4ExplorationController {
   private bossPhaseEl: HTMLElement;
   private bossFillEl: HTMLElement;
   private bossPoiseEl: HTMLElement;
+  private minimapCanvas: HTMLCanvasElement;
+  private minimapCtx: CanvasRenderingContext2D | null;
+  private titleScreen: HTMLElement;
+  private titleVisible = true;
+  private victoryBackdrop: HTMLElement;
+  private victoryStatsEl: HTMLElement;
+  private victoryOpen = false;
   private transitionVeil: HTMLElement;
   private camBtn: HTMLButtonElement;
   private audioBtn: HTMLButtonElement;
@@ -196,6 +203,99 @@ export class V4ExplorationController {
     this.bossHud.append(bHead, bTrack, pTrack);
 
     this.transitionVeil = el('div', 'v7-transition-veil');
+
+    // Live Minimap Canvas (desktop, bottom-right)
+    this.minimapCanvas = document.createElement('canvas');
+    this.minimapCanvas.width = 212;
+    this.minimapCanvas.height = 58;
+    this.minimapCanvas.className = 'v7-minimap';
+    this.minimapCanvas.dataset.testid = 'v7-minimap';
+    this.minimapCtx = this.minimapCanvas.getContext('2d');
+
+    // Live Title Screen overlay directly atop the live animated 3D world!
+    const hasProgress =
+      this.saveData.playTimeSec > 3 ||
+      this.saveData.essence > 0 ||
+      this.saveData.collectedShards.length > 0 ||
+      this.saveData.defeatedBosses.length > 0;
+    const curRegionName = V7_REGION_META.find((r) => r.id === this.state.regionId)?.name ?? 'Thung Lũng Cổ Thụ';
+    this.titleScreen = el('div', 'v7-title-screen');
+    this.titleScreen.dataset.testid = 'v7-title-screen';
+    const tLogo = el('div', 'v7-title-logo', 'AETHERLINGS');
+    const tSub = el('div', 'v7-title-sub', 'Khúc Hát Rừng Cổ — Phần 1');
+    const tMeta = el(
+      'div',
+      'v7-title-meta',
+      hasProgress
+        ? `${curRegionName} • ${computeCompletionPercent(this.saveData)}% hoàn thành`
+        : '5 Vùng Đất • 3 Boss Cổ Đại • 2 Dạng Tinh Linh'
+    );
+    const tActions = el('div', 'v7-title-actions');
+    const startBtn = el(
+      'button',
+      'v7-start-btn',
+      hasProgress ? 'Tiếp Tục Hành Trình' : 'Bắt Đầu Hành Trình'
+    );
+    startBtn.dataset.testid = 'v7-start-btn';
+    startBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.dismissTitle();
+    });
+    tActions.append(startBtn);
+    if (hasProgress) {
+      const freshBtn = el('button', 'v7-start-btn secondary', 'Hành Trình Mới');
+      freshBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        clearSaveStorage();
+        this.saveData = createDefaultSave();
+        this.state = createV4ExplorationState('moonlit', 'ancient_canopy');
+        applySaveToState(this.state, this.saveData);
+        this.renderer.rebuildRegion(this.state);
+        this.audio.setRegionMood('ancient_canopy');
+        this.syncHud();
+        this.dismissTitle();
+      });
+      tActions.append(freshBtn);
+    }
+    this.titleScreen.append(tLogo, tSub, tMeta, tActions);
+
+    // Part 1 Victory Modal (Sea of Mists Gate -> Part 2 Hook!)
+    this.victoryBackdrop = el('div', 'v7-modal-backdrop');
+    this.victoryBackdrop.dataset.testid = 'v7-victory-modal';
+    const vCard = el('div', 'v7-modal v7-victory-card');
+    vCard.append(
+      el('div', 'v7-title-logo', 'CHIẾN THẮNG'),
+      el('div', 'v7-title-sub', 'Khúc Hát Rừng Cổ — Hoàn Thành Phần 1')
+    );
+    this.victoryStatsEl = el('div', 'v7-stat-row');
+    vCard.append(
+      this.victoryStatsEl,
+      el(
+        'div',
+        'v7-card-sub',
+        'Cổng Biển Sương đã mở — hãy lưu giữ file hành trình để bước tiếp vào Chương II!'
+      )
+    );
+    const vActions = el('div', 'v7-row-actions');
+    const keepBtn = el('button', 'v7-start-btn', 'Tiếp Tục Khám Phá');
+    keepBtn.addEventListener('click', () => {
+      this.victoryOpen = false;
+      this.victoryBackdrop.classList.remove('open');
+    });
+    const expBtn = el('button', 'v7-start-btn secondary', 'Xuất File Lưu Phần 2 (.json)');
+    expBtn.addEventListener('click', () => {
+      this.persistSave();
+      const blob = new Blob([serializeSave(this.saveData)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'aetherlings-part1-complete.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    vActions.append(keepBtn, expBtn);
+    vCard.append(vActions);
+    this.victoryBackdrop.append(vCard);
 
     const legend = el(
       'div',
@@ -304,10 +404,13 @@ export class V4ExplorationController {
     this.uiLayer.append(
       top,
       this.bossHud,
+      this.minimapCanvas,
       this.whisperBox,
       legend,
       mob,
       this.modalBackdrop,
+      this.victoryBackdrop,
+      this.titleScreen,
       this.transitionVeil
     );
 
@@ -322,6 +425,107 @@ export class V4ExplorationController {
     this.exposeDebug();
     this.lastTs = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  private dismissTitle(): void {
+    if (!this.titleVisible) return;
+    this.titleVisible = false;
+    this.titleScreen.classList.add('hidden');
+  }
+
+  private openVictoryModal(): void {
+    this.persistSave();
+    this.victoryOpen = true;
+    this.audio.playEvent({ type: 'part1_victory' });
+    this.clearNode(this.victoryStatsEl);
+    this.victoryStatsEl.append(
+      el('span', undefined, `Hoàn thành: ${computeCompletionPercent(this.saveData)}%`),
+      el('span', undefined, `Boss: ${this.saveData.defeatedBosses.length}/3`),
+      el('span', undefined, `Mảnh Hồn: ${this.saveData.collectedShards.length}/${V7_TOTAL_SHARDS}`),
+      el('span', undefined, `Bia Ký Ức: ${this.saveData.discoveredLore.length}/15`),
+      el('span', undefined, `⏱ ${formatPlayTime(this.state.playTimeSec)}`)
+    );
+    this.victoryBackdrop.classList.add('open');
+  }
+
+  private renderMinimap(): void {
+    const ctx = this.minimapCtx;
+    if (!ctx) return;
+    const w = this.minimapCanvas.width;
+    const h = this.minimapCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const span = Math.max(1, this.state.maxX - this.state.minX);
+    const mapX = (wx: number) => 10 + ((wx - this.state.minX) / span) * (w - 20);
+    const mapY = (wy: number) => h - 14 - Math.max(-5, Math.min(15, wy)) * 2.1;
+
+    // Ground baseline
+    ctx.strokeStyle = 'rgba(110, 231, 183, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, mapY(0));
+    ctx.lineTo(w - 10, mapY(0));
+    ctx.stroke();
+
+    // Platforms
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    for (const p of this.state.platforms) {
+      if (p.crumble && p.crumbleState === 'gone') continue;
+      const px = mapX(p.x - p.width * 0.5);
+      const pw = Math.max(3, (p.width / span) * (w - 20));
+      ctx.fillRect(px, mapY(p.y) - 1, pw, 2);
+    }
+
+    // Sanctuary Shrines
+    for (const sh of this.state.sanctuaries) {
+      ctx.fillStyle = sh.discovered ? '#7ef9ff' : '#475569';
+      ctx.beginPath();
+      ctx.arc(mapX(sh.x), mapY(sh.y) - 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Portals
+    for (const pt of this.state.portals) {
+      ctx.fillStyle = pt.id === 'portal_c5_to_part2' ? '#fde047' : '#c084fc';
+      ctx.fillRect(mapX(pt.x) - 2, mapY(pt.y) - 7, 4, 8);
+    }
+
+    // Treasure '?' markers (uncollected Seals, Shards, Relics!)
+    ctx.font = 'bold 9px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde047';
+    for (const s of this.state.seals) {
+      if (!s.collected) ctx.fillText('?', mapX(s.x), mapY(s.y) + 2);
+    }
+    ctx.fillStyle = '#7dd3fc';
+    for (const sd of this.state.soulShards) {
+      if (!sd.collected) ctx.fillText('◆', mapX(sd.x), mapY(sd.y) + 2);
+    }
+    ctx.fillStyle = '#fbbf24';
+    for (const r of this.state.relics) {
+      if (!r.collected) ctx.fillText('✦', mapX(r.x), mapY(r.y) + 2);
+    }
+
+    // Live Boss marker
+    for (const enemy of this.state.wolves) {
+      if (
+        enemy.alive &&
+        (enemy.enemyKind === 'boss_root_warden' ||
+          enemy.enemyKind === 'boss_primal_wolf' ||
+          enemy.enemyKind === 'boss_elder_shade')
+      ) {
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(mapX(enemy.x), mapY(enemy.y) - 4, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Hero beacon
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mapX(this.state.hero.x), mapY(this.state.hero.y) - 2, 3.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   private persistSave(): void {
@@ -384,14 +588,13 @@ export class V4ExplorationController {
       for (const r of V7_REGION_META) {
         const unlocked = this.saveData.unlockedRegions.includes(r.id);
         const current = this.state.regionId === r.id;
-        const implemented = r.id !== 'elderwood_sanctum';
         const card = el('div', `v7-card${unlocked ? '' : ' locked'}`);
         const left = el('div');
         left.append(
           el('div', 'v7-card-title', `${r.order}. ${r.name}${current ? ' (Hiện tại)' : ''}`),
           el('div', 'v7-card-sub', r.subtitle)
         );
-        if (unlocked && !current && implemented) {
+        if (unlocked && !current) {
           const goBtn = el('button', 'v7-action-btn', 'Dịch Chuyển');
           goBtn.dataset.testid = `v7-travel-${r.id}`;
           goBtn.addEventListener('click', () => {
@@ -400,11 +603,7 @@ export class V4ExplorationController {
           });
           card.append(left, goBtn);
         } else {
-          const badge = el(
-            'span',
-            'v7-action-btn',
-            current ? 'Đang ở đây' : unlocked ? 'Sắp mở (Lát 4)' : 'Đang khóa'
-          );
+          const badge = el('span', 'v7-action-btn', current ? 'Đang ở đây' : 'Đang khóa');
           card.append(left, badge);
         }
         this.modalBody.append(card);
@@ -618,21 +817,33 @@ export class V4ExplorationController {
           unlockedAbilities: [...this.state.unlockedAbilities],
           defeatedBosses: [...this.state.defeatedBosses],
           unlockedRegions: [...this.saveData.unlockedRegions],
+          part1Completed: this.state.part1Completed,
           modelsReady: this.renderer.areModelsReady()
         };
       },
+      dismissTitle: () => this.dismissTitle(),
+      triggerVictory: () => {
+        this.dismissTitle();
+        this.state.part1Completed = true;
+        this.openVictoryModal();
+      },
       travelToRegion: (regionId: V7RegionId, spawnX?: number) => {
+        this.dismissTitle();
         this.transitionToRegion(regionId, spawnX);
       },
       openRegionGate: () => {
+        this.dismissTitle();
         this.state.seals.forEach((s) => (s.collected = true));
         this.state.gateState = 'open';
         this.state.gateOpenProgress = 1;
       },
       damageActiveBoss: (amount: number) => {
+        this.dismissTitle();
         const b = this.state.wolves.find(
           (w) =>
-            (w.enemyKind === 'boss_root_warden' || w.enemyKind === 'boss_primal_wolf') &&
+            (w.enemyKind === 'boss_root_warden' ||
+              w.enemyKind === 'boss_primal_wolf' ||
+              w.enemyKind === 'boss_elder_shade') &&
             w.alive
         );
         if (!b) return;
@@ -672,6 +883,7 @@ export class V4ExplorationController {
         this.syncHud();
       },
       teleport: (x: number, y = 0, facing: 1 | -1 = 1) => {
+        this.dismissTitle();
         this.state.hero.x = x;
         this.state.hero.y = y;
         this.state.hero.vx = 0;
@@ -701,6 +913,7 @@ export class V4ExplorationController {
         this.syncHud();
       },
       openMapModal: (tab: ModalTab = 'map') => {
+        this.dismissTitle();
         this.activeTab = tab;
         this.modalOpen = true;
         this.persistSave();
@@ -715,6 +928,7 @@ export class V4ExplorationController {
         else startV4Attack(this.state, kind === 'attack' ? 'combo' : 'skill1');
       },
       setPaused: (paused: boolean) => {
+        this.dismissTitle();
         this.loopPaused = paused;
       },
       step: (frames: number, moveX = 0, dt = 0.016, downPressed = false) => {
@@ -780,8 +994,10 @@ export class V4ExplorationController {
       this.bossNameEl.textContent = activeBoss.bossName ?? 'Boss';
       const staggered = (activeBoss.staggeredTimer ?? 0) > 0;
       const p2 = activeBoss.bossPhase === 2;
-      this.bossPhaseEl.textContent = staggered ? 'CHOÁNG!' : p2 ? 'PHA II' : 'PHA I';
+      const p3 = activeBoss.bossPhase === 3;
+      this.bossPhaseEl.textContent = staggered ? 'CHOÁNG!' : p3 ? 'PHA III' : p2 ? 'PHA II' : 'PHA I';
       this.bossPhaseEl.classList.toggle('phase2', p2 && !staggered);
+      this.bossPhaseEl.classList.toggle('phase3', p3 && !staggered);
       this.bossPhaseEl.classList.toggle('stagger', staggered);
       this.bossFillEl.style.width = `${Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100))}%`;
       const pPct =
@@ -800,6 +1016,7 @@ export class V4ExplorationController {
     } else {
       this.whisperBox.classList.remove('visible');
     }
+    this.renderMinimap();
   }
 
   private handleCanvasPointer = (e: PointerEvent): void => {
@@ -828,6 +1045,13 @@ export class V4ExplorationController {
     this.keys.add(k);
     if (!fresh) return;
 
+    if (this.titleVisible) {
+      if (k === 'enter' || k === ' ') {
+        e.preventDefault();
+        this.dismissTitle();
+      }
+      return;
+    }
     if (k === 'tab') {
       e.preventDefault();
       this.toggleModal('map');
@@ -837,7 +1061,7 @@ export class V4ExplorationController {
       this.closeModal();
       return;
     }
-    if (this.modalOpen) return;
+    if (this.modalOpen || this.victoryOpen) return;
 
     if (k === ' ' || k === 'w' || k === 'arrowup') {
       e.preventDefault();
@@ -871,7 +1095,8 @@ export class V4ExplorationController {
   private loop = (ts: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
-    if (this.loopPaused || this.modalOpen) {
+    if (this.loopPaused || this.modalOpen || this.titleVisible || this.victoryOpen) {
+      if (this.titleVisible) this.renderer.render(this.state, dt * 0.6);
       this.rafId = requestAnimationFrame(this.loop);
       return;
     }
@@ -921,6 +1146,11 @@ export class V4ExplorationController {
         shouldSave = true;
       } else if (ev.type === 'boss_phase2') {
         this.audio.playEvent({ type: 'boss_phase2' });
+      } else if (ev.type === 'boss_phase3') {
+        this.audio.playEvent({ type: 'boss_phase3' });
+      } else if (ev.type === 'part1_victory') {
+        shouldSave = true;
+        this.openVictoryModal();
       } else if (ev.type === 'boss_staggered') {
         this.audio.playEvent({ type: 'boss_staggered' });
       } else if (ev.type === 'focus_heal') {

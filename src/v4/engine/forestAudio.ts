@@ -20,7 +20,9 @@ export type ForestAudioEvent =
   | { type: 'mystery_revealed' }
   | { type: 'gate_awakening' }
   | { type: 'boss_phase2' }
+  | { type: 'boss_phase3' }
   | { type: 'boss_staggered' }
+  | { type: 'part1_victory' }
   | { type: 'focus_heal' }
   | { type: 'spirit_slam_impact' }
   | { type: 'star_flare_cast' }
@@ -64,6 +66,14 @@ const SPIRE_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
   { piano: [56, 63, 68, 71, 75], harp: [78, 82, 83, 87, 90] }, // G#m9
   { piano: [59, 66, 70, 73, 76], harp: [78, 82, 85, 89, 85] }, // Bmaj9#11
   { piano: [52, 59, 64, 68, 71], harp: [76, 80, 83, 87, 83] }  // Emaj9
+];
+
+// Elderwood Sanctum progression (solemn C# Minor cathedral eclipse)
+const SANCTUM_PROGRESSIONS: { piano: number[]; harp: number[] }[] = [
+  { piano: [49, 56, 61, 64, 68], harp: [73, 76, 80, 85, 88] }, // C#m9
+  { piano: [45, 52, 57, 61, 64], harp: [73, 76, 81, 85, 81] }, // Amaj9
+  { piano: [47, 54, 59, 63, 66], harp: [71, 75, 78, 83, 87] }, // Bmaj9
+  { piano: [44, 51, 56, 59, 63], harp: [71, 75, 80, 83, 87] }  // G#m9
 ];
 
 // Dynamic Boss tension progression (driving D minor ostinato!)
@@ -274,6 +284,7 @@ export class ForestAudioEngine {
     if (this.regionMood === 'fungal_caverns') return CAVERN_PROGRESSIONS;
     if (this.regionMood === 'misty_marsh') return MARSH_PROGRESSIONS;
     if (this.regionMood === 'skyroot_spire') return SPIRE_PROGRESSIONS;
+    if (this.regionMood === 'elderwood_sanctum') return SANCTUM_PROGRESSIONS;
     return CHORD_PROGRESSION;
   }
 
@@ -490,6 +501,17 @@ export class ForestAudioEngine {
       case 'boss_phase2':
         this.playFeltPiano(midiToHz(38), now, 2.2, 0.095, 0);
         this.playWhoosh(980, 180, 0.45, 0.11);
+        break;
+      case 'boss_phase3':
+        this.playFeltPiano(midiToHz(37), now, 2.8, 0.11, 0);
+        this.playFeltPiano(midiToHz(49), now + 0.12, 2.4, 0.09, 0);
+        this.playWhoosh(1200, 150, 0.65, 0.12);
+        break;
+      case 'part1_victory':
+        [61, 68, 73, 76, 80, 85, 88].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.11, 3.6, 0.042, (i - 3) * 0.16)
+        );
+        this.playFeltPiano(midiToHz(49), now, 4.8, 0.085, 0);
         break;
       case 'boss_staggered':
         [86, 81, 74].forEach((m, i) =>

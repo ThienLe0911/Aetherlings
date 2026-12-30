@@ -236,6 +236,7 @@ export function createV4ExplorationState(
     heartX: bp.heartX,
     heartY: bp.heartY,
     mysteryRevealed: false,
+    part1Completed: false,
     whisperTitle: bp.introTitle,
     whisperText: bp.introText,
     whisperTimer: 5.5,
@@ -452,7 +453,7 @@ function damageHero(state: V4ExplorationState, amount: number, fromX: number): v
 }
 
 function isBossKind(kind?: string): boolean {
-  return kind === 'boss_root_warden' || kind === 'boss_primal_wolf';
+  return kind === 'boss_root_warden' || kind === 'boss_primal_wolf' || kind === 'boss_elder_shade';
 }
 
 function damageWolf(
@@ -512,8 +513,24 @@ function damageWolf(
   spawnParticles(state, w.x, w.y + 1.0 * w.scale, crit ? '#fde047' : V4_FORMS[state.hero.form].glow, crit ? 13 : 7, 8.2);
   state.events.push({ type: 'hit', amount: finalDmg, crit, x: w.x, y: w.y });
 
-  // Boss Phase 2 trigger at <= 50% HP
-  if (isBoss && w.hp > 0 && w.bossPhase === 1 && w.hp <= w.maxHp * 0.5) {
+  // Boss Phase 2 / Phase 3 transitions!
+  if (w.enemyKind === 'boss_elder_shade' && w.hp > 0) {
+    if (w.bossPhase === 1 && w.hp <= w.maxHp * 0.66) {
+      w.bossPhase = 2;
+      state.shakeTimer = Math.max(state.shakeTimer, 0.42);
+      state.shakeIntensity = Math.max(state.shakeIntensity, 0.45);
+      spawnParticles(state, w.x, w.y + 2.0, '#fb7185', 38, 12.0);
+      showWhisper(state, 'Thực Thể Bóng Đêm — PHA II', 'Nhật thực rực lửa! Hắn tung 4 tia hắc diện và tăng tốc lao chớp nhoáng!', 4.8);
+      state.events.push({ type: 'boss_phase2', id: w.id, name: w.bossName ?? 'Thực Thể Bóng Đêm Cổ Đại' });
+    } else if (w.bossPhase === 2 && w.hp <= w.maxHp * 0.33) {
+      w.bossPhase = 3;
+      state.shakeTimer = Math.max(state.shakeTimer, 0.55);
+      state.shakeIntensity = Math.max(state.shakeIntensity, 0.55);
+      spawnParticles(state, w.x, w.y + 2.2, '#fef08a', 48, 13.5);
+      showWhisper(state, 'Thực Thể Bóng Đêm — PHA III (NHẬT THỰC)', 'Hào quang trắng-vàng bùng cháy! 5 tia nhật thực tỏa quạt — hãy phá giáp kết liễu!', 5.2);
+      state.events.push({ type: 'boss_phase3', id: w.id, name: w.bossName ?? 'Thực Thể Bóng Đêm Cổ Đại' });
+    }
+  } else if (isBoss && w.hp > 0 && w.bossPhase === 1 && w.hp <= w.maxHp * 0.5) {
     w.bossPhase = 2;
     state.shakeTimer = Math.max(state.shakeTimer, 0.42);
     state.shakeIntensity = Math.max(state.shakeIntensity, 0.45);
@@ -532,7 +549,16 @@ function damageWolf(
   if (w.hp <= 0) {
     w.alive = false;
     w.dissolveTimer = 1.0;
-    const reward = w.enemyKind === 'boss_primal_wolf' ? 180 : w.enemyKind === 'boss_root_warden' ? 140 : w.isAlpha ? 35 : 15;
+    const reward =
+      w.enemyKind === 'boss_elder_shade'
+        ? 300
+        : w.enemyKind === 'boss_primal_wolf'
+          ? 180
+          : w.enemyKind === 'boss_root_warden'
+            ? 140
+            : w.isAlpha
+              ? 35
+              : 15;
     state.essence += reward;
 
     // Vampire Petal relic heals +10 HP on KO!
@@ -541,7 +567,7 @@ function damageWolf(
     }
 
     // Spawn magnetized physical Essence Orbs that burst out and zip to the hero!
-    const orbCount = isBoss ? 10 : w.isAlpha ? 6 : 4;
+    const orbCount = w.enemyKind === 'boss_elder_shade' ? 14 : isBoss ? 10 : w.isAlpha ? 6 : 4;
     for (let i = 0; i < orbCount; i += 1) {
       const a = (i / orbCount) * Math.PI * 2 + rand(state) * 0.4;
       state.essenceOrbs.push({
@@ -600,6 +626,21 @@ function damageWolf(
         name: w.bossName ?? 'Ảnh Sói Nguyên Thủy',
         unlockedAbility,
         unlockedRegion: 'skyroot_spire'
+      });
+    } else if (w.enemyKind === 'boss_elder_shade') {
+      if (!state.defeatedBosses.includes(w.id)) state.defeatedBosses.push(w.id);
+      if (state.activeBossId === w.id) state.activeBossId = null;
+      state.part1Completed = true;
+      showWhisper(
+        state,
+        '✨ Linh Hỏa Reo Vang!',
+        'Bóng tối cổ đại đã tan biến! +300 Tinh Hoa — hãy bước qua Cổng Biển Sương phía Đông để hoàn thành Phần 1!',
+        10.0
+      );
+      state.events.push({
+        type: 'boss_defeated',
+        id: w.id,
+        name: w.bossName ?? 'Thực Thể Bóng Đêm Cổ Đại'
       });
     }
   }
@@ -1246,6 +1287,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         } else if (p.implemented === false) {
           showWhisper(state, p.label, 'Phong ấn vùng Đầm Lầy Sương Độc sẽ khai mở trong chương tiếp theo (Lát 3).', 4.0);
           state.portalCooldown = 2.0;
+        } else if (p.id === 'portal_c5_to_part2') {
+          state.portalCooldown = 2.0;
+          state.part1Completed = true;
+          state.events.push({ type: 'part1_victory' });
         } else {
           state.portalCooldown = 1.5;
           state.events.push({
@@ -1408,7 +1453,8 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
       continue;
     }
 
-    if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf') {
+    if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf' || kind === 'boss_elder_shade') {
+      const isElder = kind === 'boss_elder_shade';
       const isPrimal = kind === 'boss_primal_wolf';
       const engaged = state.gateState === 'open' && h.x > state.gateX + 0.5;
       if (engaged) nextActiveBoss = w.id;
@@ -1424,20 +1470,27 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         continue;
       }
       const p2 = w.bossPhase === 2;
+      const p3 = w.bossPhase === 3;
       w.facing = dx >= 0 ? 1 : -1;
       if (w.aiState === 'windup') {
         w.stateTimer -= dt;
         w.vx *= Math.exp(-9 * dt);
         if (w.stateTimer <= 0) {
           if ((w.shootCooldown ?? 0) <= 0) {
-            const angles = isPrimal
-              ? p2
-                ? [-0.36, -0.12, 0.12, 0.36]
-                : [-0.22, 0, 0.22]
-              : p2
-                ? [-0.28, 0, 0.28]
-                : [-0.14, 0.14];
-            const spd = isPrimal ? (p2 ? 11.4 : 9.6) : p2 ? 10.2 : 8.4;
+            const angles = isElder
+              ? p3
+                ? [-0.46, -0.23, 0, 0.23, 0.46]
+                : p2
+                  ? [-0.36, -0.12, 0.12, 0.36]
+                  : [-0.2, 0, 0.2]
+              : isPrimal
+                ? p2
+                  ? [-0.36, -0.12, 0.12, 0.36]
+                  : [-0.22, 0, 0.22]
+                : p2
+                  ? [-0.28, 0, 0.28]
+                  : [-0.14, 0.14];
+            const spd = isElder ? (p3 ? 12.2 : p2 ? 10.8 : 9.4) : isPrimal ? (p2 ? 11.4 : 9.6) : p2 ? 10.2 : 8.4;
             for (const ang of angles) {
               const vx = w.facing * Math.cos(ang) * spd;
               const vy = Math.sin(ang) * spd + (ang > 0 ? 1.2 : 0);
@@ -1445,39 +1498,52 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
                 id: nextId(state, 'bwv'),
                 kind: 'boss_wave',
                 fromEnemy: true,
+                homing: isElder && p3 && ang === 0,
                 x: w.x + w.facing * 1.4,
                 y: w.y + 1.4,
                 vx,
                 vy,
                 facing: w.facing,
-                radius: p2 ? 0.58 : 0.48,
-                damage: isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16,
+                radius: p3 ? 0.62 : p2 ? 0.58 : 0.48,
+                damage: isElder ? (p3 ? 26 : p2 ? 22 : 18) : isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16,
                 life: 0,
-                maxLife: 2.3,
+                maxLife: 2.4,
                 pierce: false,
                 hitIds: [],
-                color: isPrimal ? (p2 ? '#fde047' : '#34d399') : p2 ? '#fb7185' : '#c084fc'
+                color: isElder
+                  ? p3
+                    ? '#fef08a'
+                    : p2
+                      ? '#fb7185'
+                      : '#c084fc'
+                  : isPrimal
+                    ? p2
+                      ? '#fde047'
+                      : '#34d399'
+                    : p2
+                      ? '#fb7185'
+                      : '#c084fc'
               });
             }
-            w.shootCooldown = isPrimal ? (p2 ? 2.1 : 3.0) : p2 ? 2.5 : 3.4;
+            w.shootCooldown = isElder ? (p3 ? 1.85 : p2 ? 2.2 : 2.9) : isPrimal ? (p2 ? 2.1 : 3.0) : p2 ? 2.5 : 3.4;
             w.aiState = 'recover';
-            w.stateTimer = p2 ? 0.5 : 0.72;
+            w.stateTimer = p3 ? 0.42 : p2 ? 0.5 : 0.72;
           } else {
             w.aiState = 'lunge';
             w.stateTimer = 0.42;
-            w.vx = w.facing * (isPrimal ? (p2 ? 13.0 : 10.5) : p2 ? 11.4 : 9.0);
-            w.vy = isPrimal ? 5.2 : 3.8;
+            w.vx = w.facing * (isElder ? (p3 ? 14.2 : p2 ? 12.2 : 10.2) : isPrimal ? (p2 ? 13.0 : 10.5) : p2 ? 11.4 : 9.0);
+            w.vy = isElder || isPrimal ? 5.2 : 3.8;
           }
         }
       } else if (w.aiState === 'lunge') {
         w.stateTimer -= dt;
         if (Math.abs(h.x - w.x) < 1.65 * w.scale && Math.abs(h.y - w.y) < 2.2) {
-          damageHero(state, isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16, w.x);
+          damageHero(state, isElder ? (p3 ? 26 : p2 ? 22 : 18) : isPrimal ? (p2 ? 24 : 18) : p2 ? 22 : 16, w.x);
         }
         if (w.stateTimer <= 0) {
           w.aiState = 'recover';
-          w.stateTimer = p2 ? 0.48 : 0.7;
-          w.attackCooldown = isPrimal ? (p2 ? 0.95 : 1.35) : p2 ? 1.1 : 1.55;
+          w.stateTimer = p3 ? 0.4 : p2 ? 0.48 : 0.7;
+          w.attackCooldown = isElder ? (p3 ? 0.8 : p2 ? 1.0 : 1.3) : isPrimal ? (p2 ? 0.95 : 1.35) : p2 ? 1.1 : 1.55;
         }
       } else if (w.aiState === 'recover') {
         w.stateTimer -= dt;
@@ -1485,10 +1551,10 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
         if (w.stateTimer <= 0) w.aiState = 'chase';
       } else {
         w.aiState = 'chase';
-        w.vx = w.facing * (isPrimal ? (p2 ? 4.4 : 3.4) : p2 ? 3.8 : 2.8);
+        w.vx = w.facing * (isElder ? (p3 ? 5.0 : p2 ? 4.2 : 3.2) : isPrimal ? (p2 ? 4.4 : 3.4) : p2 ? 3.8 : 2.8);
         if (w.attackCooldown <= 0 || (w.shootCooldown ?? 0) <= 0) {
           w.aiState = 'windup';
-          w.stateTimer = isPrimal ? (p2 ? 0.46 : 0.62) : p2 ? 0.52 : 0.72;
+          w.stateTimer = p3 ? 0.42 : isPrimal || isElder ? (p2 ? 0.46 : 0.62) : p2 ? 0.52 : 0.72;
         }
       }
       w.vy -= 30.0 * dt;
@@ -1754,7 +1820,8 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
       sh.id === 'sanctuary_brook' ||
       sh.id === 'sanctuary_cavern_entry' ||
       sh.id === 'sanctuary_marsh_entry' ||
-      sh.id === 'sanctuary_spire_base';
+      sh.id === 'sanctuary_spire_base' ||
+      sh.id === 'sanctuary_sanctum_gate';
   }
   for (const sd of state.soulShards) {
     sd.collected = save.collectedShards.includes(sd.id);
@@ -1792,8 +1859,12 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
     state.gateState = 'open';
     state.gateOpenProgress = 1;
     state.starAltarClaimed = true;
+  } else if (state.regionId === 'elderwood_sanctum' && save.defeatedBosses.includes('boss_elder_shade')) {
+    state.gateState = 'open';
+    state.gateOpenProgress = 1;
   }
   state.mysteryRevealed = save.mysteryRevealed;
+  state.part1Completed = save.part1Completed === true;
 
   const bonuses = computeHeroBonuses(save);
   state.bonuses = bonuses;
@@ -1808,7 +1879,8 @@ export function applySaveToState(state: V4ExplorationState, save: V7SaveData): v
       activeShrine.id === 'sanctuary_brook' ||
       activeShrine.id === 'sanctuary_cavern_entry' ||
       activeShrine.id === 'sanctuary_marsh_entry' ||
-      activeShrine.id === 'sanctuary_spire_base';
+      activeShrine.id === 'sanctuary_spire_base' ||
+      activeShrine.id === 'sanctuary_sanctum_gate';
     if (!isEntry) {
       state.hero.x = activeShrine.x;
       state.hero.y = activeShrine.y;
@@ -1867,6 +1939,7 @@ export function extractSaveFromState(state: V4ExplorationState, prev: V7SaveData
     gateOpened:
       prev.gateOpened || (state.regionId === 'ancient_canopy' && state.gateState === 'open'),
     mysteryRevealed: prev.mysteryRevealed || state.mysteryRevealed,
+    part1Completed: prev.part1Completed === true || state.part1Completed,
     updatedAt: Date.now()
   };
 }

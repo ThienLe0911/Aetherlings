@@ -51,6 +51,7 @@ export interface V7SaveData {
   upgrades: V7Upgrades;
   gateOpened: boolean;
   mysteryRevealed: boolean;
+  part1Completed?: boolean;
   updatedAt: number;
 }
 
@@ -109,7 +110,11 @@ export type V4ZoneId =
   | 'spire_base'
   | 'cloud_steps'
   | 'wind_ascent'
-  | 'star_summit';
+  | 'star_summit'
+  | 'sanctum_gate'
+  | 'obsidian_hall'
+  | 'eclipse_bridge'
+  | 'heart_throne';
 
 export type V4EnemyKind =
   | 'briar_wolf'
@@ -117,7 +122,8 @@ export type V4EnemyKind =
   | 'cavern_bat'
   | 'mist_wraith'
   | 'boss_root_warden'
-  | 'boss_primal_wolf';
+  | 'boss_primal_wolf'
+  | 'boss_elder_shade';
 
 export interface V4HazardZone {
   id: string;
@@ -282,7 +288,7 @@ export interface V4WolfEnemy {
   isAlpha: boolean;
   enemyKind?: V4EnemyKind;
   bossName?: string;
-  bossPhase?: 1 | 2;
+  bossPhase?: 1 | 2 | 3;
   baseY?: number;
   shootCooldown?: number;
   poise?: number;
@@ -397,7 +403,9 @@ export type V4Event =
   | { type: 'spirit_slam_impact'; x: number; y: number }
   | { type: 'star_flare_cast'; x: number; y: number }
   | { type: 'relic_collect'; id: V7RelicId; label: string }
-  | { type: 'orb_collect' };
+  | { type: 'orb_collect' }
+  | { type: 'boss_phase3'; id: string; name: string }
+  | { type: 'part1_victory' };
 
 export interface V4ExplorationState {
   minX: number;
@@ -440,6 +448,7 @@ export interface V4ExplorationState {
   heartX: number;
   heartY: number;
   mysteryRevealed: boolean;
+  part1Completed: boolean;
   whisperTitle: string | null;
   whisperText: string | null;
   whisperTimer: number;

@@ -41,7 +41,11 @@ export const V7_ZONE_NAMES: Record<V4ZoneId, string> = {
   spire_base: 'Chân Tháp Rễ',
   cloud_steps: 'Thềm Mây Vỡ',
   wind_ascent: 'Trụ Gió Đêm',
-  star_summit: 'Điện Sao Trời'
+  star_summit: 'Điện Sao Trời',
+  sanctum_gate: 'Cửa Hầm Cổ Tự',
+  obsidian_hall: 'Đại Sảnh Hắc Diện',
+  eclipse_bridge: 'Cầu Nhật Thực',
+  heart_throne: 'Ngai Bóng Tối'
 };
 
 export function getRegionTerrainY(regionId: V7RegionId, x: number): number {
@@ -69,6 +73,12 @@ export function getRegionTerrainY(regionId: V7RegionId, x: number): number {
     if (x > -24.0 && x < -14.0) return -1.8;
     if (x > 2.0 && x < 12.0) return -1.8;
     return Math.sin(((x + 33.0) / 52.0) * Math.PI * 2) * 0.5;
+  }
+
+  if (regionId === 'elderwood_sanctum') {
+    if (x <= -32.0 || (x >= 18.0 && x <= 26.0) || x >= 27.5) return 0;
+    if (x > -18.0 && x < -10.0) return -1.2;
+    return Math.sin(((x + 32.0) / 50.0) * Math.PI * 2) * 0.4;
   }
 
   // Default: ancient_canopy (100% preserved from V7.2.1!)
@@ -116,6 +126,12 @@ export function getRegionZone(regionId: V7RegionId, x: number): V4ZoneId {
     if (x < 27.5) return 'wind_ascent';
     return 'star_summit';
   }
+  if (regionId === 'elderwood_sanctum') {
+    if (x < -26) return 'sanctum_gate';
+    if (x < 4) return 'obsidian_hall';
+    if (x < 27.0) return 'eclipse_bridge';
+    return 'heart_throne';
+  }
   if (x < -6) return 'moonlit_brook';
   if (x < 18.5) return 'briar_hollow';
   if (x < 33.5) return 'sealed_gate';
@@ -129,7 +145,7 @@ export function getRegionChasmBounds(regionId: V7RegionId): Array<[number, numbe
       [2.0, 9.5]
     ];
   }
-  if (regionId === 'misty_marsh' || regionId === 'skyroot_spire') {
+  if (regionId === 'misty_marsh' || regionId === 'skyroot_spire' || regionId === 'elderwood_sanctum') {
     return [];
   }
   return [
@@ -500,7 +516,105 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
       ],
       portals: [
         { id: 'portal_c4_to_c3', x: -42.2, y: 0, targetRegion: 'misty_marsh', targetX: 41.5, label: 'Lối về Đầm Lầy Sương Độc', implemented: true },
-        { id: 'portal_c4_to_c5', x: 44.0, y: 0, targetRegion: 'elderwood_sanctum', targetX: -39.0, label: 'Cổng Thánh Địa Cội Nguồn', implemented: false }
+        { id: 'portal_c4_to_c5', x: 44.0, y: 0, targetRegion: 'elderwood_sanctum', targetX: -39.0, label: 'Cổng Thánh Địa Cội Nguồn', implemented: true }
+      ]
+    };
+  }
+
+  if (regionId === 'elderwood_sanctum') {
+    return {
+      regionId: 'elderwood_sanctum',
+      minX: -44,
+      maxX: 46,
+      spawnX: -39.0,
+      defaultZone: 'sanctum_gate',
+      introTitle: 'Thánh Địa Cội Nguồn',
+      introText: 'Chinh phục Thực Thể Bóng Đêm Cổ Đại (3 Pha) để khai mở Cổng Biển Sương!',
+      sanctuaries: [
+        { id: 'sanctuary_sanctum_gate', name: 'Đền Hầm Cổ Tự', x: -39.5, y: 0, regionId: 'elderwood_sanctum', discovered: true },
+        { id: 'sanctuary_sanctum_heart', name: 'Đền Cội Nguồn', x: 22.0, y: 0, regionId: 'elderwood_sanctum', discovered: false }
+      ],
+      soulShards: [],
+      relics: [],
+      hazards: [
+        { id: 'hz_s5_1', kind: 'thorn_bed', xMin: -16.8, xMax: -11.2, y: -1.1 },
+        { id: 'hz_s5_2', kind: 'toxic_pool', xMin: 0.5, xMax: 6.5, y: -0.25 }
+      ],
+      platforms: [
+        { id: 'c5_p1', x: -33.0, y: 3.2, width: 5.2, style: 'moss_stone' },
+        { id: 'c5_p2', x: -25.0, y: 6.2, width: 5.0, style: 'canopy' },
+        { id: 'c5_cr1', x: -16.0, y: 3.2, width: 4.0, style: 'moss_stone', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
+        { id: 'c5_cr2', x: -11.5, y: 5.4, width: 4.0, style: 'canopy', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
+        { id: 'c5_mid_hi', x: -4.0, y: 8.8, width: 5.6, style: 'canopy' },
+        { id: 'c5_cr3', x: 2.5, y: 3.4, width: 4.2, style: 'moss_stone', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
+        { id: 'c5_cr4', x: 14.5, y: 4.8, width: 4.6, style: 'canopy', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
+        { id: 'c5_arena_l', x: 32.0, y: 3.8, width: 4.8, style: 'moss_stone' },
+        { id: 'c5_arena_r', x: 40.8, y: 3.8, width: 4.8, style: 'moss_stone' }
+      ],
+      climbWalls: [
+        { id: 'c5_cw1', x: -28.0, yMin: 0.6, yMax: 10.6, width: 1.4 },
+        { id: 'c5_cw2', x: -1.2, yMin: 0.6, yMax: 11.4, width: 1.4 },
+        { id: 'c5_cw3', x: 17.5, yMin: 0.6, yMax: 9.2, width: 1.4 }
+      ],
+      bouncePads: [
+        { id: 'c5_bp1', x: -25.0, y: 6.2, radius: 1.15, bounceVel: 20.0, squishTimer: 0 },
+        { id: 'c5_bp2', x: 14.5, y: 4.8, radius: 1.15, bounceVel: 20.2, squishTimer: 0 }
+      ],
+      updrafts: [
+        { id: 'c5_ud1', x: -6.5, yMin: 0.0, yMax: 12.2, width: 3.2, liftAccel: 66.0 }
+      ],
+      brambleWall: { id: 'bramble_c5_eclipse', x: 8.5, y: 0, width: 1.6, height: 5.4, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 },
+      seals: [
+        { id: 'seal_c5_1', x: -25.0, y: 10.4, collected: false, zone: 'obsidian_hall', label: 'Ấn Hắc Diện' },
+        { id: 'seal_c5_2', x: -4.0, y: 10.4, collected: false, zone: 'obsidian_hall', label: 'Ấn Nhật Thực' },
+        { id: 'seal_c5_3', x: 14.5, y: 8.8, collected: false, zone: 'eclipse_bridge', label: 'Ấn Cội Nguồn' }
+      ],
+      loreStones: [
+        { id: 'lore_c5_1', x: -30.5, y: 0, title: 'Bia Cội Nguồn I', whisper: 'Thực Thể Bóng Đêm sinh ra từ nỗi sợ rừng cổ lụi tàn — ánh sáng của hai dạng sẽ giải thoát nó.', discovered: false },
+        { id: 'lore_c5_2', x: -8.0, y: 0, title: 'Bia Cội Nguồn II', whisper: 'Bên kia Ngai Bóng Tối là Biển Sương vô tận — nơi Chương II của Aetherlings đang chờ đón.', discovered: false },
+        { id: 'lore_c5_3', x: 19.6, y: 0, title: 'Bia Cội Nguồn III', whisper: 'Hãy dồn hết Tinh Hoa & Ngọc Cổ Ngữ. Đây là trận chiến cuối cùng của Khúc Hát Rừng Cổ.', discovered: false }
+      ],
+      pedestalX: 24.5,
+      gateX: 27.0,
+      heartX: 43.8,
+      heartY: 2.2,
+      wolves: [
+        { id: 'wraith_c5_1', isAlpha: false, enemyKind: 'mist_wraith', baseY: 5.2, shootCooldown: 1.2, x: -20.0, y: 5.2, vx: 0, vy: 0, facing: -1, patrolMinX: -25.0, patrolMaxX: -15.0, hp: 130, maxHp: 130, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.4, walkCycle: 0.3, animTime: 0, scale: 1.05 },
+        { id: 'stalker_c5_1', isAlpha: false, enemyKind: 'spore_stalker', shootCooldown: 1.1, x: -5.5, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -9.5, patrolMaxX: -1.5, hp: 140, maxHp: 140, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.4, walkCycle: 0.9, animTime: 0, scale: 1.08 },
+        { id: 'wolf_c5_alpha', isAlpha: true, enemyKind: 'briar_wolf', x: 13.0, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: 9.8, patrolMaxX: 18.0, hp: 230, maxHp: 230, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.1, walkCycle: 0, animTime: 0, scale: 1.32 },
+        { id: 'bat_c5_1', isAlpha: false, enemyKind: 'cavern_bat', baseY: 6.4, x: 12.0, y: 6.4, vx: 0, vy: 0, facing: -1, patrolMinX: 7.0, patrolMaxX: 17.5, hp: 110, maxHp: 110, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.3, walkCycle: 1.8, animTime: 0, scale: 1.1 },
+        {
+          id: 'boss_elder_shade',
+          isAlpha: true,
+          enemyKind: 'boss_elder_shade',
+          bossName: 'Thực Thể Bóng Đêm Cổ Đại',
+          bossPhase: 1,
+          poise: 145,
+          maxPoise: 145,
+          shootCooldown: 1.6,
+          x: 37.5,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          facing: -1,
+          patrolMinX: 29.0,
+          patrolMaxX: 43.0,
+          hp: 960,
+          maxHp: 960,
+          alive: true,
+          dissolveTimer: 0,
+          aiState: 'patrol',
+          stateTimer: 0,
+          hitFlashTimer: 0,
+          attackCooldown: 1.05,
+          walkCycle: 0,
+          animTime: 0,
+          scale: 2.3
+        }
+      ],
+      portals: [
+        { id: 'portal_c5_to_c4', x: -42.2, y: 0, targetRegion: 'skyroot_spire', targetX: 41.5, label: 'Lối về Tháp Rễ Chọc Trời', implemented: true },
+        { id: 'portal_c5_to_part2', x: 43.8, y: 0, targetRegion: 'elderwood_sanctum', targetX: 43.8, label: 'Cổng Biển Sương — Chương II', requiresBossDefeated: 'boss_elder_shade', implemented: true }
       ]
     };
   }

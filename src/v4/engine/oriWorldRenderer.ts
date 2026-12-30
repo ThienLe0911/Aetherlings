@@ -24,7 +24,8 @@ interface WolfVisualNode {
     | 'cavern_bat'
     | 'mist_wraith'
     | 'boss_root_warden'
-    | 'boss_primal_wolf';
+    | 'boss_primal_wolf'
+    | 'boss_elder_shade';
   rig?: WolfGlbRig;
   customBody?: THREE.Group;
   wingL?: THREE.Mesh;
@@ -62,7 +63,7 @@ interface RegionVisualTheme {
 }
 
 const REGION_VISUAL_THEMES: Record<
-  'ancient_canopy' | 'fungal_caverns' | 'misty_marsh' | 'skyroot_spire',
+  'ancient_canopy' | 'fungal_caverns' | 'misty_marsh' | 'skyroot_spire' | 'elderwood_sanctum',
   RegionVisualTheme
 > = {
   ancient_canopy: {
@@ -120,6 +121,20 @@ const REGION_VISUAL_THEMES: Record<
     leafHex: 0x93c5fd,
     hemiSky: 0xbfdbfe,
     hemiGround: 0x1e1b4b
+  },
+  elderwood_sanctum: {
+    bgHex: 0x0c0614,
+    fogHex: 0x160a1e,
+    fogDensity: 0.01,
+    bgTint: [0.68, 0.44, 0.72],
+    farTreeTint: [0.46, 0.28, 0.54],
+    midTreeTint: [0.78, 0.52, 0.76],
+    floorTint: [0.95, 0.82, 0.96],
+    shaftCols: [0xfde047, 0xfb7185, 0xf59e0b, 0xc084fc, 0xfef08a, 0xfde68a],
+    fireflyHex: 0xfde047,
+    leafHex: 0xfb7185,
+    hemiSky: 0xfde68a,
+    hemiGround: 0x2e1065
   }
 };
 
@@ -789,7 +804,9 @@ export class OriWorldRenderer {
           ? REGION_VISUAL_THEMES.misty_marsh
           : state.regionId === 'skyroot_spire'
             ? REGION_VISUAL_THEMES.skyroot_spire
-            : REGION_VISUAL_THEMES.ancient_canopy;
+            : state.regionId === 'elderwood_sanctum'
+              ? REGION_VISUAL_THEMES.elderwood_sanctum
+              : REGION_VISUAL_THEMES.ancient_canopy;
     this.scene.background = new THREE.Color(theme.bgHex);
     this.scene.fog = new THREE.FogExp2(theme.fogHex, theme.fogDensity);
     this.hemiLight.color.setHex(theme.hemiSky);
@@ -1809,14 +1826,15 @@ export class OriWorldRenderer {
       if (!rig) return null;
       group.add(rig.group);
 
-      if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf') {
+      if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf' || kind === 'boss_elder_shade') {
+        const isElder = kind === 'boss_elder_shade';
         const isPrimal = kind === 'boss_primal_wolf';
         bossRingInner = new THREE.Mesh(
-          new THREE.TorusGeometry(2.6, 0.11, 10, 40),
+          new THREE.TorusGeometry(2.6, 0.12, 10, 40),
           new THREE.MeshBasicMaterial({
-            color: isPrimal ? 0x34d399 : 0xc084fc,
+            color: isElder ? 0xf59e0b : isPrimal ? 0x34d399 : 0xc084fc,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.88,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
@@ -1824,11 +1842,11 @@ export class OriWorldRenderer {
         bossRingInner.rotation.x = Math.PI * 0.46;
         bossRingInner.position.set(0, 0.16, 0.08);
         bossRingOuter = new THREE.Mesh(
-          new THREE.TorusGeometry(2.2, 0.08, 10, 36),
+          new THREE.TorusGeometry(2.3, 0.09, 10, 36),
           new THREE.MeshBasicMaterial({
-            color: isPrimal ? 0xfde047 : 0x67e8f9,
+            color: isElder ? 0xfef08a : isPrimal ? 0xfde047 : 0x67e8f9,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.78,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
@@ -2161,19 +2179,30 @@ export class OriWorldRenderer {
         }
       }
 
-      if (node.kind === 'boss_root_warden' || node.kind === 'boss_primal_wolf') {
+      if (node.kind === 'boss_root_warden' || node.kind === 'boss_primal_wolf' || node.kind === 'boss_elder_shade') {
         const p2 = w.bossPhase === 2;
+        const p3 = w.bossPhase === 3;
         const staggered = (w.staggeredTimer ?? 0) > 0;
         if (node.bossRingInner) {
-          node.bossRingInner.rotation.z = t * (staggered ? 0.35 : p2 ? 2.6 : 1.1);
+          node.bossRingInner.rotation.z = t * (staggered ? 0.35 : p3 ? 4.0 : p2 ? 2.6 : 1.1);
           (node.bossRingInner.material as THREE.MeshBasicMaterial).color.setHex(
-            staggered ? 0xfde047 : p2 ? 0xfb7185 : node.kind === 'boss_primal_wolf' ? 0x34d399 : 0xc084fc
+            staggered
+              ? 0xfde047
+              : p3
+                ? 0xffffff
+                : p2
+                  ? 0xfb7185
+                  : node.kind === 'boss_elder_shade'
+                    ? 0xf59e0b
+                    : node.kind === 'boss_primal_wolf'
+                      ? 0x34d399
+                      : 0xc084fc
           );
         }
         if (node.bossRingOuter) {
-          node.bossRingOuter.rotation.z = -t * (staggered ? 0.3 : p2 ? 2.2 : 0.9);
+          node.bossRingOuter.rotation.z = -t * (staggered ? 0.3 : p3 ? 3.5 : p2 ? 2.2 : 0.9);
           (node.bossRingOuter.material as THREE.MeshBasicMaterial).color.setHex(
-            staggered ? 0xffffff : p2 ? 0xfde047 : 0x67e8f9
+            staggered ? 0xffffff : p3 ? 0xfef08a : p2 ? 0xfde047 : 0x67e8f9
           );
         }
       }
@@ -2185,7 +2214,10 @@ export class OriWorldRenderer {
       }
 
       node.group.position.set(w.x, w.y, 0.18);
-      const isBossNode = node.kind === 'boss_root_warden' || node.kind === 'boss_primal_wolf';
+      const isBossNode =
+        node.kind === 'boss_root_warden' ||
+        node.kind === 'boss_primal_wolf' ||
+        node.kind === 'boss_elder_shade';
       node.hpBg.visible = w.alive && !isBossNode;
       node.hpFill.visible = w.alive && !isBossNode;
       if (w.alive) {
@@ -2220,9 +2252,14 @@ export class OriWorldRenderer {
         (portal.requiresGateOpen && state.gateState !== 'open') ||
         (portal.requiresBossDefeated && !state.defeatedBosses.includes(portal.requiresBossDefeated));
       pn.outerRing.rotation.z = t * (locked ? 0.5 : 1.9);
-      pn.innerDisc.scale.setScalar(0.9 + Math.sin(t * 3.6) * 0.08);
-      (pn.innerDisc.material as THREE.MeshBasicMaterial).opacity = locked ? 0.2 : 0.62;
-      pn.light.intensity = locked ? 1.8 : 7.5 + Math.sin(t * 3.2) * 1.4;
+      pn.innerDisc.scale.setScalar(portal.id === 'portal_c5_to_part2' && !locked ? 1.25 + Math.sin(t * 4) * 0.12 : 0.9 + Math.sin(t * 3.6) * 0.08);
+      if (portal.id === 'portal_c5_to_part2' && !locked) {
+        (pn.outerRing.material as THREE.MeshBasicMaterial).color.setHex(0xfde047);
+        (pn.innerDisc.material as THREE.MeshBasicMaterial).color.setHex(0x7ef9ff);
+        pn.light.color.setHex(0xfde047);
+      }
+      (pn.innerDisc.material as THREE.MeshBasicMaterial).opacity = locked ? 0.2 : 0.68;
+      pn.light.intensity = locked ? 1.8 : portal.id === 'portal_c5_to_part2' ? 12.0 : 7.5 + Math.sin(t * 3.2) * 1.4;
     }
 
     // Bramble Wall

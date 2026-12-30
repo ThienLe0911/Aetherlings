@@ -31,6 +31,8 @@ interface V4DebugApi {
   damageActiveBoss: (amount: number) => void;
   grantRelic: (rid: string, equip?: boolean) => void;
   claimStarAltar: () => void;
+  dismissTitle: () => void;
+  triggerVictory: () => void;
   teleport: (x: number, y?: number, facing?: 1 | -1) => void;
   switchForm: (f: 'moonlit' | 'knight') => boolean;
   setCameraWide: (wide: boolean) => void;
@@ -75,6 +77,8 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     expect(await page.locator('[data-testid="v4-form-fox"]').count()).toBe(0);
 
     // 1. Default V7.0 Deep Chiaroscuro Forest View (Z=34.0)
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__?.dismissTitle());
+    await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v4_wide_exploration.png') });
 
     // 2. Close-up Nguyệt Linh (KAI Moonlit) + Hell Wolf + exact 1:1 slash reach arc!
@@ -313,6 +317,62 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     });
     await page.click('[data-testid="v7-relic-relic_long_blade"]');
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s3_relics_modal.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('V7.5 Finale: Live Title Screen, Region 5 Sanctum + Minimap, 3-Phase Boss & Part 1 Victory', async ({
+    page
+  }) => {
+    test.setTimeout(90000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+    await page.waitForTimeout(450);
+
+    // 1. Live Title Screen directly atop the live 3D forest!
+    await expect(page.locator('[data-testid="v7-title-screen"]')).toBeVisible();
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s4_title_screen.png') });
+    await page.click('[data-testid="v7-start-btn"]');
+
+    // 2. Region 5: Elderwood Sanctum + Live Minimap with '?' treasure markers
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.setPaused(true);
+      d.travelToRegion('elderwood_sanctum', -18.0);
+      d.setZoomLevel(0);
+      d.step(14, 0, 0.016);
+    });
+    await expect(page.locator('[data-testid="v7-minimap"]')).toBeVisible();
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s4_sanctum_minimap.png') });
+
+    // 3. Final Boss Elder Shade Phase III (Eclipse white-gold!)
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.openRegionGate();
+      d.setZoomLevel(2);
+      d.teleport(32.5, 0, 1);
+      d.step(10, 1, 0.016);
+      d.damageActiveBoss(360); // -> Phase II
+      d.damageActiveBoss(340); // -> Phase III
+      d.step(4, 0, 0.016);
+    });
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toContainText('PHA III');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s4_final_boss_p3.png') });
+
+    // 4. Part 1 Victory Modal -> Sea of Mists Gate
+    await page.evaluate(() => {
+      window.__AETHERLINGS_V4_DEBUG__!.triggerVictory();
+    });
+    await expect(page.locator('[data-testid="v7-victory-modal"]')).toHaveClass(/open/);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s4_part1_victory.png') });
     expect(errors).toEqual([]);
   });
 });

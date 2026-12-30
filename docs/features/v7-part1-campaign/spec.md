@@ -34,8 +34,8 @@ Chủ dự án đã chốt:
 | **slice-1-two-forms-save-hud** | Gỡ Phượng Linh, khóa 2 dạng + Save/Load `v2`, Đền Trăng, Mảnh Linh Hồn, Tinh Hoa & Modal Bản Đồ/Nâng Cấp/Nhật Ký | — | `Done (V7.2.1)` |
 | **slice-2-multi-region-caverns** | Engine chuyển vùng liền mạch + Vùng 2 Hang Nấm Phát Quang + Quái mới + Boss #1 | `slice-1` | `Done (V7.3)` |
 | **slice-3-marsh-spire** | Vùng 3 Đầm Lầy Sương Độc + Boss #2 + Vùng 4 Tháp Rễ Chọc Trời + Linh Lực/Choáng/Ngọc Cổ Ngữ | `slice-2` | `Done (V7.4)` |
-| **slice-4-sanctum-finale-boss** | Vùng 5 Thánh Địa Cội Nguồn + Boss Cuối #3 (3 pha) + Cổng Biển Sương (Part 2 hook) | `slice-3` | `Pending` |
-| **slice-5-polish-qa-release** | Cân bằng >1h chơi, hiệu ứng môi trường từng vùng, E2E xuyên vùng, kiểm chứng độc lập | `slice-4` | `Pending` |
+| **slice-4-sanctum-finale-boss** | Vùng 5 Thánh Địa Cội Nguồn + Boss Cuối #3 (3 pha) + Cổng Biển Sương (Part 2 hook) | `slice-3` | `Done (V7.5)` |
+| **slice-5-polish-qa-release** | Live Minimap (`?`), Title Screen live, Màn kết Phần 1, E2E xuyên 5 vùng & release | `slice-4` | `Done (V7.5)` |
 
 ## Out Of Scope (Phần 1)
 Phần 2 (Biển Sương), Multiplayer, Cloud Save backend, lồng tiếng nhân vật.

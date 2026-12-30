@@ -63,7 +63,7 @@ export const V7_REGION_META: readonly V7RegionMeta[] = [
     id: 'elderwood_sanctum',
     order: 5,
     name: 'Thánh Địa Cội Nguồn',
-    subtitle: 'Trận chiến cuối 3 pha • Cổng Biển Sương (Lát 4)',
+    subtitle: 'Hầm cổ tự • Boss Cuối 3 Pha: Thực Thể Bóng Đêm • Cổng Biển Sương',
     defaultUnlocked: false
   }
 ] as const;
@@ -145,6 +145,7 @@ export function createDefaultSave(now = Date.now()): V7SaveData {
     upgrades: { hp: 0, atk: 0, wisp: 0, dash: 0 },
     gateOpened: false,
     mysteryRevealed: false,
+    part1Completed: false,
     updatedAt: now
   };
 }
@@ -229,6 +230,7 @@ export function deserializeSave(raw: string | null | undefined, now = Date.now()
     upgrades,
     gateOpened: obj.gateOpened === true,
     mysteryRevealed: obj.mysteryRevealed === true,
+    part1Completed: obj.part1Completed === true,
     updatedAt: typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt) ? obj.updatedAt : now
   };
 }
