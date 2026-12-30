@@ -83,6 +83,27 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     });
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_attack_reach_proof.png') });
 
+    // 2b. V7.2.1 Mid-air Jump Right vs Jump Left proof (must face travel direction cleanly!)
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.switchForm('moonlit');
+      d.teleport(-33.0, 0, 1);
+      d.step(4, 1, 0.016);
+      d.triggerAction('jump');
+      d.step(14, 1, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_jump_right_proof.png') });
+
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.switchForm('moonlit');
+      d.teleport(-26.0, 0, -1);
+      d.step(4, -1, 0.016);
+      d.triggerAction('jump');
+      d.step(14, -1, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_jump_left_proof.png') });
+
     // 3. Hộ Vệ Rừng (KAI Verdant Guardian) skill1 emerald-gold cleave wave!
     await page.evaluate(() => {
       const d = window.__AETHERLINGS_V4_DEBUG__!;

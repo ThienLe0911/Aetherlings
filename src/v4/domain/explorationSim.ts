@@ -836,16 +836,16 @@ export function stepV4Exploration(state: V4ExplorationState, input: V4Input, raw
           : 76.0;
   if (h.dashTimer <= 0) h.vy = Math.max(-24.0, h.vy - grav * dt);
 
-  // Climbable mossy trunk Wall-Slide detection (airborne only so ground movement is unobstructed!)
+  // Climbable mossy trunk Wall-Slide detection (descending + actively pushing into trunk only!)
   h.wallSlideDir = 0;
-  if (!h.grounded && h.dashTimer <= 0 && h.vy < 3.5) {
+  if (!h.grounded && h.dashTimer <= 0 && h.vy < -0.5) {
     for (const cw of state.climbWalls) {
       if (h.y + 0.9 >= cw.yMin && h.y <= cw.yMax && Math.abs(h.x - cw.x) <= cw.width * 0.5 + 0.65) {
         const pushDir: -1 | 0 | 1 = h.x < cw.x ? 1 : -1;
-        if (Math.sign(moveDir) === pushDir || Math.abs(h.x - cw.x) <= cw.width * 0.5 + 0.35) {
+        if (Math.sign(moveDir) === pushDir) {
           h.wallSlideDir = pushDir;
           h.vy = Math.max(h.vy, -2.6);
-          h.facing = (-pushDir) as 1 | -1;
+          h.facing = pushDir as 1 | -1;
           h.jumpsRemaining = 1;
           break;
         }

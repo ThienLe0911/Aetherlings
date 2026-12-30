@@ -27,3 +27,12 @@
   - `attack1` chém ngang, `attack2` móc ngược hướng lên (`+0.24 rad`), `attack3` chém kết liễu ánh vàng lớn, `skill1` Nguyệt Linh tạo **vòng sóng 360° bán kính đúng `4.6m`**, `skill1` Hộ Vệ Rừng phóng **sóng lưỡi liềm vàng-ngọc `4.6m`**.
   - **Dấu kim cương báo tầm (`rangePip`)** trên thanh máu Sói sáng lên ngay khi lọt đúng tầm đòn `attack1`.
 - Kiểm chứng: `typecheck` 0 lỗi, `npm test` `37/37` (`197/197 PASS`), `npm run build` (`841ms`), Playwright E2E `2/2 PASS` (`33.4s`, `0` lỗi console/WebGL), soi trực quan `v7_attack_reach_proof.png` & `v4_form_c_knight.png`.
+
+## Tinh chỉnh V7.2.1 — Sửa triệt để lỗi quay ngược sang trái khi nhảy sang phải (2026-12-30)
+- **Nguyên nhân gốc rễ:**
+  1. Clip `Kick` trong `hero_kai_moonlit.glb` / `hero_kai_verdant.glb` là đòn đá xoay 360° (`mixamorig:Hips` yaw xoay tới `-64.5° / -176.7°` — quay ngược sang trái). Trước đây `isJumpAct` (`jump`/`double_jump`) và `attack2`/`attack3`/`skill1` dùng clip `Kick`.
+  2. Điều kiện `wallSlideDir` trong `src/v4/domain/explorationSim.ts` kích hoạt quá sớm (`h.vy < 3.5` + hút tự động `<= cw.width * 0.5 + 0.35`) và ép `h.facing = (-pushDir)`, khiến nhảy sang phải gần trụ cây leo đầu màn `cw_w1` (`x = -31.0`) bị lật mặt sang trái.
+- **Cách khắc phục:**
+  - `src/v4/engine/glbCharacterRigs.ts`: Loại bỏ clip xoay ngược `Kick`. Dùng `Run` (`Hips yaw` khóa `+90.4°..+96.4°`, giữ tư thế sải chân bật nhảy `time = 0.22`, `speedMult = 0.08`) cho `jump`/`double_jump`; `Run` (`0.05`) cho `fall`; `Walk` (`0.15`) cho `wall_slide`; `Punch` (`Hips yaw` luôn dương `+23.6°..+85.6°`, `forceRestart` khi đổi đòn combo) cho `attack1..3`/`skill1`. Tăng độ nhạy xoay hướng `yawAlpha` (`16 → 24`).
+  - `src/v4/domain/explorationSim.ts`: Chỉ kích hoạt `wall_slide` khi đang **rơi xuống (`h.vy < -0.5`) VÀ chủ động đẩy vào thân cây (`Math.sign(moveDir) === pushDir`)**; giữ `h.facing = pushDir` khi bám tường và chỉ lật `h.facing = kickDir` lúc bật `wall_jump`.
+- Kiểm chứng: `typecheck` 0 lỗi, `npm test` `37/37` (**`198/198 PASS`**, gồm unit test hồi quy nhảy sang phải qua `cw_w1`), `npm run build` (`1.01s`), Playwright E2E `2/2 PASS` (`39.3s`, `0` lỗi console/WebGL), soi trực quan `v7_jump_right_proof.png`, `v7_jump_left_proof.png`, `v7_attack_reach_proof.png`, `v4_form_c_knight.png`.

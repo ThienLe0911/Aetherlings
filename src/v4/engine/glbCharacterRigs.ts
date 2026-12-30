@@ -97,11 +97,12 @@ function crossFadeAction(
   rig: LoadedCharacterRig,
   targetName: string | null,
   fadeSec: number,
-  loopOnce = false
+  loopOnce = false,
+  forceRestart = false
 ): void {
   if (!targetName) return;
   const next = rig.actions[targetName];
-  if (!next || rig.currentActionName === targetName) return;
+  if (!next || (rig.currentActionName === targetName && !forceRestart)) return;
   const prev = rig.actions[rig.currentActionName];
 
   next.reset();
@@ -145,6 +146,7 @@ export class FoxGlbRig {
   private yawInitialized = false;
   private wasGrounded = true;
   private wasJumpAction = false;
+  private lastHeroAction = '';
   private squashX = 1;
   private squashY = 1;
   private squashZ = 1;
@@ -291,7 +293,7 @@ export class FoxGlbRig {
       this.currentYaw = targetYaw;
       this.yawInitialized = true;
     } else {
-      const yawAlpha = 1 - Math.exp(-16 * Math.min(dt, 0.05));
+      const yawAlpha = 1 - Math.exp(-24 * Math.min(dt, 0.05));
       this.currentYaw += (targetYaw - this.currentYaw) * yawAlpha;
     }
 
@@ -377,30 +379,44 @@ export class FoxGlbRig {
     let target: string | null = findActionName(active.actions, ['Idle']);
     let fadeSec = 0.15;
     let loopOnce = false;
+    let forceRestart = false;
+    const actionChanged = h.action !== this.lastHeroAction;
 
     if (h.action === 'attack1') {
-      target = findActionName(active.actions, ['Punch', 'Kick']);
-      fadeSec = 0.05;
+      target = findActionName(active.actions, ['Punch']);
+      fadeSec = 0.04;
       loopOnce = true;
-      speedMult = 1.75;
-    } else if (h.action === 'attack2' || h.action === 'attack3' || h.action === 'skill1') {
-      target = findActionName(active.actions, ['Kick', 'Punch']);
-      fadeSec = 0.05;
-      loopOnce = true;
+      forceRestart = actionChanged;
       speedMult = 1.65;
+    } else if (h.action === 'attack2') {
+      target = findActionName(active.actions, ['Punch']);
+      fadeSec = 0.04;
+      loopOnce = true;
+      forceRestart = actionChanged;
+      speedMult = 1.95;
+    } else if (h.action === 'attack3' || h.action === 'skill1') {
+      target = findActionName(active.actions, ['Punch']);
+      fadeSec = 0.04;
+      loopOnce = true;
+      forceRestart = actionChanged;
+      speedMult = 1.45;
     } else if (h.action === 'dash') {
       target = findActionName(active.actions, ['Run']);
       fadeSec = 0.05;
       speedMult = 1.85;
     } else if (isJumpAct) {
-      target = findActionName(active.actions, ['Kick', 'Run']);
-      fadeSec = 0.07;
-      loopOnce = true;
-      speedMult = 0.55;
-    } else if (h.action === 'fall' || h.action === 'wall_slide') {
-      target = findActionName(active.actions, ['Idle']);
-      fadeSec = 0.12;
-      speedMult = 0.8;
+      target = findActionName(active.actions, ['Run']);
+      fadeSec = 0.06;
+      forceRestart = actionChanged;
+      speedMult = 0.08;
+    } else if (h.action === 'fall') {
+      target = findActionName(active.actions, ['Run']);
+      fadeSec = 0.08;
+      speedMult = 0.05;
+    } else if (h.action === 'wall_slide') {
+      target = findActionName(active.actions, ['Walk', 'Run']);
+      fadeSec = 0.10;
+      speedMult = 0.15;
     } else if (h.action === 'crouch') {
       target = findActionName(active.actions, ['Pray', 'Idle']);
       fadeSec = 0.14;
@@ -418,10 +434,16 @@ export class FoxGlbRig {
       fadeSec = 0.08;
     }
 
-    crossFadeAction(active, target, fadeSec, loopOnce);
+    crossFadeAction(active, target, fadeSec, loopOnce, forceRestart);
 
     const curAct = active.actions[active.currentActionName];
-    if (curAct) curAct.setEffectiveTimeScale(speedMult);
+    if (curAct) {
+      if (isJumpAct && actionChanged) {
+        curAct.time = 0.22;
+      }
+      curAct.setEffectiveTimeScale(speedMult);
+    }
+    this.lastHeroAction = h.action;
     active.mixer.update(dt);
 
     // Hit/form flash emissive feedback

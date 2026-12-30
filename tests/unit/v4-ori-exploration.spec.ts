@@ -223,4 +223,20 @@ describe('V4 Ori-Style Exploration & Skeletal Slice Domain', () => {
     for (let i = 0; i < 40; i += 1) stepV4Exploration(dropS, { moveX: 0 }, 0.02);
     expect(dropS.hero.vy).toBeGreaterThanOrEqual(-24.0);
   });
+
+  it('keeps facing right when jumping right past the first mossy trunk cw_w1 (V7.2.1 regression)', () => {
+    const s = createV4ExplorationState('moonlit');
+    s.hero.x = -33.0;
+    s.hero.y = 0;
+    s.hero.facing = 1;
+    s.hero.grounded = true;
+
+    for (let i = 0; i < 28; i += 1) {
+      stepV4Exploration(s, { moveX: 1, jumpPressed: i === 0, jumpHeld: true }, 0.016);
+      expect(s.hero.facing).toBe(1);
+      if (s.hero.vy > -0.5) {
+        expect(s.hero.action).not.toBe('wall_slide');
+      }
+    }
+  });
 });
