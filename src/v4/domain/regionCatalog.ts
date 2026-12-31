@@ -5,15 +5,20 @@
  */
 
 import type {
+  V4BashLantern,
   V4BouncePad,
   V4BrambleWall,
+  V4Chest,
   V4ClimbWall,
+  V4CombatArena,
   V4HazardZone,
   V4LoreStone,
+  V4Npc,
   V4Platform,
   V4RegionPortal,
   V4RelicPickup,
   V4SanctuaryShrine,
+  V4SecretWall,
   V4SoulShard,
   V4SpiritSeal,
   V4Updraft,
@@ -180,6 +185,11 @@ export interface V7RegionBlueprint {
   starAltarX?: number;
   wolves: V4WolfEnemy[];
   portals: V4RegionPortal[];
+  bashLanterns: V4BashLantern[];
+  secretWalls: V4SecretWall[];
+  chests: V4Chest[];
+  combatArenas: V4CombatArena[];
+  npcs: V4Npc[];
 }
 
 export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
@@ -233,7 +243,9 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'c2_vault_2', x: 13.5, y: 6.2, width: 5.2, style: 'canopy' },
         { id: 'c2_altar_step', x: 20.5, y: 3.0, width: 4.6, style: 'moss_stone' },
         { id: 'c2_arena_l', x: 32.5, y: 3.6, width: 4.8, style: 'canopy' },
-        { id: 'c2_arena_r', x: 40.8, y: 3.6, width: 4.8, style: 'canopy' }
+        { id: 'c2_arena_r', x: 40.8, y: 3.6, width: 4.8, style: 'canopy' },
+        { id: 'c2_mov_1', x: -14.0, y: 4.2, width: 4.2, style: 'moss_stone', moveAxis: 'x', moveRange: 3.2, moveSpeed: 1.35, movePhase: 0, originX: -14.0, originY: 4.2, prevX: -14.0, prevY: 4.2 },
+        { id: 'c2_mov_2', x: 16.5, y: 5.2, width: 4.0, style: 'canopy', moveAxis: 'y', moveRange: 2.6, moveSpeed: 1.45, movePhase: 1.1, originX: 16.5, originY: 5.2, prevX: 16.5, prevY: 5.2 }
       ],
       climbWalls: [
         { id: 'c2_cw_w', x: -29.2, yMin: 0.8, yMax: 10.8, width: 1.4 },
@@ -272,11 +284,12 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'wolf_c2_guard', isAlpha: false, enemyKind: 'briar_wolf', x: -3.0, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -8.5, patrolMaxX: 1.5, hp: 140, maxHp: 140, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.3, walkCycle: 1.2, animTime: 0, scale: 1.12 },
         { id: 'bat_c2_2', isAlpha: false, enemyKind: 'cavern_bat', baseY: 6.2, x: 5.5, y: 6.2, vx: 0, vy: 0, facing: -1, patrolMinX: 1.5, patrolMaxX: 9.8, hp: 85, maxHp: 85, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.8, walkCycle: 2.1, animTime: 0, scale: 1.0 },
         { id: 'stalker_c2_2', isAlpha: false, enemyKind: 'spore_stalker', shootCooldown: 1.4, x: 15.2, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: 11.8, patrolMaxX: 18.2, hp: 120, maxHp: 120, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.8, walkCycle: 1.9, animTime: 0, scale: 1.05 },
+        { id: 'beetle_c2_1', isAlpha: false, enemyKind: 'shield_beetle', x: 12.6, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: 11.2, patrolMaxX: 16.2, hp: 150, maxHp: 150, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.7, walkCycle: 0.6, animTime: 0, scale: 1.05 },
         {
           id: 'boss_root_warden',
           isAlpha: true,
           enemyKind: 'boss_root_warden',
-          bossName: 'Hộ Vệ Rễ Gai',
+          bossName: 'Nấm Mẫu Khổng Lồ',
           bossPhase: 1,
           poise: 110,
           maxPoise: 110,
@@ -304,6 +317,26 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
       portals: [
         { id: 'portal_c2_to_c1', x: -42.2, y: 0, targetRegion: 'ancient_canopy', targetX: 41.2, label: 'Lối về Thung Lũng Cổ Thụ', implemented: true },
         { id: 'portal_c2_to_c3', x: 44.0, y: 0, targetRegion: 'misty_marsh', targetX: -39.0, label: 'Cổng Đầm Lầy Sương Độc', requiresBossDefeated: 'boss_root_warden', implemented: true }
+      ],
+      bashLanterns: [
+        { id: 'bl_c2_1', x: -25.0, y: 6.4, color: '#67e8f9', pulseTimer: 0 },
+        { id: 'bl_c2_2', x: 0.2, y: 6.8, color: '#e879f9', pulseTimer: 0 },
+        { id: 'bl_c2_3', x: 14.5, y: 8.2, color: '#67e8f9', pulseTimer: 0 },
+        { id: 'bl_c2_boss_l', x: 33.5, y: 6.2, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c2_boss_r', x: 40.0, y: 6.2, color: '#fde047', pulseTimer: 0 }
+      ],
+      secretWalls: [
+        { id: 'sw_c2_1', x: -36.2, y: 0, width: 1.35, height: 4.4, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 }
+      ],
+      chests: [
+        { id: 'chest_c2_secret', x: -38.4, y: 0, essenceReward: 60, opened: false, openAnim: 0, label: 'Rương Pha Lê Ẩn' },
+        { id: 'chest_c2_arena', x: -5.5, y: 0, essenceReward: 75, opened: false, openAnim: 0, label: 'Rương Đấu Trường Hang Nấm', requiresArenaId: 'arena_c2' }
+      ],
+      combatArenas: [
+        { id: 'arena_c2', xMin: -10.0, xMax: -1.0, state: 'idle', wave: 0, waveEnemyIds: [], rewardChestId: 'chest_c2_arena' }
+      ],
+      npcs: [
+        { id: 'npc_owl_sage', name: 'Cụ Cú Cổ Ngữ', title: 'Người Giữ Tri Thức Hang Sâu', x: -36.8, y: 0, regionId: 'fungal_caverns', greeting: 'Hừm... Hãy thử [F] Bật Đạn vào Bào Tử Khổng Lồ của Nấm Mẫu — nó sẽ làm hắn choáng váng!' }
       ]
     };
   }
@@ -358,7 +391,9 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'c3_vault_1', x: 14.5, y: 3.2, width: 5.2, style: 'moss_stone' },
         { id: 'c3_vault_2', x: 14.5, y: 6.4, width: 5.0, style: 'canopy' },
         { id: 'c3_arena_l', x: 32.2, y: 3.6, width: 4.8, style: 'canopy' },
-        { id: 'c3_arena_r', x: 41.0, y: 3.6, width: 4.8, style: 'canopy' }
+        { id: 'c3_arena_r', x: 41.0, y: 3.6, width: 4.8, style: 'canopy' },
+        { id: 'c3_mov_1', x: -15.2, y: 5.4, width: 4.2, style: 'root', moveAxis: 'x', moveRange: 3.5, moveSpeed: 1.4, movePhase: 0.4, originX: -15.2, originY: 5.4, prevX: -15.2, prevY: 5.4 },
+        { id: 'c3_mov_2', x: 1.5, y: 4.8, width: 4.0, style: 'canopy', moveAxis: 'y', moveRange: 2.8, moveSpeed: 1.5, movePhase: 1.6, originX: 1.5, originY: 4.8, prevX: 1.5, prevY: 4.8 }
       ],
       climbWalls: [
         { id: 'c3_cw1', x: -31.5, yMin: 0.8, yMax: 11.4, width: 1.4 },
@@ -393,6 +428,7 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'wolf_c3_1', isAlpha: false, enemyKind: 'briar_wolf', x: -9.5, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -16.5, patrolMaxX: -8.0, hp: 155, maxHp: 155, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.2, walkCycle: 0, animTime: 0, scale: 1.15 },
         { id: 'stalker_c3_1', isAlpha: false, enemyKind: 'spore_stalker', shootCooldown: 1.2, x: -1.5, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -3.5, patrolMaxX: 0.5, hp: 125, maxHp: 125, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.6, walkCycle: 1.0, animTime: 0, scale: 1.05 },
         { id: 'wraith_c3_2', isAlpha: false, enemyKind: 'mist_wraith', baseY: 5.2, shootCooldown: 1.4, x: 14.5, y: 5.2, vx: 0, vy: 0, facing: -1, patrolMinX: 9.5, patrolMaxX: 18.5, hp: 115, maxHp: 115, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.7, walkCycle: 1.8, animTime: 0, scale: 1.0 },
+        { id: 'beetle_c3_1', isAlpha: false, enemyKind: 'shield_beetle', x: -14.2, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -17.0, patrolMaxX: -10.5, hp: 165, maxHp: 165, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.6, walkCycle: 0.4, animTime: 0, scale: 1.08 },
         {
           id: 'boss_primal_wolf',
           isAlpha: true,
@@ -425,6 +461,26 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
       portals: [
         { id: 'portal_c3_to_c2', x: -42.2, y: 0, targetRegion: 'fungal_caverns', targetX: 41.5, label: 'Lối về Hang Nấm Phát Quang', implemented: true },
         { id: 'portal_c3_to_c4', x: 44.0, y: 0, targetRegion: 'skyroot_spire', targetX: -38.5, label: 'Cổng Tháp Rễ Chọc Trời', requiresBossDefeated: 'boss_primal_wolf', implemented: true }
+      ],
+      bashLanterns: [
+        { id: 'bl_c3_1', x: -21.0, y: 6.2, color: '#a3e635', pulseTimer: 0 },
+        { id: 'bl_c3_2', x: -5.8, y: 6.4, color: '#5eead4', pulseTimer: 0 },
+        { id: 'bl_c3_3', x: 5.2, y: 6.6, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c3_boss_l', x: 33.5, y: 6.2, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c3_boss_r', x: 40.0, y: 6.2, color: '#fde047', pulseTimer: 0 }
+      ],
+      secretWalls: [
+        { id: 'sw_c3_1', x: -34.2, y: 0, width: 1.35, height: 4.4, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 }
+      ],
+      chests: [
+        { id: 'chest_c3_secret', x: -36.0, y: 0, essenceReward: 65, opened: false, openAnim: 0, label: 'Rương Đầm Lầy Cổ' },
+        { id: 'chest_c3_arena', x: 15.5, y: 0, essenceReward: 85, opened: false, openAnim: 0, label: 'Rương Đấu Trường Sương', requiresArenaId: 'arena_c3' }
+      ],
+      combatArenas: [
+        { id: 'arena_c3', xMin: 11.5, xMax: 19.5, state: 'idle', wave: 0, waveEnemyIds: [], rewardChestId: 'chest_c3_arena' }
+      ],
+      npcs: [
+        { id: 'npc_owl_sage', name: 'Cụ Cú Cổ Ngữ', title: 'Người Giữ Tri Thức Đầm Đêm', x: -36.8, y: 0, regionId: 'misty_marsh', greeting: 'Coi chừng Hộ Vệ Giáp Đá! Lướt xuyên ra sau lưng [Shift] hoặc [↓+J] Pogo lên đầu để phá khiên.' }
       ]
     };
   }
@@ -475,7 +531,9 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'c4_cr5', x: 10.5, y: 6.0, width: 4.2, style: 'moss_stone', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
         { id: 'c4_east_1', x: 16.5, y: 3.4, width: 5.2, style: 'root' },
         { id: 'c4_star_step', x: 32.5, y: 3.6, width: 4.6, style: 'moss_stone' },
-        { id: 'c4_star_top', x: 35.5, y: 7.2, width: 5.2, style: 'canopy' }
+        { id: 'c4_star_top', x: 35.5, y: 7.2, width: 5.2, style: 'canopy' },
+        { id: 'c4_mov_1', x: -16.2, y: 7.0, width: 4.0, style: 'canopy', moveAxis: 'x', moveRange: 3.2, moveSpeed: 1.5, movePhase: 0.2, originX: -16.2, originY: 7.0, prevX: -16.2, prevY: 7.0 },
+        { id: 'c4_mov_2', x: 8.8, y: 7.8, width: 4.0, style: 'canopy', moveAxis: 'y', moveRange: 3.0, moveSpeed: 1.6, movePhase: 1.5, originX: 8.8, originY: 7.8, prevX: 8.8, prevY: 7.8 }
       ],
       climbWalls: [
         { id: 'c4_cw1', x: -29.0, yMin: 0.8, yMax: 12.0, width: 1.4 },
@@ -512,11 +570,29 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'wraith_c4_1', isAlpha: false, enemyKind: 'mist_wraith', baseY: 8.8, shootCooldown: 1.3, x: -10.5, y: 8.8, vx: 0, vy: 0, facing: -1, patrolMinX: -16.0, patrolMaxX: -5.0, hp: 120, maxHp: 120, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.6, walkCycle: 1.1, animTime: 0, scale: 1.0 },
         { id: 'bat_c4_2', isAlpha: false, enemyKind: 'cavern_bat', baseY: 9.8, x: 2.5, y: 9.8, vx: 0, vy: 0, facing: -1, patrolMinX: -3.5, patrolMaxX: 8.5, hp: 100, maxHp: 100, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.4, walkCycle: 2.2, animTime: 0, scale: 1.08 },
         { id: 'wolf_c4_1', isAlpha: true, enemyKind: 'briar_wolf', x: -4.0, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -12.0, patrolMaxX: 1.5, hp: 200, maxHp: 200, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.2, walkCycle: 0, animTime: 0, scale: 1.28 },
-        { id: 'wraith_c4_2', isAlpha: false, enemyKind: 'mist_wraith', baseY: 5.8, shootCooldown: 1.4, x: 16.5, y: 5.8, vx: 0, vy: 0, facing: -1, patrolMinX: 11.5, patrolMaxX: 20.5, hp: 125, maxHp: 125, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.6, walkCycle: 2.8, animTime: 0, scale: 1.05 }
+        { id: 'wraith_c4_2', isAlpha: false, enemyKind: 'mist_wraith', baseY: 5.8, shootCooldown: 1.4, x: 16.5, y: 5.8, vx: 0, vy: 0, facing: -1, patrolMinX: 11.5, patrolMaxX: 20.5, hp: 125, maxHp: 125, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.6, walkCycle: 2.8, animTime: 0, scale: 1.05 },
+        { id: 'beetle_c4_1', isAlpha: false, enemyKind: 'shield_beetle', x: -12.5, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -15.5, patrolMaxX: -8.5, hp: 175, maxHp: 175, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.5, walkCycle: 1.0, animTime: 0, scale: 1.1 }
       ],
       portals: [
         { id: 'portal_c4_to_c3', x: -42.2, y: 0, targetRegion: 'misty_marsh', targetX: 41.5, label: 'Lối về Đầm Lầy Sương Độc', implemented: true },
         { id: 'portal_c4_to_c5', x: 44.0, y: 0, targetRegion: 'elderwood_sanctum', targetX: -39.0, label: 'Cổng Thánh Địa Cội Nguồn', implemented: true }
+      ],
+      bashLanterns: [
+        { id: 'bl_c4_1', x: -24.0, y: 8.6, color: '#fde68a', pulseTimer: 0 },
+        { id: 'bl_c4_2', x: -6.5, y: 8.2, color: '#93c5fd', pulseTimer: 0 },
+        { id: 'bl_c4_3', x: 7.2, y: 10.6, color: '#fde68a', pulseTimer: 0 },
+        { id: 'bl_c4_4', x: 33.5, y: 6.2, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c4_5', x: 40.0, y: 6.2, color: '#fde047', pulseTimer: 0 }
+      ],
+      secretWalls: [
+        { id: 'sw_c4_1', x: 18.8, y: 0, width: 1.35, height: 4.4, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 }
+      ],
+      chests: [
+        { id: 'chest_c4_secret', x: 20.6, y: 0, essenceReward: 80, opened: false, openAnim: 0, label: 'Rương Ánh Sao' }
+      ],
+      combatArenas: [],
+      npcs: [
+        { id: 'npc_owl_sage', name: 'Cụ Cú Cổ Ngữ', title: 'Người Giữ Tri Thức Tầng Sao', x: -36.8, y: 0, regionId: 'skyroot_spire', greeting: 'Đèn lồng sao trên cao cho phép con bay vút qua cả biển mây bằng [F]! Đừng quên ghé Điện Sao Trời.' }
       ]
     };
   }
@@ -549,7 +625,9 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'c5_cr3', x: 2.5, y: 3.4, width: 4.2, style: 'moss_stone', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
         { id: 'c5_cr4', x: 14.5, y: 4.8, width: 4.6, style: 'canopy', crumble: true, crumbleState: 'solid', crumbleTimer: 0 },
         { id: 'c5_arena_l', x: 32.0, y: 3.8, width: 4.8, style: 'moss_stone' },
-        { id: 'c5_arena_r', x: 40.8, y: 3.8, width: 4.8, style: 'moss_stone' }
+        { id: 'c5_arena_r', x: 40.8, y: 3.8, width: 4.8, style: 'moss_stone' },
+        { id: 'c5_mov_1', x: -20.5, y: 4.6, width: 4.2, style: 'moss_stone', moveAxis: 'x', moveRange: 3.4, moveSpeed: 1.5, movePhase: 0.5, originX: -20.5, originY: 4.6, prevX: -20.5, prevY: 4.6 },
+        { id: 'c5_mov_2', x: 9.2, y: 6.4, width: 4.0, style: 'canopy', moveAxis: 'y', moveRange: 2.6, moveSpeed: 1.65, movePhase: 1.8, originX: 9.2, originY: 6.4, prevX: 9.2, prevY: 6.4 }
       ],
       climbWalls: [
         { id: 'c5_cw1', x: -28.0, yMin: 0.6, yMax: 10.6, width: 1.4 },
@@ -583,17 +661,19 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
         { id: 'stalker_c5_1', isAlpha: false, enemyKind: 'spore_stalker', shootCooldown: 1.1, x: -5.5, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -9.5, patrolMaxX: -1.5, hp: 140, maxHp: 140, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.4, walkCycle: 0.9, animTime: 0, scale: 1.08 },
         { id: 'wolf_c5_alpha', isAlpha: true, enemyKind: 'briar_wolf', x: 13.0, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: 9.8, patrolMaxX: 18.0, hp: 230, maxHp: 230, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.1, walkCycle: 0, animTime: 0, scale: 1.32 },
         { id: 'bat_c5_1', isAlpha: false, enemyKind: 'cavern_bat', baseY: 6.4, x: 12.0, y: 6.4, vx: 0, vy: 0, facing: -1, patrolMinX: 7.0, patrolMaxX: 17.5, hp: 110, maxHp: 110, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.3, walkCycle: 1.8, animTime: 0, scale: 1.1 },
+        { id: 'beetle_c5_1', isAlpha: false, enemyKind: 'shield_beetle', x: -14.0, y: 0, vx: 0, vy: 0, facing: -1, patrolMinX: -17.5, patrolMaxX: -9.5, hp: 190, maxHp: 190, alive: true, dissolveTimer: 0, aiState: 'patrol', stateTimer: 0, hitFlashTimer: 0, attackCooldown: 1.4, walkCycle: 0.7, animTime: 0, scale: 1.12 },
         {
           id: 'boss_elder_shade',
           isAlpha: true,
           enemyKind: 'boss_elder_shade',
-          bossName: 'Thực Thể Bóng Đêm Cổ Đại',
+          bossName: 'Thực Thể Nhật Thực',
           bossPhase: 1,
           poise: 145,
           maxPoise: 145,
           shootCooldown: 1.6,
           x: 37.5,
-          y: 0,
+          y: 0.75,
+          baseY: 0.75,
           vx: 0,
           vy: 0,
           facing: -1,
@@ -615,6 +695,22 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
       portals: [
         { id: 'portal_c5_to_c4', x: -42.2, y: 0, targetRegion: 'skyroot_spire', targetX: 41.5, label: 'Lối về Tháp Rễ Chọc Trời', implemented: true },
         { id: 'portal_c5_to_part2', x: 43.8, y: 0, targetRegion: 'elderwood_sanctum', targetX: 43.8, label: 'Cổng Biển Sương — Chương II', requiresBossDefeated: 'boss_elder_shade', implemented: true }
+      ],
+      bashLanterns: [
+        { id: 'bl_c5_1', x: -19.5, y: 6.4, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c5_2', x: 4.5, y: 6.8, color: '#fb7185', pulseTimer: 0 },
+        { id: 'bl_c5_boss_l', x: 33.5, y: 6.2, color: '#fde047', pulseTimer: 0 },
+        { id: 'bl_c5_boss_r', x: 40.0, y: 6.2, color: '#fde047', pulseTimer: 0 }
+      ],
+      secretWalls: [
+        { id: 'sw_c5_1', x: -35.0, y: 0, width: 1.35, height: 4.4, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 }
+      ],
+      chests: [
+        { id: 'chest_c5_secret', x: -37.2, y: 0, essenceReward: 95, opened: false, openAnim: 0, label: 'Rương Nhật Thực' }
+      ],
+      combatArenas: [],
+      npcs: [
+        { id: 'npc_owl_sage', name: 'Cụ Cú Cổ Ngữ', title: 'Người Chứng Kiến Nhật Thực', x: -36.8, y: 0, regionId: 'elderwood_sanctum', greeting: 'Trận chiến cuối cùng đã đến! Khi tia sáng vàng quét ngang, hãy bật [F] lên Đèn Lồng để né rồi phản đòn.' }
       ]
     };
   }
@@ -675,7 +771,8 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
       { id: 'p_crown_e', x: 22.8, y: 11.6, width: 5.4, style: 'canopy' },
       { id: 'p_gate_l', x: 28.0, y: 2.2, width: 4.6, style: 'moss_stone' },
       { id: 'p_sanc_1', x: 37.5, y: 2.6, width: 5.4, style: 'moss_stone' },
-      { id: 'p_sanc_heart', x: 41.8, y: 4.8, width: 5.4, style: 'canopy' }
+      { id: 'p_sanc_heart', x: 41.8, y: 4.8, width: 5.4, style: 'canopy' },
+      { id: 'p_c1_mov_1', x: -7.2, y: 6.2, width: 4.2, style: 'canopy', moveAxis: 'x', moveRange: 2.8, moveSpeed: 1.25, movePhase: 0, originX: -7.2, originY: 6.2, prevX: -7.2, prevY: 6.2 }
     ],
     climbWalls: [
       { id: 'cw_w1', x: -31.0, yMin: 1.6, yMax: 13.2, width: 1.4 },
@@ -718,6 +815,22 @@ export function buildRegionBlueprint(regionId: V7RegionId): V7RegionBlueprint {
     ],
     portals: [
       { id: 'portal_c1_to_c2', x: 43.4, y: 0, targetRegion: 'fungal_caverns', targetX: -38.5, label: 'Cổng Hang Nấm Phát Quang', requiresGateOpen: true, implemented: true }
+    ],
+    bashLanterns: [
+      { id: 'bl_c1_1', x: -24.5, y: 6.8, color: '#67e8f9', pulseTimer: 0 },
+      { id: 'bl_c1_2', x: -6.8, y: 5.6, color: '#fde68a', pulseTimer: 0 },
+      { id: 'bl_c1_3', x: 14.8, y: 6.2, color: '#6ee7b7', pulseTimer: 0 },
+      { id: 'bl_c1_4', x: 35.8, y: 5.8, color: '#fde047', pulseTimer: 0 }
+    ],
+    secretWalls: [
+      { id: 'sw_c1_1', x: -41.4, y: 0, width: 1.3, height: 4.2, hp: 2, maxHp: 2, broken: false, hitFlashTimer: 0 }
+    ],
+    chests: [
+      { id: 'chest_c1_secret', x: -42.6, y: 0, essenceReward: 45, opened: false, openAnim: 0, label: 'Rương Ánh Trăng' }
+    ],
+    combatArenas: [],
+    npcs: [
+      { id: 'npc_owl_sage', name: 'Cụ Cú Cổ Ngữ', title: 'Người Giữ Bí Ẩn Rừng Cổ', x: -36.8, y: 0, regionId: 'ancient_canopy', greeting: 'Chào Tinh Linh trẻ! Nhấn [F] gần Đèn Lồng để phóng vút lên không, và hoàn thành 3 nhiệm vụ giúp ta nhé!' }
     ]
   };
 }

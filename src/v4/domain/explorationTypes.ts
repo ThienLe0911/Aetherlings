@@ -31,6 +31,8 @@ export interface V7HeroBonuses {
   dashCdMult: number;
 }
 
+export type V8QuestId = 'quest_shards_3' | 'quest_slayer_8' | 'quest_stagger_boss';
+
 export interface V7SaveData {
   schemaVersion: 2;
   regionId: V7RegionId;
@@ -52,6 +54,12 @@ export interface V7SaveData {
   gateOpened: boolean;
   mysteryRevealed: boolean;
   part1Completed?: boolean;
+  openedChests?: string[];
+  brokenSecretWalls?: string[];
+  clearedArenas?: string[];
+  completedQuests?: V8QuestId[];
+  totalKills?: number;
+  bossStaggers?: number;
   updatedAt: number;
 }
 
@@ -92,7 +100,10 @@ export type V4HeroAction =
   | 'skill1'
   | 'spirit_slam'
   | 'star_flare'
-  | 'focus_heal';
+  | 'focus_heal'
+  | 'pogo'
+  | 'bash_aim'
+  | 'bash_launch';
 
 export type V4ZoneId =
   | 'moonlit_brook'
@@ -121,6 +132,7 @@ export type V4EnemyKind =
   | 'spore_stalker'
   | 'cavern_bat'
   | 'mist_wraith'
+  | 'shield_beetle'
   | 'boss_root_warden'
   | 'boss_primal_wolf'
   | 'boss_elder_shade';
@@ -177,6 +189,90 @@ export interface V4Platform {
   crumble?: boolean;
   crumbleState?: 'solid' | 'shaking' | 'gone';
   crumbleTimer?: number;
+  /** Optional moving platform kinematics. */
+  moveAxis?: 'x' | 'y';
+  moveRange?: number;
+  moveSpeed?: number;
+  movePhase?: number;
+  originX?: number;
+  originY?: number;
+  prevX?: number;
+  prevY?: number;
+}
+
+export interface V4BashLantern {
+  id: string;
+  x: number;
+  y: number;
+  color?: string;
+  pulseTimer: number;
+}
+
+export interface V4SecretWall {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hp: number;
+  maxHp: number;
+  broken: boolean;
+  hitFlashTimer: number;
+}
+
+export interface V4Chest {
+  id: string;
+  x: number;
+  y: number;
+  essenceReward: number;
+  opened: boolean;
+  openAnim: number;
+  label: string;
+  requiresArenaId?: string;
+}
+
+export interface V4CombatArena {
+  id: string;
+  xMin: number;
+  xMax: number;
+  state: 'idle' | 'active' | 'cleared';
+  wave: 0 | 1 | 2;
+  waveEnemyIds: string[];
+  rewardChestId: string;
+}
+
+export interface V4GroundHazardTelegraph {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  timer: number;
+  eruptDuration: number;
+  erupted: boolean;
+  damage: number;
+  hitHero: boolean;
+}
+
+export interface V4EclipseBeam {
+  id: string;
+  y: number;
+  xMin: number;
+  xMax: number;
+  timer: number;
+  activeDuration: number;
+  active: boolean;
+  damage: number;
+  hitHero: boolean;
+}
+
+export interface V4Npc {
+  id: string;
+  name: string;
+  title: string;
+  x: number;
+  y: number;
+  regionId: V7RegionId;
+  greeting: string;
 }
 
 export interface V4ClimbWall {
@@ -281,6 +377,19 @@ export interface V4HeroState {
   gaitBlend: number;
   /** Surface normal slope (radians) so 4-legged body hugs undulating forest terrain. */
   groundSlope: number;
+  comboCount: number;
+  comboTimer: number;
+  pogoTimer: number;
+  perfectDashWindow: number;
+  perfectCounterFlash: number;
+  bashActive: boolean;
+  bashTargetX: number;
+  bashTargetY: number;
+  bashTargetKind: 'lantern' | 'projectile' | null;
+  bashTargetId: string | null;
+  bashDirX: number;
+  bashDirY: number;
+  bashTimer: number;
 }
 
 export interface V4WolfEnemy {
@@ -289,6 +398,7 @@ export interface V4WolfEnemy {
   enemyKind?: V4EnemyKind;
   bossName?: string;
   bossPhase?: 1 | 2 | 3;
+  bossShotCount?: number;
   baseY?: number;
   shootCooldown?: number;
   poise?: number;
@@ -316,7 +426,15 @@ export interface V4WolfEnemy {
 
 export interface V4Projectile {
   id: string;
-  kind: 'wisp' | 'crescent' | 'enemy_spore' | 'boss_wave' | 'wraith_orb' | 'star_flare';
+  kind:
+    | 'wisp'
+    | 'crescent'
+    | 'enemy_spore'
+    | 'boss_wave'
+    | 'wraith_orb'
+    | 'star_flare'
+    | 'bashed_orb'
+    | 'shadow_clone';
   fromEnemy?: boolean;
   homing?: boolean;
   x: number;
@@ -356,6 +474,7 @@ export interface V4DamagePop {
 
 export interface V4Input {
   moveX: number;
+  moveY?: number;
   jumpPressed?: boolean;
   jumpHeld?: boolean;
   downPressed?: boolean;
@@ -364,6 +483,9 @@ export interface V4Input {
   dashPressed?: boolean;
   healPressed?: boolean;
   flarePressed?: boolean;
+  bashPressed?: boolean;
+  bashReleased?: boolean;
+  slamPressed?: boolean;
 }
 
 export type V4Event =
@@ -405,7 +527,18 @@ export type V4Event =
   | { type: 'relic_collect'; id: V7RelicId; label: string }
   | { type: 'orb_collect' }
   | { type: 'boss_phase3'; id: string; name: string }
-  | { type: 'part1_victory' };
+  | { type: 'part1_victory' }
+  | { type: 'bash_aim'; targetX: number; targetY: number }
+  | { type: 'bash_launch'; deflected: boolean; x: number; y: number }
+  | { type: 'pogo_bounce'; x: number; y: number }
+  | { type: 'perfect_counter'; x: number; y: number }
+  | { type: 'shield_block'; x: number; y: number }
+  | { type: 'secret_wall_break'; id: string; x: number; y: number }
+  | { type: 'chest_open'; id: string; reward: number; x: number; y: number }
+  | { type: 'arena_start'; id: string }
+  | { type: 'arena_cleared'; id: string }
+  | { type: 'boss_finisher'; id: string; name: string }
+  | { type: 'quest_completed'; id: V8QuestId; reward: number };
 
 export interface V4ExplorationState {
   minX: number;
@@ -449,6 +582,18 @@ export interface V4ExplorationState {
   heartY: number;
   mysteryRevealed: boolean;
   part1Completed: boolean;
+  atkUpgradeLevel: number;
+  bossFinisherTimer: number;
+  bashLanterns: V4BashLantern[];
+  secretWalls: V4SecretWall[];
+  chests: V4Chest[];
+  combatArenas: V4CombatArena[];
+  groundTelegraphs: V4GroundHazardTelegraph[];
+  eclipseBeams: V4EclipseBeam[];
+  npcs: V4Npc[];
+  totalKills: number;
+  bossStaggers: number;
+  completedQuests: V8QuestId[];
   whisperTitle: string | null;
   whisperText: string | null;
   whisperTimer: number;

@@ -7,9 +7,11 @@ import {
   drainV4Events,
   extractSaveFromState,
   getCollectedSealCount,
+  releaseV4Bash,
   startV4Attack,
   stepV4Exploration,
   switchV4Form,
+  triggerV4Bash,
   triggerV4Dash
 } from '../domain/explorationSim';
 import type {
@@ -28,12 +30,16 @@ import {
   V7_RELIC_META,
   V7_TOTAL_SHARDS,
   V7_UPGRADE_META,
+  V8_QUEST_META,
+  claimQuestReward,
   clearSaveStorage,
   computeCompletionPercent,
   computeHeroBonuses,
   createDefaultSave,
   formatPlayTime,
+  getComboRank,
   getNextUpgradeCost,
+  getQuestProgress,
   loadSaveFromStorage,
   purchaseUpgrade,
   saveToStorage,
@@ -73,6 +79,9 @@ export class V4ExplorationController {
   private qDash = false;
   private qHeal = false;
   private qFlare = false;
+  private qBash = false;
+  private qBashRel = false;
+  private qSlam = false;
 
   private formLabel: HTMLElement;
   private zoneLabel: HTMLElement;
@@ -90,6 +99,15 @@ export class V4ExplorationController {
   private bossPhaseEl: HTMLElement;
   private bossFillEl: HTMLElement;
   private bossPoiseEl: HTMLElement;
+  private comboHud: HTMLElement;
+  private comboCountEl: HTMLElement;
+  private comboRankEl: HTMLElement;
+  private comboBarEl: HTMLElement;
+  private counterCallout: HTMLElement;
+  private npcPromptBtn: HTMLButtonElement;
+  private npcBackdrop: HTMLElement;
+  private npcBody: HTMLElement;
+  private npcDialogOpen = false;
   private minimapCanvas: HTMLCanvasElement;
   private minimapCtx: CanvasRenderingContext2D | null;
   private titleScreen: HTMLElement;
@@ -202,6 +220,40 @@ export class V4ExplorationController {
     pTrack.append(this.bossPoiseEl);
     this.bossHud.append(bHead, bTrack, pTrack);
 
+    // V8.0 Combo Rank Meter HUD
+    this.comboHud = el('div', 'v8-combo-hud');
+    this.comboHud.dataset.testid = 'v8-combo-hud';
+    const cTop = el('div', 'v8-combo-top');
+    this.comboCountEl = el('span', 'v8-combo-count', 'x2');
+    this.comboRankEl = el('span', 'v8-combo-rank', 'HẠNG D');
+    cTop.append(this.comboCountEl, this.comboRankEl);
+    const cTrack = el('div', 'v8-combo-track');
+    this.comboBarEl = el('div', 'v8-combo-bar');
+    cTrack.append(this.comboBarEl);
+    this.comboHud.append(cTop, cTrack);
+
+    this.counterCallout = el('div', 'v8-counter-callout', 'PHẢN ĐÒN HOÀN HẢO! +25 LINH LỰC');
+
+    // V8.0 Ancient Owl Sage NPC prompt & illustrated quest dialog (XSS-safe!)
+    this.npcPromptBtn = el('button', 'v8-npc-prompt', 'Nhấn [T] trò chuyện với Cụ Cú Cổ Ngữ');
+    this.npcPromptBtn.dataset.testid = 'v8-npc-prompt';
+    this.npcPromptBtn.addEventListener('click', () => this.openNpcDialog());
+
+    this.npcBackdrop = el('div', 'v7-modal-backdrop');
+    this.npcBackdrop.dataset.testid = 'v8-npc-dialog';
+    this.npcBackdrop.addEventListener('click', (e) => {
+      if (e.target === this.npcBackdrop) this.closeNpcDialog();
+    });
+    const nCard = el('div', 'v7-modal v8-npc-card');
+    const nHead = el('div', 'v7-modal-header');
+    nHead.append(el('div', 'v7-card-title', 'Cụ Cú Cổ Ngữ — Nhiệm Vụ Rừng Cổ'));
+    const nClose = el('button', 'v7-action-btn', 'Đóng [Esc]');
+    nClose.addEventListener('click', () => this.closeNpcDialog());
+    nHead.append(nClose);
+    this.npcBody = el('div', 'v7-modal-body');
+    nCard.append(nHead, this.npcBody);
+    this.npcBackdrop.append(nCard);
+
     this.transitionVeil = el('div', 'v7-transition-veil');
 
     // Live Minimap Canvas (desktop, bottom-right)
@@ -300,7 +352,7 @@ export class V4ExplorationController {
     const legend = el(
       'div',
       'v4-legend',
-      'A/D Đi • S/↓ Cúi/Rơi • W/Space Nhảy • J Đánh • ↓+J Dậm • E Chiêu • R Quang Cầu • H Hồi Máu • Shift Lướt • 1/2 Dạng • Tab Bản đồ'
+      'A/D Đi • W/Space Nhảy • J Đánh • ↓+J Pogo • ↓+E Dậm • F/Chuột phải Bật Bash • H Hồi • R Quang Cầu • Shift Lướt • T Cụ Cú • Tab Bản đồ'
     );
 
     // XSS-safe World Map / Upgrade Altar / Journal & Save Modal
@@ -394,6 +446,7 @@ export class V4ExplorationController {
     pr.append(
       jb,
       mkAct('LƯỚT', 'v4-touch-dash', '', () => (this.qDash = true)),
+      mkAct('BẬT', 'v8-touch-bash', '', () => (this.qBash = true)),
       mkAct('HỒI', 'v4-touch-heal', '', () => (this.qHeal = true)),
       mkAct('CHIÊU', 'v4-touch-skill', '', () => (this.qSkill = true)),
       mkAct('ĐÁNH', 'v4-touch-attack', 'primary', () => (this.qAtk = true))
@@ -404,17 +457,22 @@ export class V4ExplorationController {
     this.uiLayer.append(
       top,
       this.bossHud,
+      this.comboHud,
+      this.counterCallout,
       this.minimapCanvas,
+      this.npcPromptBtn,
       this.whisperBox,
       legend,
       mob,
       this.modalBackdrop,
+      this.npcBackdrop,
       this.victoryBackdrop,
       this.titleScreen,
       this.transitionVeil
     );
 
     canvas.addEventListener('pointerdown', this.handleCanvasPointer);
+    canvas.addEventListener('contextmenu', this.handleContextMenu);
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
@@ -427,10 +485,11 @@ export class V4ExplorationController {
     this.rafId = requestAnimationFrame(this.loop);
   }
 
-  private dismissTitle(): void {
-    if (!this.titleVisible) return;
+  private dismissTitle(instant = false): void {
+    if (!this.titleVisible && !instant) return;
     this.titleVisible = false;
     this.titleScreen.classList.add('hidden');
+    if (instant) this.titleScreen.classList.add('instant');
   }
 
   private openVictoryModal(): void {
@@ -506,6 +565,18 @@ export class V4ExplorationController {
       if (!r.collected) ctx.fillText('✦', mapX(r.x), mapY(r.y) + 2);
     }
 
+    // Unopened Treasure Chests & Owl NPC markers
+    ctx.fillStyle = '#fbbf24';
+    for (const ch of this.state.chests) {
+      if (!ch.opened) ctx.fillRect(mapX(ch.x) - 2, mapY(ch.y) - 4, 4, 4);
+    }
+    ctx.fillStyle = '#6ee7b7';
+    for (const npc of this.state.npcs) {
+      ctx.beginPath();
+      ctx.arc(mapX(npc.x), mapY(npc.y) - 4, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Live Boss marker
     for (const enemy of this.state.wolves) {
       if (
@@ -562,6 +633,69 @@ export class V4ExplorationController {
   private closeModal(): void {
     this.modalOpen = false;
     this.modalBackdrop.classList.remove('open');
+  }
+
+  private openNpcDialog(): void {
+    this.audio.unlock();
+    this.dismissTitle();
+    this.persistSave();
+    this.npcDialogOpen = true;
+    this.npcBackdrop.classList.add('open');
+    this.renderNpcDialogContent();
+  }
+
+  private closeNpcDialog(): void {
+    this.npcDialogOpen = false;
+    this.npcBackdrop.classList.remove('open');
+  }
+
+  private renderNpcDialogContent(): void {
+    this.clearNode(this.npcBody);
+    const npc = this.state.npcs[0];
+    const header = el('div', 'v8-npc-intro');
+    const portrait = document.createElement('img');
+    portrait.src = `${import.meta.env?.BASE_URL ?? './'}assets/v8/npc_owl_sage.png`;
+    portrait.alt = 'Cụ Cú Cổ Ngữ';
+    portrait.className = 'v8-npc-portrait';
+    const textWrap = el('div');
+    textWrap.append(
+      el('div', 'v7-card-title', npc?.title ?? 'Người Giữ Bí Ẩn Rừng Cổ'),
+      el('div', 'v8-npc-quote', npc?.greeting ?? 'Chào Tinh Linh trẻ!')
+    );
+    header.append(portrait, textWrap);
+    this.npcBody.append(header);
+
+    for (const q of V8_QUEST_META) {
+      const prog = getQuestProgress(this.saveData, q.id);
+      const card = el('div', `v7-card${prog.claimed ? ' locked' : ''}`);
+      const left = el('div');
+      left.append(
+        el('div', 'v7-card-title', `${q.title} (+${q.rewardEssence} ✦)`),
+        el('div', 'v7-card-sub', `${q.desc} — Tiến độ: ${prog.current}/${prog.target}`)
+      );
+      const btn = el(
+        'button',
+        'v7-action-btn',
+        prog.claimed ? 'Đã Nhận ✓' : prog.ready ? 'Nhận Thưởng' : `${prog.current}/${prog.target}`
+      );
+      btn.dataset.testid = `v8-claim-quest-${q.id}`;
+      btn.disabled = !prog.ready || prog.claimed;
+      btn.addEventListener('click', () => {
+        this.saveData = extractSaveFromState(this.state, this.saveData);
+        const res = claimQuestReward(this.saveData, q.id);
+        if (res.ok) {
+          this.saveData = res.save;
+          this.state.essence = res.save.essence;
+          this.state.completedQuests = [...(res.save.completedQuests ?? [])];
+          saveToStorage(this.saveData);
+          this.audio.playEvent({ type: 'quest_completed' });
+          this.syncHud();
+          this.renderNpcDialogContent();
+        }
+      });
+      card.append(left, btn);
+      this.npcBody.append(card);
+    }
   }
 
   private clearNode(node: HTMLElement): void {
@@ -683,6 +817,7 @@ export class V4ExplorationController {
           if (res.ok) {
             this.saveData = res.save;
             this.state.essence = res.save.essence;
+            this.state.atkUpgradeLevel = res.save.upgrades.atk;
             this.state.bonuses = computeHeroBonuses(res.save);
             this.state.hero.maxHp = 100 + this.state.bonuses.bonusMaxHp;
             this.state.hero.hp = this.state.hero.maxHp;
@@ -821,24 +956,24 @@ export class V4ExplorationController {
           modelsReady: this.renderer.areModelsReady()
         };
       },
-      dismissTitle: () => this.dismissTitle(),
+      dismissTitle: () => this.dismissTitle(true),
       triggerVictory: () => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.state.part1Completed = true;
         this.openVictoryModal();
       },
       travelToRegion: (regionId: V7RegionId, spawnX?: number) => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.transitionToRegion(regionId, spawnX);
       },
       openRegionGate: () => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.state.seals.forEach((s) => (s.collected = true));
         this.state.gateState = 'open';
         this.state.gateOpenProgress = 1;
       },
       damageActiveBoss: (amount: number) => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         const b = this.state.wolves.find(
           (w) =>
             (w.enemyKind === 'boss_root_warden' ||
@@ -883,7 +1018,7 @@ export class V4ExplorationController {
         this.syncHud();
       },
       teleport: (x: number, y = 0, facing: 1 | -1 = 1) => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.state.hero.x = x;
         this.state.hero.y = y;
         this.state.hero.vx = 0;
@@ -913,7 +1048,7 @@ export class V4ExplorationController {
         this.syncHud();
       },
       openMapModal: (tab: ModalTab = 'map') => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.activeTab = tab;
         this.modalOpen = true;
         this.persistSave();
@@ -921,6 +1056,61 @@ export class V4ExplorationController {
         this.renderModalContent();
       },
       closeMapModal: () => this.closeModal(),
+      openNpcDialog: () => this.openNpcDialog(),
+      closeNpcDialog: () => this.closeNpcDialog(),
+      triggerBash: (dirX = 0.72, dirY = 0.7) => {
+        this.dismissTitle(true);
+        return triggerV4Bash(this.state, dirX, dirY);
+      },
+      releaseBash: (dirX?: number, dirY?: number) => releaseV4Bash(this.state, dirX, dirY),
+      setCombo: (count: number) => {
+        this.state.hero.comboCount = count;
+        this.state.hero.comboTimer = count > 0 ? 3.8 : 0;
+        this.syncHud();
+      },
+      setAtkLevel: (lv: number) => {
+        this.state.atkUpgradeLevel = Math.max(0, Math.min(4, lv));
+      },
+      spawnBossPattern: () => {
+        const b = this.state.wolves.find(
+          (w) =>
+            w.alive &&
+            (w.enemyKind === 'boss_root_warden' ||
+              w.enemyKind === 'boss_primal_wolf' ||
+              w.enemyKind === 'boss_elder_shade')
+        );
+        if (!b) return;
+        if (b.enemyKind === 'boss_root_warden') {
+          this.state.groundTelegraphs.push({
+            id: `dbg_rt_${Date.now()}`,
+            x: this.state.hero.x + 2.2,
+            y: 0,
+            width: 1.8,
+            timer: 0.4,
+            eruptDuration: 0.8,
+            erupted: true,
+            damage: 16,
+            hitHero: true
+          });
+        } else if (b.enemyKind === 'boss_elder_shade') {
+          this.state.eclipseBeams.push({
+            id: `dbg_eb_${Date.now()}`,
+            y: 1.35,
+            xMin: 29.0,
+            xMax: 44.0,
+            timer: 0.5,
+            activeDuration: 0.8,
+            active: true,
+            damage: 20,
+            hitHero: true
+          });
+        }
+      },
+      grantQuestProgress: (kills = 8, staggers = 1) => {
+        this.state.totalKills = Math.max(this.state.totalKills, kills);
+        this.state.bossStaggers = Math.max(this.state.bossStaggers, staggers);
+        this.persistSave();
+      },
       getSaveSnapshot: () => extractSaveFromState(this.state, this.saveData),
       triggerAction: (kind: 'jump' | 'attack' | 'skill1' | 'dash') => {
         if (kind === 'jump') this.qJump = true;
@@ -928,7 +1118,7 @@ export class V4ExplorationController {
         else startV4Attack(this.state, kind === 'attack' ? 'combo' : 'skill1');
       },
       setPaused: (paused: boolean) => {
-        this.dismissTitle();
+        this.dismissTitle(true);
         this.loopPaused = paused;
       },
       step: (frames: number, moveX = 0, dt = 0.016, downPressed = false) => {
@@ -1016,14 +1206,45 @@ export class V4ExplorationController {
     } else {
       this.whisperBox.classList.remove('visible');
     }
+
+    // V8.0 Combo Rank Meter HUD
+    const combo = h.comboCount;
+    const rankInfo = getComboRank(combo);
+    if (combo >= 2 && rankInfo.rank) {
+      const pctBonus = Math.round((rankInfo.essenceBonusMult - 1) * 100);
+      this.comboHud.classList.add('visible');
+      this.comboHud.dataset.rank = rankInfo.rank;
+      this.comboCountEl.textContent = `x${combo}`;
+      this.comboRankEl.textContent = `HẠNG ${rankInfo.rank}${pctBonus > 0 ? ` • +${pctBonus}% ✦` : ''}`;
+      this.comboBarEl.style.width = `${Math.max(0, Math.min(100, (h.comboTimer / 3.8) * 100))}%`;
+    } else {
+      this.comboHud.classList.remove('visible');
+    }
+    this.counterCallout.classList.toggle('visible', h.perfectCounterFlash > 0);
+
+    // V8.0 NPC talk prompt
+    const nearNpc = this.state.npcs.some(
+      (n) => Math.abs(h.x - n.x) <= 3.6 && Math.abs(h.y - n.y) <= 2.4
+    );
+    this.npcPromptBtn.classList.toggle('visible', nearNpc && !this.npcDialogOpen && !this.modalOpen);
+
     this.renderMinimap();
   }
 
+  private handleContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
+
   private handleCanvasPointer = (e: PointerEvent): void => {
-    if (this.modalOpen) return;
-    if (e.button === 0 && e.pointerType === 'mouse') {
+    if (this.modalOpen || this.npcDialogOpen) return;
+    if (e.pointerType === 'mouse') {
       this.audio.unlock();
-      this.qAtk = true;
+      if (e.button === 2) {
+        e.preventDefault();
+        this.qBash = true;
+      } else if (e.button === 0) {
+        this.qAtk = true;
+      }
     }
   };
 
@@ -1057,19 +1278,31 @@ export class V4ExplorationController {
       this.toggleModal('map');
       return;
     }
+    if (k === 'escape' && this.npcDialogOpen) {
+      this.closeNpcDialog();
+      return;
+    }
     if (k === 'escape' && this.modalOpen) {
       this.closeModal();
       return;
     }
-    if (this.modalOpen || this.victoryOpen) return;
+    if (this.modalOpen || this.victoryOpen || this.npcDialogOpen) return;
 
-    if (k === ' ' || k === 'w' || k === 'arrowup') {
+    if (k === 't') {
+      const nearNpc = this.state.npcs.some(
+        (n) => Math.abs(this.state.hero.x - n.x) <= 3.8 && Math.abs(this.state.hero.y - n.y) <= 2.6
+      );
+      if (nearNpc) this.openNpcDialog();
+    } else if (k === ' ' || k === 'w' || k === 'arrowup') {
       e.preventDefault();
       this.qJump = true;
     } else if (k === 'j') {
       this.qAtk = true;
+    } else if (k === 'f') {
+      this.qBash = true;
     } else if (k === 'e' || k === 'u') {
-      this.qSkill = true;
+      if (this.keys.has('s') || this.keys.has('arrowdown')) this.qSlam = true;
+      else this.qSkill = true;
     } else if (k === 'shift' || k === 'k') {
       e.preventDefault();
       this.qDash = true;
@@ -1089,13 +1322,17 @@ export class V4ExplorationController {
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.keys.delete(e.key.toLowerCase());
+    const k = e.key.toLowerCase();
+    this.keys.delete(k);
+    if (k === 'f' && this.state.hero.bashActive) {
+      this.qBashRel = true;
+    }
   };
 
   private loop = (ts: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
-    if (this.loopPaused || this.modalOpen || this.titleVisible || this.victoryOpen) {
+    if (this.loopPaused || this.modalOpen || this.titleVisible || this.victoryOpen || this.npcDialogOpen) {
       if (this.titleVisible) this.renderer.render(this.state, dt * 0.6);
       this.rafId = requestAnimationFrame(this.loop);
       return;
@@ -1104,6 +1341,9 @@ export class V4ExplorationController {
     let mx = this.touchMoveX;
     if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;
     if (this.keys.has('d') || this.keys.has('arrowright')) mx += 1;
+    let my = 0;
+    if (this.keys.has('w') || this.keys.has('arrowup')) my += 1;
+    if (this.keys.has('s') || this.keys.has('arrowdown') || this.touchDown) my -= 1;
     const downHeld = this.touchDown || this.keys.has('s') || this.keys.has('arrowdown');
     const jumpHeld =
       this.touchJumpHeld || this.keys.has(' ') || this.keys.has('w') || this.keys.has('arrowup');
@@ -1112,6 +1352,7 @@ export class V4ExplorationController {
       this.state,
       {
         moveX: Math.max(-1, Math.min(1, mx)),
+        moveY: my,
         jumpPressed: this.qJump,
         jumpHeld,
         downPressed: downHeld,
@@ -1119,7 +1360,10 @@ export class V4ExplorationController {
         skill1Pressed: this.qSkill,
         dashPressed: this.qDash,
         healPressed: this.qHeal,
-        flarePressed: this.qFlare
+        flarePressed: this.qFlare,
+        bashPressed: this.qBash,
+        bashReleased: this.qBashRel,
+        slamPressed: this.qSlam
       },
       dt
     );
@@ -1129,6 +1373,9 @@ export class V4ExplorationController {
     this.qDash = false;
     this.qHeal = false;
     this.qFlare = false;
+    this.qBash = false;
+    this.qBashRel = false;
+    this.qSlam = false;
 
     let shouldSave = false;
     let pendingPortal: { targetRegion: V7RegionId; targetX: number } | null = null;
@@ -1148,6 +1395,23 @@ export class V4ExplorationController {
         this.audio.playEvent({ type: 'boss_phase2' });
       } else if (ev.type === 'boss_phase3') {
         this.audio.playEvent({ type: 'boss_phase3' });
+      } else if (ev.type === 'bash_aim') {
+        this.audio.playEvent({ type: 'bash_aim' });
+      } else if (ev.type === 'bash_launch') {
+        this.audio.playEvent({ type: 'bash_launch', deflected: ev.deflected });
+      } else if (ev.type === 'pogo_bounce') {
+        this.audio.playEvent({ type: 'pogo_bounce' });
+      } else if (ev.type === 'perfect_counter') {
+        this.audio.playEvent({ type: 'perfect_counter' });
+      } else if (ev.type === 'shield_block') {
+        this.audio.playEvent({ type: 'shield_block' });
+      } else if (ev.type === 'chest_open' || ev.type === 'secret_wall_break' || ev.type === 'arena_cleared') {
+        if (ev.type !== 'secret_wall_break') this.audio.playEvent({ type: ev.type });
+        shouldSave = true;
+      } else if (ev.type === 'arena_start') {
+        this.audio.playEvent({ type: 'arena_start' });
+      } else if (ev.type === 'boss_finisher') {
+        this.audio.playEvent({ type: 'boss_finisher' });
       } else if (ev.type === 'part1_victory') {
         shouldSave = true;
         this.openVictoryModal();

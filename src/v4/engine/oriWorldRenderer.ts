@@ -16,6 +16,18 @@ import {
   createInteractiveGrassMaterial
 } from './forestShaders';
 import { FoxGlbRig, WolfGlbLibrary, WolfGlbRig } from './glbCharacterRigs';
+import {
+  createBashLanternTexture,
+  createBiomeBackdropTexture,
+  createChestTexture,
+  createEclipseBeamTexture,
+  createEclipseBossTexture,
+  createMushroomBossTexture,
+  createOwlNpcTexture,
+  createRootSpikeTexture,
+  createSecretWallTexture,
+  createShieldBeetleTexture
+} from './v8ArtPainter';
 
 interface WolfVisualNode {
   kind:
@@ -23,6 +35,7 @@ interface WolfVisualNode {
     | 'spore_stalker'
     | 'cavern_bat'
     | 'mist_wraith'
+    | 'shield_beetle'
     | 'boss_root_warden'
     | 'boss_primal_wolf'
     | 'boss_elder_shade';
@@ -639,6 +652,20 @@ export class OriWorldRenderer {
   private bounceNodes = new Map<string, BounceVisualNode>();
   private portalNodes = new Map<string, PortalVisualNode>();
   private crumbleNodes = new Map<string, { mesh: THREE.Mesh; baseX: number }>();
+  private movingPlatNodes = new Map<string, THREE.Mesh>();
+  private bashLanternNodes = new Map<string, { group: THREE.Group; ring: THREE.Mesh; light: THREE.PointLight }>();
+  private secretWallNodes = new Map<string, { mesh: THREE.Mesh; baseX: number }>();
+  private chestNodes = new Map<string, { mesh: THREE.Mesh; light: THREE.PointLight; opened: boolean }>();
+  private arenaGateNodes = new Map<string, { left: THREE.Mesh; right: THREE.Mesh }>();
+  private npcNodes = new Map<string, { group: THREE.Group; sprite: THREE.Mesh; prompt: THREE.Mesh }>();
+  private telegraphMeshes = new Map<string, { warn: THREE.Mesh; spike: THREE.Mesh }>();
+  private beamMeshes = new Map<string, THREE.Mesh>();
+  private bashAimGroup: THREE.Group;
+  private bashAimRing: THREE.Mesh;
+  private bashHeroArrow: THREE.Mesh;
+  private bashDeflectArrow: THREE.Mesh;
+  private counterRing: THREE.Mesh;
+  private lastPogoTimer = 0;
   private relicNodes = new Map<string, { group: THREE.Group; gem: THREE.Mesh; ring: THREE.Mesh }>();
   private orbMeshes = new Map<string, THREE.Mesh>();
   private starAltarGroup: THREE.Group | null = null;
@@ -724,6 +751,61 @@ export class OriWorldRenderer {
     this.slashLight = new THREE.PointLight(0x67e8f9, 0, 14, 1.4);
     this.worldGroup.add(this.slashLight);
 
+    // V8.0 Ori Bash slow-mo aim indicator & Perfect Counter shockwave ring!
+    this.bashAimGroup = new THREE.Group();
+    this.bashAimGroup.visible = false;
+    this.bashAimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.1, 0.075, 10, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x7ef9ff,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    const arrowShape = new THREE.ConeGeometry(0.32, 1.25, 3);
+    arrowShape.rotateZ(-Math.PI * 0.5);
+    arrowShape.translate(1.85, 0, 0);
+    this.bashHeroArrow = new THREE.Mesh(
+      arrowShape,
+      new THREE.MeshBasicMaterial({
+        color: 0x7ef9ff,
+        transparent: true,
+        opacity: 0.98,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.bashDeflectArrow = new THREE.Mesh(
+      arrowShape.clone(),
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.bashAimGroup.add(this.bashAimRing, this.bashHeroArrow, this.bashDeflectArrow);
+    this.bashAimGroup.renderOrder = 30;
+    this.fxGroup.add(this.bashAimGroup);
+
+    this.counterRing = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.0, 2.0),
+      new THREE.MeshBasicMaterial({
+        map: this.novaTex,
+        color: 0x7ef9ff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.counterRing.visible = false;
+    this.counterRing.renderOrder = 26;
+    this.fxGroup.add(this.counterRing);
+
     this.buildDeepForestWorld(this.baseUrl, this.texLoader, initialState);
     this.initRenderer();
   }
@@ -747,6 +829,26 @@ export class OriWorldRenderer {
     this.bounceNodes.clear();
     this.portalNodes.clear();
     this.crumbleNodes.clear();
+    this.movingPlatNodes.clear();
+    this.bashLanternNodes.clear();
+    this.secretWallNodes.clear();
+    this.chestNodes.clear();
+    this.arenaGateNodes.clear();
+    this.npcNodes.clear();
+    for (const tm of this.telegraphMeshes.values()) {
+      this.fxGroup.remove(tm.warn, tm.spike);
+      tm.warn.geometry.dispose();
+      tm.spike.geometry.dispose();
+      (tm.warn.material as THREE.Material).dispose();
+      (tm.spike.material as THREE.Material).dispose();
+    }
+    this.telegraphMeshes.clear();
+    for (const bm of this.beamMeshes.values()) {
+      this.fxGroup.remove(bm);
+      bm.geometry.dispose();
+      (bm.material as THREE.Material).dispose();
+    }
+    this.beamMeshes.clear();
     this.relicNodes.clear();
     this.starAltarGroup = null;
     this.sealNodes.clear();
@@ -821,7 +923,12 @@ export class OriWorldRenderer {
       return t;
     };
 
-    const bgTex = loadTex('assets/v3/bg_forest_wide.jpg');
+    const bgTex =
+      state.regionId === 'ancient_canopy'
+        ? loadTex('assets/v3/bg_forest_wide.jpg')
+        : this.getOrCreatePainterTex(`__biome_bg_${state.regionId}`, () =>
+            createBiomeBackdropTexture(state.regionId)
+          );
     const treeTex = loadTex('assets/v3/tree_ancient.png');
     const fernTex = loadTex('assets/v3/prop_1.png');
     const bushTex = loadTex('assets/v5/foliage/bush.png');
@@ -835,18 +942,24 @@ export class OriWorldRenderer {
     const platStoneTex = loadTex('assets/v4/platforms/plat_moss_stone.png');
     const beamTex = createMoonbeamTexture();
 
-    // 1. Moody Chiaroscuro Backdrop (themed per region!)
+    // 1. Moody Chiaroscuro Backdrop (unique hand-painted biome per region!)
     this.bgMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(290, 150),
-      createForestLitMaterial(bgTex, this.forestUniforms, {
-        tint: new THREE.Color(...theme.bgTint),
-        ambient: state.regionId === 'fungal_caverns' ? 0.34 : 0.25,
-        poolStrength: 0.78,
-        heroGlowGain: 0.45,
-        fogStrength: 0.22
-      })
+      new THREE.PlaneGeometry(state.regionId === 'ancient_canopy' ? 290 : 210, state.regionId === 'ancient_canopy' ? 150 : 108),
+      state.regionId === 'ancient_canopy'
+        ? createForestLitMaterial(bgTex, this.forestUniforms, {
+            tint: new THREE.Color(...theme.bgTint),
+            ambient: 0.25,
+            poolStrength: 0.78,
+            heroGlowGain: 0.45,
+            fogStrength: 0.22
+          })
+        : new THREE.MeshBasicMaterial({
+            map: bgTex,
+            transparent: false,
+            depthWrite: false
+          })
     );
-    this.bgMesh.position.set(0, 20, -32);
+    this.bgMesh.position.set(0, state.regionId === 'ancient_canopy' ? 20 : 16, -32);
     this.regionGroup.add(this.bgMesh);
 
     // 2. Far towering silhouettes (trees in canopy, bioluminescent columns in caverns!)
@@ -1041,6 +1154,125 @@ export class OriWorldRenderer {
         mat.uniforms.uTint.value.setHex(0xfbbf24);
         this.crumbleNodes.set(p.id, { mesh: m, baseX: p.x });
       }
+      if (p.moveAxis) {
+        mat.uniforms.uTint.value.setHex(0x9ef7ff);
+        this.movingPlatNodes.set(p.id, m);
+      }
+    }
+
+    // 8a. V8.0 Bash Lanterns
+    const lanternTex = this.getOrCreatePainterTex('__bash_lantern__', () => createBashLanternTexture());
+    for (const l of state.bashLanterns) {
+      const lg = new THREE.Group();
+      lg.position.set(l.x, l.y, 0.28);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.55, 1.55),
+        new THREE.MeshBasicMaterial({
+          map: lanternTex,
+          color: l.color ?? '#7ef9ff',
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.028, 8, 32),
+        new THREE.MeshBasicMaterial({
+          color: l.color ?? '#7ef9ff',
+          transparent: true,
+          opacity: 0.48,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const light = new THREE.PointLight(new THREE.Color(l.color ?? '#7ef9ff').getHex(), 4.2, 8.5, 1.4);
+      lg.add(sp, ring, light);
+      this.regionGroup.add(lg);
+      this.bashLanternNodes.set(l.id, { group: lg, ring, light });
+    }
+
+    // 8b-v8. Cracked Secret Walls
+    const secretTex = this.getOrCreatePainterTex('__secret_wall__', () => createSecretWallTexture());
+    for (const sw of state.secretWalls) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(sw.width * 1.18, sw.height),
+        new THREE.MeshBasicMaterial({ map: secretTex, transparent: true, depthWrite: false })
+      );
+      mesh.position.set(sw.x, sw.y + sw.height * 0.5, 0.22);
+      mesh.renderOrder = 8;
+      this.regionGroup.add(mesh);
+      this.secretWallNodes.set(sw.id, { mesh, baseX: sw.x });
+    }
+
+    // 8c-v8. Physical Treasure Chests
+    const chestClosedTex = this.getOrCreatePainterTex('__chest_closed__', () => createChestTexture(false));
+    const chestOpenTex = this.getOrCreatePainterTex('__chest_open__', () => createChestTexture(true));
+    for (const ch of state.chests) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.9, 1.42),
+        new THREE.MeshBasicMaterial({
+          map: ch.opened ? chestOpenTex : chestClosedTex,
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      mesh.position.set(ch.x, ch.y + 0.65, 0.24);
+      mesh.renderOrder = 9;
+      const light = new THREE.PointLight(0xfde047, ch.opened ? 1.8 : 5.4, 9.0, 1.4);
+      light.position.set(ch.x, ch.y + 1.0, 1.1);
+      this.regionGroup.add(mesh, light);
+      this.chestNodes.set(ch.id, { mesh, light, opened: ch.opened });
+    }
+
+    // 8d-v8. Combat Arena Energy Gates
+    for (const ar of state.combatArenas) {
+      const gMat = new THREE.MeshBasicMaterial({
+        map: beamTex,
+        color: 0xf43f5e,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const left = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 8.8), gMat);
+      const right = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 8.8), gMat.clone());
+      left.position.set(ar.xMin, 4.0, 0.3);
+      right.position.set(ar.xMax, 4.0, 0.3);
+      left.visible = ar.state === 'active';
+      right.visible = ar.state === 'active';
+      this.regionGroup.add(left, right);
+      this.arenaGateNodes.set(ar.id, { left, right });
+    }
+
+    // 8e-v8. Ancient Owl Sage NPC (`Cụ Cú Cổ Ngữ` — hand-painted Ori-style PNG!)
+    const owlTex = loadTex('assets/v8/npc_owl_sage.png') ?? this.getOrCreatePainterTex('__owl_npc__', () => createOwlNpcTexture());
+    for (const npc of state.npcs) {
+      const ng = new THREE.Group();
+      ng.position.set(npc.x, npc.y, 0.14);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.65, 2.65),
+        new THREE.MeshBasicMaterial({ map: owlTex, transparent: true, depthWrite: false })
+      );
+      sp.position.y = 1.24;
+      sp.renderOrder = 11;
+      const prompt = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.46),
+        new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      prompt.rotation.z = Math.PI * 0.25;
+      prompt.position.y = 2.8;
+      prompt.visible = false;
+      const nl = new THREE.PointLight(0x7ef9ff, 3.8, 8.0, 1.4);
+      nl.position.set(0.6, 1.8, 1.2);
+      ng.add(sp, prompt, nl);
+      this.regionGroup.add(ng);
+      this.npcNodes.set(npc.id, { group: ng, sprite: sp, prompt });
     }
 
     // 8b. Terrain Hazards (painterly toxic mist pools & curving jagged thorns!)
@@ -1671,6 +1903,14 @@ export class OriWorldRenderer {
     return this.camZoomLevel === 1;
   }
 
+  private getOrCreatePainterTex(key: string, make: () => THREE.CanvasTexture): THREE.CanvasTexture {
+    const existing = this.texCache.get(key) as THREE.CanvasTexture | undefined;
+    if (existing) return existing;
+    const t = make();
+    this.texCache.set(key, t);
+    return t;
+  }
+
   public resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
@@ -1821,18 +2061,94 @@ export class OriWorldRenderer {
       halo.position.y = 0.5;
       customBody.add(wSprite, halo);
       group.add(customBody);
+    } else if (kind === 'shield_beetle') {
+      customBody = new THREE.Group();
+      const bTex =
+        this.texCache.get('assets/v8/enemy_shield_beetle.png') ??
+        this.texLoader.load(`${this.baseUrl}assets/v8/enemy_shield_beetle.png`, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+        }) ??
+        this.getOrCreatePainterTex('__shield_beetle__', () => createShieldBeetleTexture());
+      this.texCache.set('assets/v8/enemy_shield_beetle.png', bTex);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.55 * w.scale, 2.55 * w.scale),
+        new THREE.MeshBasicMaterial({ map: bTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      sp.position.y = 1.15 * w.scale;
+      sp.renderOrder = 15;
+      customBody.add(sp);
+      group.add(customBody);
+    } else if (kind === 'boss_root_warden') {
+      // Unique towering hand-painted Mushroom Sovereign PNG (NOT a scaled wolf!)
+      customBody = new THREE.Group();
+      const mTex =
+        this.texCache.get('assets/v8/boss_mushroom_sovereign.png') ??
+        this.texLoader.load(`${this.baseUrl}assets/v8/boss_mushroom_sovereign.png`, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+        }) ??
+        this.getOrCreatePainterTex('__boss_mushroom__', () => createMushroomBossTexture());
+      this.texCache.set('assets/v8/boss_mushroom_sovereign.png', mTex);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.2, 6.2),
+        new THREE.MeshBasicMaterial({ map: mTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      sp.position.y = 2.9;
+      sp.renderOrder = 16;
+      bossRingInner = new THREE.Mesh(
+        new THREE.TorusGeometry(2.8, 0.06, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      bossRingInner.rotation.x = Math.PI * 0.46;
+      bossRingInner.position.set(0, 0.14, 0.08);
+      bossRingOuter = new THREE.Mesh(
+        new THREE.TorusGeometry(3.15, 0.045, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      bossRingOuter.position.set(0, 2.8, -0.15);
+      const aura = new THREE.PointLight(0xc084fc, 10.5, 18.0, 1.3);
+      aura.position.set(0, 3.0, 1.8);
+      customBody.add(sp, aura);
+      group.add(customBody, bossRingInner, bossRingOuter);
+    } else if (kind === 'boss_elder_shade') {
+      // Unique floating hand-painted Eclipse Entity PNG (NOT a scaled wolf!)
+      customBody = new THREE.Group();
+      const eTex =
+        this.texCache.get('assets/v8/boss_eclipse_entity.png') ??
+        this.texLoader.load(`${this.baseUrl}assets/v8/boss_eclipse_entity.png`, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+        }) ??
+        this.getOrCreatePainterTex('__boss_eclipse__', () => createEclipseBossTexture());
+      this.texCache.set('assets/v8/boss_eclipse_entity.png', eTex);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.0, 6.0),
+        new THREE.MeshBasicMaterial({ map: eTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      sp.position.y = 2.6;
+      sp.renderOrder = 16;
+      bossRingInner = new THREE.Mesh(
+        new THREE.TorusGeometry(3.0, 0.055, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      bossRingInner.position.set(0, 2.8, -0.18);
+      bossRingOuter = new THREE.Mesh(
+        new THREE.TorusGeometry(3.55, 0.04, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      bossRingOuter.position.set(0, 2.8, -0.22);
+      const aura = new THREE.PointLight(0xfde047, 12.5, 22.0, 1.25);
+      aura.position.set(0, 2.8, 2.0);
+      customBody.add(sp, aura);
+      group.add(customBody, bossRingInner, bossRingOuter);
     } else {
       rig = this.wolfLib.createInstance(w.scale) ?? undefined;
       if (!rig) return null;
       group.add(rig.group);
 
-      if (kind === 'boss_root_warden' || kind === 'boss_primal_wolf' || kind === 'boss_elder_shade') {
-        const isElder = kind === 'boss_elder_shade';
-        const isPrimal = kind === 'boss_primal_wolf';
+      if (kind === 'boss_primal_wolf') {
         bossRingInner = new THREE.Mesh(
           new THREE.TorusGeometry(2.6, 0.12, 10, 40),
           new THREE.MeshBasicMaterial({
-            color: isElder ? 0xf59e0b : isPrimal ? 0x34d399 : 0xc084fc,
+            color: 0x34d399,
             transparent: true,
             opacity: 0.88,
             blending: THREE.AdditiveBlending,
@@ -1844,7 +2160,7 @@ export class OriWorldRenderer {
         bossRingOuter = new THREE.Mesh(
           new THREE.TorusGeometry(2.3, 0.09, 10, 36),
           new THREE.MeshBasicMaterial({
-            color: isElder ? 0xfef08a : isPrimal ? 0xfde047 : 0x67e8f9,
+            color: 0xfde047,
             transparent: true,
             opacity: 0.78,
             blending: THREE.AdditiveBlending,
@@ -2002,6 +2318,7 @@ export class OriWorldRenderer {
     let supportY = getV4TerrainY(h.x, state.regionId);
     if (h.dropThroughTimer <= 0) {
       for (const p of state.platforms) {
+        if (p.crumble && p.crumbleState === 'gone') continue;
         if (Math.abs(h.x - p.x) <= p.width * (p.dropGrate ? 0.5 : 0.46) && p.y <= h.y + 0.12 && p.y > supportY) {
           supportY = p.y;
         }
@@ -2010,6 +2327,52 @@ export class OriWorldRenderer {
     const heightAbove = Math.max(0, h.y - supportY);
     this.heroShadow.position.set(h.x + h.facing * 0.08, supportY - 0.04, 0.14);
     this.heroShadow.scale.setScalar(Math.max(0.28, 1 - heightAbove * 0.14));
+
+    // V8.0 Ori Bash Aim Slow-Mo Arrow!
+    if (h.bashActive) {
+      this.bashAimGroup.visible = true;
+      this.bashAimGroup.position.set(h.bashTargetX, h.bashTargetY, 0.58);
+      const ang = Math.atan2(h.bashDirY, h.bashDirX);
+      this.bashHeroArrow.rotation.z = ang;
+      this.bashDeflectArrow.visible = h.bashTargetKind === 'projectile';
+      this.bashDeflectArrow.rotation.z = ang + Math.PI;
+      this.bashAimRing.scale.setScalar(0.95 + Math.sin(t * 28) * 0.14);
+    } else {
+      this.bashAimGroup.visible = false;
+    }
+
+    // V8.0 Perfect Counter shockwave ring!
+    if (h.perfectCounterFlash > 0) {
+      const k = 1 - h.perfectCounterFlash / 0.5;
+      this.counterRing.visible = true;
+      this.counterRing.position.set(h.x, h.y + 1.1, 0.52);
+      this.counterRing.scale.setScalar(0.8 + k * 3.8);
+      (this.counterRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - k) * 0.92);
+    } else {
+      this.counterRing.visible = false;
+    }
+
+    // V8.0 Downward crescent slash VFX on Pogo Down-Slash!
+    if (h.pogoTimer > 0 && this.lastPogoTimer <= 0) {
+      const pArc = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 1.55),
+        new THREE.MeshBasicMaterial({
+          map: this.slashTex,
+          color: 0x7ef9ff,
+          transparent: true,
+          opacity: 0.96,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      pArc.position.set(h.x, h.y - 0.15, 0.45);
+      pArc.rotation.z = -Math.PI * 0.5;
+      pArc.renderOrder = 22;
+      this.fxGroup.add(pArc);
+      this.slashArcs.push({ mesh: pArc, age: 0, maxAge: 0.2, isNova: false, startScale: 0.9, endScale: 1.2, driftX: 0 });
+    }
+    this.lastPogoTimer = h.pogoTimer;
 
     const hasShadowDash = state.unlockedAbilities.includes('shadow_dash') && h.action === 'dash';
     this.heroLight.color.set(hasShadowDash ? '#c084fc' : fCfg.glow);
@@ -2090,16 +2453,26 @@ export class OriWorldRenderer {
           driftX: 0
         });
       } else {
-        const reachMult = state.equippedRelics.includes('relic_long_blade') ? 1.24 : 1.0;
+        const atkLv = Math.max(0, Math.min(4, state.atkUpgradeLevel ?? 0));
+        const evoScale = 1 + atkLv * 0.075;
+        const reachMult = (state.equippedRelics.includes('relic_long_blade') ? 1.24 : 1.0) * evoScale;
         const arcW = sp.rangeX * 1.06 * reachMult;
         const arcH =
-          h.action === 'skill1' ? 2.9 : h.action === 'attack3' ? 2.55 : h.action === 'attack2' ? 2.15 : 1.85;
+          (h.action === 'skill1' ? 2.9 : h.action === 'attack3' ? 2.55 : h.action === 'attack2' ? 2.15 : 1.85) *
+          evoScale;
+        // Visible weapon evolution colors: cyan/emerald -> sapphire-gold -> solar-platinum!
         const arcCol =
-          h.action === 'attack3' || (h.action === 'skill1' && h.form === 'knight')
-            ? 0xfef08a
-            : h.form === 'knight'
-              ? 0x6ee7b7
-              : 0x7ef9ff;
+          atkLv >= 4
+            ? 0xfffbeb
+            : atkLv >= 2
+              ? h.form === 'knight'
+                ? 0xfde047
+                : 0xbae6fd
+              : h.action === 'attack3' || (h.action === 'skill1' && h.form === 'knight')
+                ? 0xfef08a
+                : h.form === 'knight'
+                  ? 0x6ee7b7
+                  : 0x7ef9ff;
         const arc = new THREE.Mesh(
           new THREE.PlaneGeometry(arcW, arcH),
           new THREE.MeshBasicMaterial({
@@ -2127,6 +2500,27 @@ export class OriWorldRenderer {
           endScale: 1.08,
           driftX: h.facing * 0.55
         });
+        // Evolved dual echo slash at ATK level >= 2!
+        if (atkLv >= 2) {
+          const echo = new THREE.Mesh(
+            new THREE.PlaneGeometry(arcW * 0.88, arcH * 0.82),
+            new THREE.MeshBasicMaterial({
+              map: this.slashTex,
+              color: 0xfde047,
+              transparent: true,
+              opacity: 0.65,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide
+            })
+          );
+          echo.position.set(h.x + h.facing * (sp.rangeX * 0.48), h.y + 1.15, 0.43);
+          echo.scale.set(h.facing, h.action === 'attack2' ? 1 : -1, 1);
+          echo.rotation.z = h.facing * 0.14;
+          echo.renderOrder = 21;
+          this.fxGroup.add(echo);
+          this.slashArcs.push({ mesh: echo, age: 0, maxAge: 0.24, isNova: false, startScale: 0.88, endScale: 1.12, driftX: h.facing * 0.45 });
+        }
       }
     }
 
@@ -2176,6 +2570,16 @@ export class OriWorldRenderer {
         } else if (node.kind === 'mist_wraith') {
           node.customBody.position.y = Math.sin(t * 3.0 + w.walkCycle) * 0.22;
           node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+        } else if (node.kind === 'shield_beetle') {
+          node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+          node.customBody.position.y = Math.abs(Math.sin(t * 6.0 + w.walkCycle)) * 0.06;
+        } else if (node.kind === 'boss_root_warden') {
+          const breathe = 1 + Math.sin(t * 2.6) * 0.05;
+          node.customBody.scale.set(w.aiState === 'windup' ? 1.1 : 1 / Math.sqrt(breathe), w.aiState === 'windup' ? 0.9 : breathe, 1);
+          node.customBody.rotation.y = w.facing >= 0 ? 0 : Math.PI;
+        } else if (node.kind === 'boss_elder_shade') {
+          node.customBody.position.y = Math.sin(t * 2.8) * 0.28;
+          node.customBody.scale.setScalar(w.bossPhase === 3 ? 1.12 + Math.sin(t * 10) * 0.05 : w.bossPhase === 2 ? 1.05 : 1.0);
         }
       }
 
@@ -2349,12 +2753,132 @@ export class OriWorldRenderer {
     this.heartGroup.position.y = state.heartY + Math.sin(t * 2.2) * 0.28;
     this.heartLight.intensity = state.mysteryRevealed ? 14 : 8.5 + Math.sin(t * 3.4) * 1.5;
 
-    // Crumbling platforms, Relics, Star Altar & Magnetized Essence Orbs!
+    // Crumbling platforms, Moving Platforms, Bash Lanterns, Secret Walls, Chests, Arenas, NPC & Hazards!
     for (const p of state.platforms) {
       const cn = this.crumbleNodes.get(p.id);
+      if (cn) {
+        cn.mesh.visible = p.crumbleState !== 'gone';
+        cn.mesh.position.x = p.crumbleState === 'shaking' ? cn.baseX + Math.sin(t * 62) * 0.14 : cn.baseX;
+      }
+      const mp = this.movingPlatNodes.get(p.id);
+      if (mp) {
+        const platH = p.dropGrate ? 0.96 : 1.48;
+        mp.position.x = p.x;
+        mp.position.y = p.y - platH * (0.5 - 0.15);
+      }
+    }
+    for (const l of state.bashLanterns) {
+      const ln = this.bashLanternNodes.get(l.id);
+      if (!ln) continue;
+      const inRange = Math.hypot(l.x - h.x, l.y - (h.y + 1.1)) <= 4.6;
+      ln.group.position.y = l.y + Math.sin(t * 2.8 + l.x) * 0.16;
+      ln.ring.rotation.z = t * (inRange ? 3.8 : 1.1);
+      ln.ring.scale.setScalar(inRange ? 1.28 + Math.sin(t * 14) * 0.12 : l.pulseTimer > 0 ? 1.5 : 0.92);
+      ln.light.intensity = inRange ? 8.5 : 4.2;
+    }
+    for (const sw of state.secretWalls) {
+      const sn = this.secretWallNodes.get(sw.id);
+      if (!sn) continue;
+      sn.mesh.visible = !sw.broken;
+      sn.mesh.position.x = sw.hitFlashTimer > 0 ? sn.baseX + Math.sin(t * 95) * 0.14 : sn.baseX;
+    }
+    const chestOpenTex = this.getOrCreatePainterTex('__chest_open__', () => createChestTexture(true));
+    for (const ch of state.chests) {
+      const cn = this.chestNodes.get(ch.id);
       if (!cn) continue;
-      cn.mesh.visible = p.crumbleState !== 'gone';
-      cn.mesh.position.x = p.crumbleState === 'shaking' ? cn.baseX + Math.sin(t * 62) * 0.14 : cn.baseX;
+      if (ch.opened && !cn.opened) {
+        cn.opened = true;
+        (cn.mesh.material as THREE.MeshBasicMaterial).map = chestOpenTex;
+        (cn.mesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+        cn.light.intensity = 9.0;
+      }
+    }
+    for (const ar of state.combatArenas) {
+      const ag = this.arenaGateNodes.get(ar.id);
+      if (!ag) continue;
+      ag.left.visible = ar.state === 'active';
+      ag.right.visible = ar.state === 'active';
+    }
+    for (const npc of state.npcs) {
+      const nn = this.npcNodes.get(npc.id);
+      if (!nn) continue;
+      nn.sprite.scale.set(1, 1 + Math.sin(t * 2.2) * 0.03, 1);
+      const near = Math.abs(h.x - npc.x) <= 3.6 && Math.abs(h.y - npc.y) <= 2.4;
+      nn.prompt.visible = near;
+      if (near) nn.prompt.position.y = 2.85 + Math.sin(t * 6) * 0.12;
+    }
+
+    // Ground Root Spike Telegraphs (Boss #1)
+    const spikeTex = this.getOrCreatePainterTex('__root_spike__', () => createRootSpikeTexture());
+    const activeTele = new Set<string>();
+    for (const tg of state.groundTelegraphs) {
+      activeTele.add(tg.id);
+      let tm = this.telegraphMeshes.get(tg.id);
+      if (!tm) {
+        const warn = new THREE.Mesh(
+          new THREE.PlaneGeometry(tg.width, 0.36),
+          new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        warn.position.set(tg.x, tg.y + 0.18, 0.45);
+        const spike = new THREE.Mesh(
+          new THREE.PlaneGeometry(tg.width * 1.15, 3.8),
+          new THREE.MeshBasicMaterial({ map: spikeTex, transparent: true, depthWrite: false })
+        );
+        spike.position.set(tg.x, tg.y + 1.85, 0.42);
+        spike.visible = false;
+        this.fxGroup.add(warn, spike);
+        tm = { warn, spike };
+        this.telegraphMeshes.set(tg.id, tm);
+      }
+      tm.warn.visible = !tg.erupted;
+      tm.warn.scale.y = 0.8 + Math.sin(t * 32) * 0.35;
+      tm.spike.visible = tg.erupted;
+    }
+    for (const [id, tm] of this.telegraphMeshes.entries()) {
+      if (!activeTele.has(id)) {
+        this.fxGroup.remove(tm.warn, tm.spike);
+        tm.warn.geometry.dispose();
+        tm.spike.geometry.dispose();
+        (tm.warn.material as THREE.Material).dispose();
+        (tm.spike.material as THREE.Material).dispose();
+        this.telegraphMeshes.delete(id);
+      }
+    }
+
+    // Sweeping Eclipse Beams (Boss #3 — radiant layered laser beam texture!)
+    const eclipseBeamTex = this.getOrCreatePainterTex('__eclipse_beam__', () => createEclipseBeamTexture());
+    const activeBeams = new Set<string>();
+    for (const bm of state.eclipseBeams) {
+      activeBeams.add(bm.id);
+      let m = this.beamMeshes.get(bm.id);
+      if (!m) {
+        const w = bm.xMax - bm.xMin;
+        m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, 1.65),
+          new THREE.MeshBasicMaterial({
+            map: eclipseBeamTex,
+            color: 0xfde047,
+            transparent: true,
+            opacity: 0.75,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        m.position.set((bm.xMin + bm.xMax) * 0.5, bm.y, 0.52);
+        this.fxGroup.add(m);
+        this.beamMeshes.set(bm.id, m);
+      }
+      m.scale.y = bm.active ? 1.45 + Math.sin(t * 40) * 0.14 : 0.22 + Math.sin(t * 34) * 0.06;
+      (m.material as THREE.MeshBasicMaterial).color.setHex(bm.active ? 0xffffff : 0xfb7185);
+      (m.material as THREE.MeshBasicMaterial).opacity = bm.active ? 0.96 : 0.72;
+    }
+    for (const [id, m] of this.beamMeshes.entries()) {
+      if (!activeBeams.has(id)) {
+        this.fxGroup.remove(m);
+        m.geometry.dispose();
+        (m.material as THREE.Material).dispose();
+        this.beamMeshes.delete(id);
+      }
     }
     for (const rel of state.relics) {
       const rn = this.relicNodes.get(rel.id);
@@ -2406,9 +2930,20 @@ export class OriWorldRenderer {
       activeProj.add(pr.id);
       let m = this.projMeshes.get(pr.id);
       if (!m) {
-        const sz = pr.kind === 'star_flare' ? 11.5 : pr.kind === 'crescent' ? 2.4 : pr.kind === 'boss_wave' ? 1.55 : 0.95;
+        const sz =
+          pr.kind === 'star_flare'
+            ? 11.5
+            : pr.kind === 'crescent'
+              ? 2.4
+              : pr.kind === 'shadow_clone'
+                ? 2.8
+                : pr.kind === 'bashed_orb'
+                  ? 1.95
+                  : pr.kind === 'boss_wave'
+                    ? 1.55
+                    : 0.95;
         m = new THREE.Mesh(
-          new THREE.PlaneGeometry(sz, sz),
+          new THREE.PlaneGeometry(sz, pr.kind === 'shadow_clone' ? sz * 0.62 : sz),
           new THREE.MeshBasicMaterial({
             map: pr.kind === 'star_flare' ? this.novaTex : this.wispTex,
             color: pr.color,
@@ -2469,8 +3004,9 @@ export class OriWorldRenderer {
       }
     }
 
-    // Rock-steady anti-motion-sickness camera: gentle velocity lookahead + vertical deadzone anchor!
-    const targetZ = this.camZoomLevel === 0 ? 34.0 : this.camZoomLevel === 1 ? 48.0 : 20.0;
+    // Rock-steady anti-motion-sickness camera: gentle velocity lookahead + vertical deadzone anchor + Boss Finisher zoom!
+    const finisherZoom = state.bossFinisherTimer > 0 ? -5.0 : 0;
+    const targetZ = (this.camZoomLevel === 0 ? 34.0 : this.camZoomLevel === 1 ? 48.0 : 20.0) + finisherZoom;
     const shakeX = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.65 : 0;
     const shakeY = state.shakeTimer > 0 ? (Math.random() - 0.5) * state.shakeIntensity * 0.4 : 0;
     const minCamX = this.camZoomLevel === 1 ? -22 : this.camZoomLevel === 0 ? -29 : -38;

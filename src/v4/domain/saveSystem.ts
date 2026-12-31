@@ -10,7 +10,8 @@ import type {
   V7RelicId,
   V7SaveData,
   V7UpgradeStat,
-  V7Upgrades
+  V7Upgrades,
+  V8QuestId
 } from './explorationTypes';
 
 export const V7_SAVE_KEY = 'aetherlings_v7_save_v2';
@@ -93,6 +94,89 @@ export const V7_UPGRADE_META: Record<
   dash: { label: 'Lướt Nhanh', desc: '-10% hồi chiêu Lướt mỗi cấp', maxLevel: 4 }
 };
 
+export interface V8QuestMeta {
+  id: V8QuestId;
+  title: string;
+  desc: string;
+  target: number;
+  rewardEssence: number;
+}
+
+export const V8_QUEST_META: readonly V8QuestMeta[] = [
+  {
+    id: 'quest_shards_3',
+    title: 'Ánh Sáng Thất Lạc',
+    desc: 'Thu thập đủ 3 Mảnh Linh Hồn rải rác trong rừng cổ',
+    target: 3,
+    rewardEssence: 75
+  },
+  {
+    id: 'quest_slayer_8',
+    title: 'Thanh Tẩy Rừng Đêm',
+    desc: 'Đánh bại 8 quái vật bóng đêm bằng kiếm pháp hoặc phản đòn',
+    target: 8,
+    rewardEssence: 90
+  },
+  {
+    id: 'quest_stagger_boss',
+    title: 'Búa Thần Hộ Vệ',
+    desc: 'Phá vỡ giáp (làm choáng) 1 Boss cổ đại ít nhất 1 lần',
+    target: 1,
+    rewardEssence: 120
+  }
+] as const;
+
+const VALID_QUESTS = new Set<string>(V8_QUEST_META.map((q) => q.id));
+
+export function getComboRank(comboCount: number): {
+  rank: '' | 'D' | 'C' | 'B' | 'A' | 'S';
+  essenceBonusMult: number;
+} {
+  const c = Math.max(0, Math.floor(comboCount));
+  if (c >= 20) return { rank: 'S', essenceBonusMult: 1.5 };
+  if (c >= 14) return { rank: 'A', essenceBonusMult: 1.35 };
+  if (c >= 9) return { rank: 'B', essenceBonusMult: 1.25 };
+  if (c >= 5) return { rank: 'C', essenceBonusMult: 1.15 };
+  if (c >= 2) return { rank: 'D', essenceBonusMult: 1.05 };
+  return { rank: '', essenceBonusMult: 1.0 };
+}
+
+export function getQuestProgress(
+  save: Pick<V7SaveData, 'collectedShards' | 'totalKills' | 'bossStaggers' | 'completedQuests'>,
+  questId: V8QuestId
+): { current: number; target: number; ready: boolean; claimed: boolean } {
+  const meta = V8_QUEST_META.find((q) => q.id === questId)!;
+  const claimed = (save.completedQuests ?? []).includes(questId);
+  let raw = 0;
+  if (questId === 'quest_shards_3') raw = save.collectedShards.length;
+  else if (questId === 'quest_slayer_8') raw = save.totalKills ?? 0;
+  else if (questId === 'quest_stagger_boss') raw = save.bossStaggers ?? 0;
+  const current = Math.min(meta.target, Math.max(0, raw));
+  return { current, target: meta.target, ready: !claimed && current >= meta.target, claimed };
+}
+
+export function claimQuestReward(
+  save: V7SaveData,
+  questId: V8QuestId,
+  now = Date.now()
+): { ok: boolean; save: V7SaveData; reward: number } {
+  const meta = V8_QUEST_META.find((q) => q.id === questId);
+  if (!meta) return { ok: false, save, reward: 0 };
+  const prog = getQuestProgress(save, questId);
+  if (!prog.ready || prog.claimed) return { ok: false, save, reward: 0 };
+  const completedQuests = [...(save.completedQuests ?? []), questId];
+  return {
+    ok: true,
+    reward: meta.rewardEssence,
+    save: {
+      ...save,
+      essence: save.essence + meta.rewardEssence,
+      completedQuests,
+      updatedAt: now
+    }
+  };
+}
+
 const VALID_REGIONS = new Set<string>(V7_REGION_META.map((r) => r.id));
 const VALID_ABILITIES = new Set<string>([
   'double_jump',
@@ -146,6 +230,12 @@ export function createDefaultSave(now = Date.now()): V7SaveData {
     gateOpened: false,
     mysteryRevealed: false,
     part1Completed: false,
+    openedChests: [],
+    brokenSecretWalls: [],
+    clearedArenas: [],
+    completedQuests: [],
+    totalKills: 0,
+    bossStaggers: 0,
     updatedAt: now
   };
 }
@@ -231,6 +321,14 @@ export function deserializeSave(raw: string | null | undefined, now = Date.now()
     gateOpened: obj.gateOpened === true,
     mysteryRevealed: obj.mysteryRevealed === true,
     part1Completed: obj.part1Completed === true,
+    openedChests: cleanStringList(obj.openedChests),
+    brokenSecretWalls: cleanStringList(obj.brokenSecretWalls),
+    clearedArenas: cleanStringList(obj.clearedArenas),
+    completedQuests: cleanStringList(obj.completedQuests).filter((id): id is V8QuestId =>
+      VALID_QUESTS.has(id)
+    ),
+    totalKills: clampInt(obj.totalKills, 0, 999999, 0),
+    bossStaggers: clampInt(obj.bossStaggers, 0, 99999, 0),
     updatedAt: typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt) ? obj.updatedAt : now
   };
 }

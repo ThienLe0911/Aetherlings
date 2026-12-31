@@ -229,7 +229,7 @@ body {
   right: max(14px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(4, 52px);
+  grid-template-columns: repeat(3, 52px);
   gap: 7px;
   pointer-events: auto;
 }
@@ -560,8 +560,8 @@ body {
     padding: 5px 10px 7px;
   }
   .v4-pad-r {
-    grid-template-columns: repeat(5, 48px);
-    gap: 5px;
+    grid-template-columns: repeat(3, 48px);
+    gap: 6px;
   }
   .v4-touch {
     width: 48px;
@@ -661,6 +661,10 @@ body {
   pointer-events: none;
 }
 
+.v7-title-screen.instant {
+  display: none;
+}
+
 .v7-title-logo {
   font-size: clamp(36px, 6vw, 62px);
   font-weight: 900;
@@ -724,5 +728,162 @@ body {
 @media (max-width: 900px), (pointer: coarse) {
   .v7-minimap {
     display: none;
+  }
+}
+
+/* V8.0 Combo Rank Meter, Perfect Counter Callout & Owl Sage Dialog */
+.v8-combo-hud {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 16;
+  min-width: 146px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(8, 22, 38, 0.88), rgba(20, 12, 42, 0.84));
+  border: 1px solid rgba(126, 249, 255, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.v8-combo-hud.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.v8-combo-hud[data-rank="A"],
+.v8-combo-hud[data-rank="S"] {
+  border-color: #fde047;
+  box-shadow: 0 0 24px rgba(253, 224, 71, 0.42);
+}
+
+.v8-combo-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.v8-combo-count {
+  font-size: 22px;
+  font-weight: 900;
+  color: #f0f9ff;
+  line-height: 1;
+}
+
+.v8-combo-rank {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  letter-spacing: 0.04em;
+}
+
+.v8-combo-track {
+  margin-top: 6px;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.v8-combo-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #67e8f9, #fde047);
+  transition: width 0.08s linear;
+}
+
+.v8-counter-callout {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%) scale(0.85);
+  z-index: 25;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(8, 30, 48, 0.9);
+  border: 1px solid #7ef9ff;
+  box-shadow: 0 0 32px rgba(126, 249, 255, 0.65);
+  color: #fef08a;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.v8-counter-callout.visible {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.v8-npc-prompt {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  border: 1px solid rgba(253, 224, 71, 0.65);
+  background: rgba(9, 24, 38, 0.9);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 7px 16px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.v8-npc-prompt.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.v8-npc-card {
+  width: min(620px, 95vw);
+}
+
+.v8-npc-intro {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(6, 18, 32, 0.78);
+  border: 1px solid rgba(126, 249, 255, 0.28);
+}
+
+.v8-npc-portrait {
+  width: 82px;
+  height: 82px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid rgba(253, 224, 71, 0.55);
+  background: rgba(15, 23, 42, 0.85);
+  flex-shrink: 0;
+}
+
+.v8-npc-quote {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #e0f2fe;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .v8-combo-hud {
+    top: 66px;
+    right: 10px;
+    min-width: 118px;
+    padding: 6px 8px;
+  }
+  .v8-combo-count {
+    font-size: 17px;
   }
 }

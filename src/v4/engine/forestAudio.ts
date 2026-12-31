@@ -28,7 +28,17 @@ export type ForestAudioEvent =
   | { type: 'star_flare_cast' }
   | { type: 'orb_collect' }
   | { type: 'hero_defeated' }
-  | { type: 'jump' };
+  | { type: 'jump' }
+  | { type: 'bash_aim' }
+  | { type: 'bash_launch'; deflected: boolean }
+  | { type: 'pogo_bounce' }
+  | { type: 'perfect_counter' }
+  | { type: 'shield_block' }
+  | { type: 'chest_open' }
+  | { type: 'arena_start' }
+  | { type: 'arena_cleared' }
+  | { type: 'boss_finisher' }
+  | { type: 'quest_completed' };
 
 const MUTE_KEY = 'aetherlings_v4_muted';
 
@@ -533,6 +543,49 @@ export class ForestAudioEngine {
       case 'hero_defeated':
         this.playFeltPiano(midiToHz(45), now, 2.4, 0.07, 0);
         this.playFeltPiano(midiToHz(41), now + 0.35, 2.4, 0.06, 0);
+        break;
+      case 'bash_aim':
+        this.playHarp(midiToHz(86), now, 0.25, 0.025, 0);
+        break;
+      case 'bash_launch':
+        this.playWhoosh(ev.deflected ? 1400 : 950, 320, 0.24, 0.11);
+        this.playHarp(midiToHz(ev.deflected ? 93 : 88), now, 0.55, 0.04, 0);
+        break;
+      case 'pogo_bounce':
+        this.playWhoosh(480, 920, 0.14, 0.07);
+        this.playHarp(midiToHz(81), now, 0.22, 0.028, 0);
+        break;
+      case 'perfect_counter':
+        this.playFeltPiano(midiToHz(62), now, 1.4, 0.085, 0);
+        [74, 81, 86, 93].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.035, 1.1, 0.045, (i - 1.5) * 0.25)
+        );
+        break;
+      case 'shield_block':
+        this.playFeltPiano(midiToHz(79), now, 0.18, 0.06, 0.1);
+        this.playWhoosh(1800, 900, 0.09, 0.06);
+        break;
+      case 'chest_open':
+      case 'quest_completed':
+        [74, 78, 81, 86, 90].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.065, 1.8, 0.038, (i - 2) * 0.2)
+        );
+        break;
+      case 'arena_start':
+        this.playFeltPiano(midiToHz(38), now, 1.8, 0.09, 0);
+        this.playWhoosh(620, 140, 0.4, 0.1);
+        break;
+      case 'arena_cleared':
+        [62, 69, 74, 78, 86].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + i * 0.08, 2.2, 0.04, (i - 2) * 0.22)
+        );
+        break;
+      case 'boss_finisher':
+        this.playFeltPiano(midiToHz(38), now, 3.2, 0.12, 0);
+        this.playWhoosh(1300, 90, 0.85, 0.14);
+        [69, 74, 81, 86, 93].forEach((m, i) =>
+          this.playHarp(midiToHz(m), now + 0.18 + i * 0.09, 2.8, 0.045, (i - 2) * 0.2)
+        );
         break;
     }
   }

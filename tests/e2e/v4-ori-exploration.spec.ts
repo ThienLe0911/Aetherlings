@@ -41,6 +41,14 @@ interface V4DebugApi {
   addEssence: (amount: number) => void;
   openMapModal: (tab?: 'map' | 'upgrades' | 'journal') => void;
   closeMapModal: () => void;
+  openNpcDialog: () => void;
+  closeNpcDialog: () => void;
+  triggerBash: (dirX?: number, dirY?: number) => boolean;
+  releaseBash: (dirX?: number, dirY?: number) => boolean;
+  setCombo: (count: number) => void;
+  setAtkLevel: (lv: number) => void;
+  spawnBossPattern: () => void;
+  grantQuestProgress: (kills?: number, staggers?: number) => void;
   triggerAction: (kind: 'jump' | 'attack' | 'skill1' | 'dash') => void;
   setPaused: (paused: boolean) => void;
   step: (frames: number, moveX?: number, dt?: number, downPressed?: boolean) => void;
@@ -170,13 +178,14 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     await page.goto('/');
     await page.waitForSelector('[data-testid="v4-mobile"]');
     await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
-    await page.waitForTimeout(500);
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__?.dismissTitle());
+    await page.waitForTimeout(350);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 
     const sizes = await page.evaluate(() => {
-      return ['v4-touch-down', 'v4-touch-jump', 'v4-touch-dash', 'v4-touch-skill', 'v4-touch-attack'].map((id) => {
+      return ['v4-touch-down', 'v4-touch-jump', 'v4-touch-dash', 'v8-touch-bash', 'v4-touch-skill', 'v4-touch-attack'].map((id) => {
         const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
         return { id, w: r.width, h: r.height };
       });
@@ -373,6 +382,117 @@ test.describe('Aetherlings V7.0 Part 1 Slice 1 — 2 Approved Forms, Save/Load v
     });
     await expect(page.locator('[data-testid="v7-victory-modal"]')).toHaveClass(/open/);
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v7_s4_part1_victory.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('V8.0 Fun & Depth Overhaul Showcase: Bash, Combo HUD, 3 Unique Bosses, Biome Backdrops & Owl NPC', async ({
+    page
+  }) => {
+    test.setTimeout(100000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForFunction(() => window.__AETHERLINGS_V4_DEBUG__?.getState().modelsReady === true, { timeout: 25000 });
+
+    // 1. Ori Bash slow-mo aim arrow + Combo Rank HUD (x15 • HẠNG A) + evolved weapon
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.dismissTitle();
+      d.setPaused(true);
+      d.setZoomLevel(2);
+      d.switchForm('moonlit');
+      d.setAtkLevel(4);
+      d.setCombo(15);
+      d.teleport(-25.8, 5.4, 1);
+      d.triggerBash(0.78, 0.62);
+      d.step(1, 0, 0.016);
+    });
+    await page.waitForTimeout(120);
+    await expect(page.locator('[data-testid="v8-combo-hud"]')).toHaveClass(/visible/);
+    await expect(page.locator('[data-testid="v8-combo-hud"]')).toContainText('HẠNG A');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_bash_combo_hud.png') });
+
+    // 2. Boss #1 Mushroom Sovereign + Crystal Cavern backdrop + Ground Root Spikes
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.releaseBash();
+      d.setCombo(0);
+      d.travelToRegion('fungal_caverns', 33.0);
+      d.openRegionGate();
+      d.setZoomLevel(2);
+      d.teleport(33.0, 0, 1);
+      d.step(6, 0, 0.016);
+      d.spawnBossPattern();
+      d.step(4, 0, 0.016);
+    });
+    await page.waitForTimeout(450);
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(2, 0, 0.016));
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toContainText('Nấm Mẫu Khổng Lồ');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_boss1_mushroom_sovereign.png') });
+
+    // 3. Misty Marsh backdrop + Shield Beetle + Secret Wall & Chest
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.travelToRegion('misty_marsh', -16.8);
+      d.setZoomLevel(2);
+      d.step(8, 0, 0.016);
+    });
+    await page.waitForTimeout(450);
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(2, 0, 0.016));
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_shield_beetle_pogo.png') });
+
+    // 4. Skyroot Spire Starlight backdrop + Moving Platforms & Bash Lanterns
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.travelToRegion('skyroot_spire', -18.0);
+      d.setZoomLevel(0);
+      d.step(10, 0, 0.016);
+    });
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_skyroot_spire_backdrop.png') });
+
+    // 5. Boss #3 Eclipse Entity (Phase III) + Obsidian Eclipse Cathedral + Sweeping Beam
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.travelToRegion('elderwood_sanctum', 32.5);
+      d.openRegionGate();
+      d.setZoomLevel(2);
+      d.teleport(32.5, 0, 1);
+      d.step(6, 0, 0.016);
+      d.damageActiveBoss(360);
+      d.damageActiveBoss(340);
+      d.spawnBossPattern();
+      d.step(4, 0, 0.016);
+    });
+    await page.waitForTimeout(450);
+    await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.step(2, 0, 0.016));
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toContainText('Thực Thể Nhật Thực');
+    await expect(page.locator('[data-testid="v7-boss-hud"]')).toContainText('PHA III');
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_boss3_eclipse_entity.png') });
+
+    // 6. Ancient Owl Sage NPC Dialog + Side Quest reward claim
+    await page.evaluate(() => {
+      const d = window.__AETHERLINGS_V4_DEBUG__!;
+      d.travelToRegion('ancient_canopy', -36.8);
+      d.setZoomLevel(2);
+      d.grantQuestProgress(8, 1);
+      d.step(6, 0, 0.016);
+      d.openNpcDialog();
+    });
+    await page.waitForTimeout(350);
+    await expect(page.locator('[data-testid="v8-npc-dialog"]')).toHaveClass(/open/);
+    const beforeEssence = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState().essence);
+    await page.click('[data-testid="v8-claim-quest-quest_slayer_8"]');
+    const afterEssence = await page.evaluate(() => window.__AETHERLINGS_V4_DEBUG__!.getState().essence);
+    expect(afterEssence).toBe(beforeEssence + 90);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'v8_owl_npc_dialog.png') });
+
     expect(errors).toEqual([]);
   });
 });
